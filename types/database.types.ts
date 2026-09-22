@@ -7,8 +7,7 @@ export type Json =
   | Json[];
 
 export type UserRole = 'admin' | 'staff';
-export type TableStatus = 'available' | 'occupied' | 'paid';
-export type OrderStatus = 'pending' | 'completed' | 'cancelled';
+export type OrderStatus = 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled';
 export type OrderType = 'dine_in' | 'takeaway';
 export type PaymentMethod = 'cash' | 'bank_transfer';
 
@@ -174,35 +173,12 @@ export interface Database {
         };
         Relationships: [];
       };
-      tables: {
-        Row: {
-          id: string;
-          name: string;
-          area: string;
-          status: TableStatus;
-          created_at: string;
-        };
-        Insert: {
-          id?: string;
-          name: string;
-          area?: string;
-          status?: TableStatus;
-          created_at?: string;
-        };
-        Update: {
-          id?: string;
-          name?: string;
-          area?: string;
-          status?: TableStatus;
-          created_at?: string;
-        };
-        Relationships: [];
-      };
       orders: {
         Row: {
           id: string;
           order_code: string;
-          table_id: string | null;
+          queue_number: number | null;
+          pager_number: string | null;
           staff_id: string | null;
           order_type: OrderType;
           status: OrderStatus;
@@ -216,7 +192,8 @@ export interface Database {
         Insert: {
           id?: string;
           order_code: string;
-          table_id?: string | null;
+          queue_number?: number | null;
+          pager_number?: string | null;
           staff_id?: string | null;
           order_type?: OrderType;
           status?: OrderStatus;
@@ -230,7 +207,8 @@ export interface Database {
         Update: {
           id?: string;
           order_code?: string;
-          table_id?: string | null;
+          queue_number?: number | null;
+          pager_number?: string | null;
           staff_id?: string | null;
           order_type?: OrderType;
           status?: OrderStatus;
@@ -348,7 +326,6 @@ export interface Database {
     };
     Enums: {
       user_role: UserRole;
-      table_status: TableStatus;
       order_status: OrderStatus;
       order_type: OrderType;
       payment_method: PaymentMethod;
@@ -362,7 +339,6 @@ export type Category = Database['public']['Tables']['categories']['Row'];
 export type Product = Database['public']['Tables']['products']['Row'];
 export type ProductSize = Database['public']['Tables']['product_sizes']['Row'];
 export type Topping = Database['public']['Tables']['toppings']['Row'];
-export type Table = Database['public']['Tables']['tables']['Row'];
 export type Order = Database['public']['Tables']['orders']['Row'];
 export type OrderItem = Database['public']['Tables']['order_items']['Row'];
 export type OrderItemTopping = Database['public']['Tables']['order_item_toppings']['Row'];

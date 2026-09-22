@@ -6,7 +6,7 @@
 | :--- | :--- | :--- |
 | **Framework** | Next.js (App Router, React 19 / 18, TypeScript) | SEO, Server-side rendering, API Routes, hiệu năng cao và DX tối ưu. |
 | **Styling & UI** | Tailwind CSS + shadcn/ui | Giao diện hiện đại, mượt mà, linh hoạt tùy biến và hỗ trợ tốt cho POS UI. |
-| **State Management**| Zustand | Quản lý state giỏ hàng (Cart), bàn đang chọn nhẹ, nhanh, không re-render thừa. |
+| **State Management**| Zustand | Quản lý state giỏ hàng (Cart), loại đơn hàng, mã thẻ rung nhẹ, nhanh, không re-render thừa. |
 | **Form & Validation**| React Hook Form + Zod | Validate dữ liệu món, order, thanh toán chặt chẽ phía Client và Server. |
 | **Database & Auth** | Supabase (PostgreSQL + Supabase Auth) | Database quan hệ mạnh mẽ, Realtime subscription, Auth phân quyền RLS an toàn. |
 
@@ -15,21 +15,20 @@
 ## 2. Kiến Trúc Hệ Thống (System Architecture)
 
 ```
-[ Client Browser / Tablet POS ]
-            │
-            ├── (Zustand: Local POS Cart State & Active Table)
-            │
-            ▼
-[ Next.js App Router (Client Components / Server Components) ]
-            │
-            ├── API Handlers / Server Actions (Validation via Zod)
-            │
-            ▼
-[ Supabase PostgreSQL + Row Level Security (RLS) ]
-   ├── Profiles (RBAC: Admin / Staff)
-   ├── Categories & Products (Sizes, Toppings)
-   ├── Tables (Realtime Status Updates)
-   └── Orders & Payments
+[ Client Browser / Tablet POS ]          [ Barista / Kitchen Display (KDS) ]
+             │                                              │
+             ├── (Zustand: Local POS Cart State)            ├── (Supabase Realtime Subscription)
+             │                                              │
+             ▼                                              ▼
+[ Next.js App Router (Client Components / Server Components / Server Actions) ]
+                                     │
+                                     ▼
+                  [ Supabase PostgreSQL + Row Level Security (RLS) ]
+                     ├── Profiles (RBAC: Admin / Staff / Barista)
+                     ├── Categories & Products (Sizes, Toppings)
+                     ├── Orders (Queue #, Pager #, Order Type, Status: pending -> preparing -> ready -> completed)
+                     ├── Order Items & Item Toppings
+                     └── Payments
 ```
 
 ---
@@ -40,9 +39,9 @@
 * `profiles` (1) ─── (<) `orders` (1) ─── (<) `order_items` (1) ─── (<) `order_item_toppings`
 * `categories` (1) ─── (<) `products` (1) ─── (<) `product_sizes`
 * `products` (1) ─── (<) `product_toppings` (>) ─── (1) `toppings`
-* `tables` (1) ─── (<) `orders` (1) ─── (1) `payments`
+* `orders` (1) ─── (1) `payments`
 
-### 3.2. Đĩnh nghĩa Bảng Chi Tiết (DDL SQL Schema)
+### 3.2. Định nghĩa Bảng Chi Tiết (DDL SQL Schema)
 
 ```sql
 -- 1. BẢNG NGUỜI DÙNG & PHÂN QUYỀN (PROFILES)
@@ -107,25 +106,16 @@ CREATE TABLE product_toppings (
   PRIMARY KEY (product_id, topping_id)
 );
 
--- 7. BẢNG QUẢN LÝ BÀN (TABLES)
-CREATE TYPE table_status AS ENUM ('available', 'occupied', 'paid');
-
-CREATE TABLE tables (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  name VARCHAR(50) NOT NULL, -- Vd: Bàn 01, Bàn 02, Mang đi
-  area VARCHAR(50) DEFAULT 'Tầng 1',
-  status table_status NOT NULL DEFAULT 'available',
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- 8. BẢNG ĐƠN HÀNG (ORDERS)
-CREATE TYPE order_status AS ENUM ('pending', 'completed', 'cancelled');
+-- 7. BẢNG ĐƠN HÀNG (ORDERS)
+-- Trạng thái đơn: pending (Chờ pha chế), preparing (Đang làm), ready (Sẵn sàng/Rung chuông gọi), completed (Đã lấy nước), cancelled (Đã hủy)
+CREATE TYPE order_status AS ENUM ('pending', 'preparing', 'ready', 'completed', 'cancelled');
 CREATE TYPE order_type AS ENUM ('dine_in', 'takeaway');
 
 CREATE TABLE orders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  order_code VARCHAR(20) UNIQUE NOT NULL, -- Vd: ORD-20260921-001
-  table_id UUID REFERENCES tables(id) ON DELETE SET NULL,
+  order_code VARCHAR(20) UNIQUE NOT NULL, -- Vd: ORD-20260922-001
+  queue_number INT, -- Số thứ tự gọi nước trong ngày: 1, 2, 3...
+  pager_number VARCHAR(50), -- Mã thẻ rung / Thiết bị gọi nhận nước (nếu có, vd: Thẻ #05)
   staff_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
   order_type order_type NOT NULL DEFAULT 'dine_in',
   status order_status NOT NULL DEFAULT 'pending',
@@ -137,7 +127,7 @@ CREATE TABLE orders (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 9. BẢNG CHI TIẾT ĐƠN HÀNG (ORDER ITEMS)
+-- 8. BẢNG CHI TIẾT ĐƠN HÀNG (ORDER ITEMS)
 CREATE TABLE order_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id UUID REFERENCES orders(id) ON DELETE CASCADE,
@@ -152,7 +142,7 @@ CREATE TABLE order_items (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 10. BẢNG TOPPING CỦA TỪNG MÓN TRONG ĐƠN (ORDER ITEM TOPPINGS)
+-- 9. BẢNG TOPPING CỦA TỪNG MÓN TRONG ĐƠN (ORDER ITEM TOPPINGS)
 CREATE TABLE order_item_toppings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   order_item_id UUID REFERENCES order_items(id) ON DELETE CASCADE,
@@ -161,7 +151,7 @@ CREATE TABLE order_item_toppings (
   topping_price NUMERIC(12, 2) NOT NULL
 );
 
--- 11. BẢNG THANH TOÁN (PAYMENTS)
+-- 10. BẢNG THANH TOÁN (PAYMENTS)
 CREATE TYPE payment_method AS ENUM ('cash', 'bank_transfer');
 
 CREATE TABLE payments (
@@ -184,23 +174,30 @@ CREATE TABLE payments (
 interface CartItem {
   cartItemId: string;
   product: Product;
-  selectedSize?: ProductSize;
+  selectedSize?: ProductSize | null;
   selectedToppings: Topping[];
   quantity: number;
   note: string;
+  unitPrice: number;
   itemTotalPrice: number;
 }
 
 interface PosState {
-  selectedTableId: string | null; // null = Mang đi
   orderType: 'dine_in' | 'takeaway';
+  pagerNumber: string; // Ví dụ: "Thẻ #05" hoặc ""
   cartItems: CartItem[];
   // Actions
-  addItem: (item: CartItem) => void;
+  addItem: (item: Omit<CartItem, 'cartItemId' | 'itemTotalPrice'>) => void;
   updateQuantity: (cartItemId: string, delta: number) => void;
   removeItem: (cartItemId: string) => void;
+  updateItemNote: (cartItemId: string, note: string) => void;
   clearCart: () => void;
-  setSelectedTable: (tableId: string | null) => void;
+  setOrderType: (orderType: 'dine_in' | 'takeaway') => void;
+  setPagerNumber: (pagerNumber: string) => void;
+  // Selectors
+  getSubtotal: () => number;
+  getTotalItemsCount: () => number;
+  getTotalAmount: () => number;
 }
 ```
 
@@ -214,5 +211,5 @@ interface PosState {
 2. **Khách hàng thân thiết (Loyalty):**
    * Thêm bảng `customers` (id, phone, name, points, tier).
    * Thêm `customer_id` vào bảng `orders`.
-3. **AI Assistant tích hợp:**
-   * Tích hợp AI Endpoint để phân tích nguyên liệu sắp hết, món bán chạy nhất theo giờ và đề xuất khuyến mãi phù hợp.
+3. **Màn hình hiển thị gọi khách (Customer Facing Display / TV Pickup Screen):**
+   * Endpoint realtime phát số thứ tự đang chuẩn bị & số thứ tự đã sẵn sàng nhận.

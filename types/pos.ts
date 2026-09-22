@@ -1,4 +1,4 @@
-import { Product, ProductSize, Topping, Table, OrderType } from './database.types';
+import { Product, ProductSize, Topping, OrderType } from './database.types';
 
 export interface ProductWithSizeAndTopping extends Product {
   sizes: ProductSize[];
@@ -22,9 +22,8 @@ export interface QuickNoteOption {
 }
 
 export interface PosState {
-  selectedTableId: string | null;
-  selectedTableName: string;
   orderType: OrderType;
+  pagerNumber: string; // Mã thẻ rung / Thiết bị gọi nhận nước (vd: "Thẻ #05", "#12")
   cartItems: CartItem[];
   
   // Actions
@@ -33,8 +32,8 @@ export interface PosState {
   removeItem: (cartItemId: string) => void;
   updateItemNote: (cartItemId: string, note: string) => void;
   clearCart: () => void;
-  setSelectedTable: (tableId: string | null, tableName: string, orderType?: OrderType) => void;
   setOrderType: (orderType: OrderType) => void;
+  setPagerNumber: (pagerNumber: string) => void;
   
   // Computed values / Selectors
   getSubtotal: () => number;

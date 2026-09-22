@@ -47,7 +47,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/staff");
   const isProtectedRoute =
     pathname.startsWith("/pos") ||
-    pathname.startsWith("/tables") ||
+    pathname.startsWith("/kitchen") ||
     pathname.startsWith("/orders") ||
     isAdminRoute;
 

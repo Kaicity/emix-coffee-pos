@@ -13,16 +13,15 @@
   - [x] Viết TypeScript types cho Database schema (`types/database.types.ts`).
 
 - [x] **Task 1.3: Thiết kế & Khởi tạo SQL Database Schema trên Supabase**
-  - [x] Tạo script migration SQL `supabase/migrations/20260921000000_init_pos_schema.sql`:
-    - [x] Enum types: `user_role`, `table_status`, `order_status`, `order_type`, `payment_method`.
+  - [x] Tạo script migration SQL hỗ trợ mô hình Fast-Casual Cafe (Order quầy + Thẻ rung / Số thứ tự + KDS):
+    - [x] Enum types: `user_role`, `order_status` (`pending`, `preparing`, `ready`, `completed`, `cancelled`), `order_type`, `payment_method`.
     - [x] Bảng `profiles` (id, full_name, role, phone, avatar_url).
     - [x] Bảng `categories` (id, name, slug, display_order, is_active).
     - [x] Bảng `products` (id, category_id, name, description, base_price, image_url, is_active).
     - [x] Bảng `product_sizes` (id, product_id, name, price_adjustment, is_default).
     - [x] Bảng `toppings` (id, name, price, is_active).
     - [x] Bảng `product_toppings` (product_id, topping_id).
-    - [x] Bảng `tables` (id, name, area, status).
-    - [x] Bảng `orders` (id, order_code, table_id, staff_id, order_type, status, subtotal, discount, total_amount, note).
+    - [x] Bảng `orders` (id, order_code, queue_number, pager_number, staff_id, order_type, status, subtotal, discount, total_amount, note).
     - [x] Bảng `order_items` (id, order_id, product_id, product_name, size_name, size_price, unit_price, quantity, total_price, note).
     - [x] Bảng `order_item_toppings` (id, order_item_id, topping_id, topping_name, topping_price).
     - [x] Bảng `payments` (id, order_id, payment_method, amount_paid, change_given, transaction_ref, paid_at).
@@ -33,7 +32,6 @@
   - [x] Tạo script seed SQL `supabase/seed.sql`:
     - [x] Seed 6 Danh mục mẫu: *Cà phê, Trà, Matcha, Đá xay, Nước khác, Bánh*.
     - [x] Seed Món ăn mẫu cho từng danh mục kèm Size (S, M, L) và Topping (Trân châu đen, Kem cheese, Thạch củ năng,...).
-    - [x] Seed 10 Bàn ăn (Bàn 01 -> Bàn 10) + Bàn "Mang đi".
     - [x] Seed tài khoản Admin & Staff mẫu.
 
 ---
@@ -49,12 +47,12 @@
   - [x] Xây dựng `middleware.ts` tự động kiểm tra Supabase Session JWT.
   - [x] Phân quyền truy cập theo `role`:
     - [x] Tra cứu thông tin `profiles` dựa vào `user.id`.
-    - [x] Quản lý (Admin): Được truy cập tất cả routes (`/pos`, `/tables`, `/orders`, `/menu`, `/dashboard`, `/staff`).
-    - [x] Nhân viên (Staff): Chỉ truy cập `/pos`, `/tables`, `/orders`. Tự động chuyển hướng về `/pos` nếu cố vào trang Admin.
+    - [x] Quản lý (Admin): Được truy cập tất cả routes (`/pos`, `/kitchen`, `/orders`, `/menu`, `/dashboard`, `/staff`).
+    - [x] Nhân viên (Staff / Barista): Truy cập `/pos`, `/kitchen`, `/orders`. Tự động chuyển hướng về `/pos` nếu cố vào trang Admin.
 
 - [x] **Task 2.3: Layout Chung & Thanh Header Nhân Viên (App Shell)**
   - [x] Xây dựng `components/layout/Header.tsx` hiển thị tên nhân viên, vai trò (Admin / Staff), thời gian trực ca.
-  - [x] Nút Chuyển đổi nhanh giữa màn hình POS, Sơ đồ bàn, Lịch sử đơn hàng, Dashboard.
+  - [x] Nút Chuyển đổi nhanh giữa màn hình POS (Bán hàng), Pha chế (`/kitchen`), Lịch sử đơn hàng, Dashboard.
   - [x] Nút Đăng xuất (`signOut`) kèm Modal xác nhận (`components/layout/LogoutModal.tsx`).
 
 ---
@@ -68,7 +66,7 @@
 - [x] **Task 3.2: Zustand POS Cart Store (`store/usePosCartStore.ts`)**
   - [x] Định nghĩa type `CartItem`: product, size, selectedToppings, quantity, note, itemTotalPrice.
   - [x] Implement state & actions:
-    - [x] `selectedTableId`, `selectedTableName`, `orderType` ('dine_in' | 'takeaway').
+    - [x] `orderType` ('dine_in' | 'takeaway'), `pagerNumber` (mã thẻ rung).
     - [x] `addItem(item)`: Tự động gom nhóm nếu cùng Món + cùng Size + cùng Topping + cùng Ghi chú, hoặc thêm dòng mới.
     - [x] `updateQuantity(cartItemId, delta)`: Tăng/giảm số lượng món. Tự động xóa nếu qty = 0.
     - [x] `removeItem(cartItemId)`: Xóa món khỏi order.
@@ -92,35 +90,42 @@
 
 - [x] **Task 3.5: Component Giỏ Hàng POS (Cart Sheet)**
   - [x] `components/pos/CartItemRow.tsx`: Dòng món trong giỏ hiển thị: Tên món, Size, Topping đã chọn, Ghi chú, Giá lẻ, Bộ nút tăng/giảm số lượng nhanh và nút Xóa.
-  - [x] `components/pos/CartHeader.tsx`: Hiển thị thông tin Bàn đang chọn hoặc "Mang đi", nút Đổi bàn.
+  - [x] `components/pos/CartHeader.tsx`: Nút bấm chuyển nhanh loại đơn `☕ Uống Tại Quán` / `🛍️ Mang Đi` + Nhập mã Thẻ Rung (Pager #).
   - [x] `components/pos/CartFooter.tsx`: Hiển thị Tổng số lượng món, Tạm tính, Tổng tiền realtime và Nút bấm lớn "Thanh toán" (disabled nếu giỏ hàng trống).
 
 ---
 
-## Phase 4: Quản Lý Bàn & Chuyển Bàn (Table Management)
-- [ ] **Task 4.1: Component Sơ Đồ Bàn Trực Quan**
-  - [ ] `components/tables/TableGrid.tsx`: Hiển thị danh sách bàn phân chia theo Khu vực (Tầng 1, Tầng 2, Sân vườn,...).
-  - [ ] Thẻ Bàn với màu sắc trạng thái chuẩn:
-    - [ ] `Trống` (Available - Màu xám/xanh lá nhẹ): Sẵn sàng xếp khách.
-    - [ ] `Đang sử dụng` (Occupied - Màu cam/vàng): Đang có order chưa thanh toán, hiển thị tổng tiền tạm tính & số món.
-    - [ ] `Đã thanh toán` (Paid - Màu xanh dương/lục): Đã thanh toán, sẵn sàng dọn bàn.
-  - [ ] Realtime status updates qua Supabase Realtime Subscription cho danh sách bàn.
+## Phase 4: Màn Hình Pha Chế & Điều Phối Nhận Nước (Barista KDS & Order Queue Management)
+- [ ] **Task 4.1: Tích Hợp Số Thẻ Rung & Số Thứ Tự Gọi Nước Trên POS Cart**
+  - [ ] Thêm ô nhập/chọn nhanh số thẻ rung (`pager_number`) trên `CartHeader.tsx`.
+  - [ ] Thêm logic tự động sinh số thứ tự gọi nước (`queue_number`) trong ngày (ví dụ: #01, #02, #03...).
+  - [ ] Validate thông tin thẻ rung khi khách chọn `Uống tại quán`.
 
-- [ ] **Task 4.2: Tích Hợp Bàn Vào Luồng Order POS**
-  - [ ] `components/pos/TableSelectorModal.tsx`: Modal chọn bàn khi bắt đầu tạo đơn hàng POS.
-  - [ ] Tùy chọn chuyển đổi nhanh giữa `Dine-in` (Ăn tại quầy/bàn) và `Takeaway` (Mang đi).
-  - [ ] Tự động gắn thông tin bàn vào POS Cart State.
+- [ ] **Task 4.2: Giao Diện Màn Hình Pha Chế Barista KDS (`app/(dashboard)/kitchen/page.tsx`)**
+  - [ ] Bố cục dạng cột / thẻ Kanban chia theo 3 trạng thái:
+    - [ ] `Chờ Pha Chế` (Pending Queue - Màu cam).
+    - [ ] `Đang Pha Chế` (Preparing / In Progress - Màu xanh dương).
+    - [ ] `Sẵn Sàng / Đang Gọi Khách` (Ready for Pickup - Màu xanh lá).
+  - [ ] Tích hợp Supabase Realtime Subscription để tự động nhận đơn mới tức thì khi thu ngân thanh toán.
+  - [ ] Thẻ đơn hiển thị: Số gọi / Thẻ rung (Font to rõ ràng), Loại đơn (`[Tại quán]` / `[Mang đi]`), Thời gian chờ (Realtime timer đếm phút), Chi tiết món, size, topping, ghi chú.
 
-- [ ] **Task 4.3: Tính Năng Chuyển Bàn (Transfer Table)**
-  - [ ] `components/tables/TransferTableModal.tsx`: Chọn bàn gốc -> Chọn bàn đích trống.
-  - [ ] Xử lý Server Action / API Handler cập nhật `table_id` trong `orders` và cập nhật lại trạng thái bàn cũ/bàn mới trong DB.
+- [ ] **Task 4.3: Tương Tác Chuyển Trạng Thái Pha Chế & Gọi Nhận Nước 1 Chạm**
+  - [ ] Server Action cập nhật trạng thái đơn hàng (`orders.status`):
+    - [ ] Nút `Bắt đầu pha chế` (chuyển sang `preparing`).
+    - [ ] Nút `Hoàn thành & Gọi khách` (chuyển sang `ready`).
+    - [ ] Nút `Khách đã nhận nước` (chuyển sang `completed`).
+  - [ ] Bộ lọc đơn theo loại: Tất cả, Tại quán, Mang đi.
+
+- [ ] **Task 4.4: Hiệu Ứng Âm Thanh & Thông Báo Gọi Món**
+  - [ ] Phát âm thanh Ding/Chime nhẹ nhàng khi có đơn mới chuyển đến Bar.
+  - [ ] Hiệu ứng chuông rung trực quan khi đơn chuyển sang trạng thái `Sẵn sàng nhận nước`.
 
 ---
 
 ## Phase 5: Quy Trình Thanh Toán (Checkout & Payment)
 - [ ] **Task 5.1: Modal Thanh Toán (Checkout Modal)**
   - [ ] `components/pos/CheckoutModal.tsx`: Dialog hiển thị chi tiết hóa đơn trước khi thanh toán.
-  - [ ] Danh sách tóm tắt các món, tổng tiền cần thanh toán.
+  - [ ] Hiển thị rõ: Loại đơn (`Tại quán` / `Mang đi`), Số Thẻ Rung / Số Gọi Món, danh sách món, tổng tiền.
 
 - [ ] **Task 5.2: Chọn Phương Thức Thanh Toán**
   - [ ] Tab chọn phương thức: **Tiền mặt** (Cash) vs **Chuyển khoản / Mã QR** (Bank Transfer).
@@ -134,26 +139,27 @@
 
 - [ ] **Task 5.4: Xử Lý Xác Nhận Thanh Toán (Payment Transaction API/Action)**
   - [ ] Viết Server Action `completePaymentAction`:
-    - [ ] Lưu hóa đơn vào bảng `orders` (trạng thái -> `completed`).
+    - [ ] Tạo số thứ tự đơn hàng `queue_number` kế tiếp trong ngày.
+    - [ ] Lưu hóa đơn vào bảng `orders` (trạng thái -> `pending` - sẵn sàng cho Bar pha chế).
     - [ ] Lưu các mặt hàng vào `order_items` & `order_item_toppings`.
     - [ ] Lưu lịch sử giao dịch vào bảng `payments`.
-    - [ ] Cập nhật trạng thái Bàn tương ứng -> `available`.
-  - [ ] Xóa giỏ hàng local (`clearCart()`) & Hiển thị thông báo Toast thành công.
+  - [ ] Xóa giỏ hàng local (`clearCart()`) & Hiển thị thông báo Toast thành công kèm số gọi.
 
-- [ ] **Task 5.5: Mẫu In Hóa Đơn (Invoice Print Component)**
-  - [ ] `components/pos/InvoicePrintReceipt.tsx`: Layout hóa đơn thanh toán chuẩn khổ giấy thermal 80mm (K80).
-  - [ ] Tự động mở cửa sổ in ấn của trình duyệt (`window.print()`) khi nhấn nút "In hóa đơn".
+- [ ] **Task 5.5: Mẫu In Hóa Đơn & Phiếu Order (Invoice & Order Slip Print)**
+  - [ ] `components/pos/InvoicePrintReceipt.tsx`: Layout hóa đơn thanh toán K80.
+  - [ ] Hiển thị nổi bật **SỐ GỌI / SỐ THẺ RUNG (#...)** ở đầu hóa đơn để Barista & Khách đối chiếu.
+  - [ ] Tự động mở cửa sổ in ấn của trình duyệt (`window.print()`).
 
 ---
 
 ## Phase 6: Quản Lý Menu & Thực Đơn (Admin Menu Management)
 - [ ] **Task 6.1: Màn Hình Quản Lý Sản Phẩm & Danh Mục (`app/(dashboard)/menu/page.tsx`)**
-  - [ ] Bảng danh sách món ăn với các thông tin: Hình ảnh, Tên món, Danh mục, Giá gốc, Trạng thái (Đang bán / Ngừng bán), Nút Thao tác (Sửa/Xóa).
+  - [ ] Bảng danh sách món ăn: Hình ảnh, Tên món, Danh mục, Giá gốc, Trạng thái (Đang bán / Ngừng bán), Nút Thao tác (Sửa/Xóa).
   - [ ] Ô tìm kiếm & Bộ lọc món theo Danh mục.
 
 - [ ] **Task 6.2: Form Thêm / Sửa Món Ăn (Product Form Modal)**
   - [ ] `components/menu/ProductFormModal.tsx` sử dụng React Hook Form & Zod schema.
-  - [ ] Các trường nhập: Tên món, Danh mục (Dropdown), Giá bán base, Mô tả, Trạng thái active switch.
+  - [ ] Các trường nhập: Tên món, Danh mục, Giá bán base, Mô tả, Trạng thái active switch.
   - [ ] Upload hình ảnh món ăn lên Supabase Storage bucket (`product-images`).
 
 - [ ] **Task 6.3: Quản Lý Size & Toppings Theo Món**
@@ -168,13 +174,13 @@
 
 ## Phase 7: Lịch Sử Đơn Hàng & Báo Cáo Dashboard (Analytics & History)
 - [ ] **Task 7.1: Màn Hình Lịch Sử Đơn Hàng (`app/(dashboard)/orders/page.tsx`)**
-  - [ ] Bảng danh sách tất cả các đơn hàng: Mã đơn (Order Code), Thời gian, Nhân viên, Bàn/Mang đi, Tổng tiền, Phương thức thanh toán, Trạng thái (`pending`, `completed`, `cancelled`).
-  - [ ] Bộ lọc đơn hàng theo: Khoảng thời gian (Hôm nay, Tuần này, Tháng này), Trạng thái, Phương thức thanh toán.
-  - [ ] Ô tìm kiếm theo Mã đơn hàng hoặc Tên nhân viên.
+  - [ ] Bảng danh sách tất cả các đơn hàng: Mã đơn (Order Code), Số gọi / Thẻ rung, Thời gian, Nhân viên, Loại đơn, Tổng tiền, Phương thức thanh toán, Trạng thái (`pending`, `preparing`, `ready`, `completed`, `cancelled`).
+  - [ ] Bộ lọc đơn hàng theo: Khoảng thời gian (Hôm nay, Tuần này, Tháng này), Trạng thái phục vụ, Phương thức thanh toán.
+  - [ ] Ô tìm kiếm theo Mã đơn hàng, Số thẻ rung hoặc Tên nhân viên.
 
 - [ ] **Task 7.2: Modal Chi Tiết Đơn Hàng (Order Detail Drawer)**
   - [ ] `components/orders/OrderDetailModal.tsx`: Hiển thị danh sách từng món, size, topping, ghi chú, thông tin thanh toán, tiền thừa.
-  - [ ] Nút Hủy đơn (Hủy đơn hàng đối với tài khoản Admin) kèm lý do hủy.
+  - [ ] Nút Hủy đơn (dành cho Admin) kèm lý do hủy.
   - [ ] Nút In lại hóa đơn.
 
 - [ ] **Task 7.3: Màn Hình Dashboard Admin (`app/(dashboard)/page.tsx`)**
@@ -182,7 +188,7 @@
     - [ ] Doanh thu hôm nay (kèm % so với hôm qua).
     - [ ] Tổng số đơn hàng hôm nay.
     - [ ] Giá trị trung bình/đơn hàng (Doanh thu / Số đơn).
-    - [ ] Số bàn đang có khách sử dụng.
+    - [ ] Số đơn đang chờ pha chế trong hàng đợi (In-Queue).
   - [ ] **Bảng Món Bán Chạy (Top Sellers Table):** Top 5 món có số lượng gọi nhiều nhất trong ngày.
   - [ ] **Biểu đồ Doanh thu (Revenue Chart):** Biểu đồ cột/đường doanh thu theo khung giờ trong ngày hoặc theo ngày trong tuần.
 
@@ -190,16 +196,14 @@
 
 ## Phase 8: Kiểm Thử, Tối Ưu UX, State & Nghiệm Thu
 - [ ] **Task 8.1: Kiểm Tra Trạng Thái UX Feedback (Loading, Empty, Error)**
-  - [ ] Đảm bảo Skeleton loader xuất hiện mượt mà khi fetch dữ liệu từ Supabase.
-  - [ ] Empty state trực quan khi chưa chọn món, chưa chọn bàn hoặc không tìm thấy món.
-  - [ ] Toast notification hiển thị bằng Tiếng Việt thông báo thành công hoặc lỗi chi tiết.
+  - [ ] Skeleton loader xuất hiện mượt mà khi fetch dữ liệu.
+  - [ ] Empty state trực quan khi chưa chọn món hoặc hàng đợi pha chế đang trống.
+  - [ ] Toast & Audio notification thông báo đơn mới hoặc đổi trạng thái pha chế.
 
 - [ ] **Task 8.2: Kiểm Thử Responsive & Thao Tác Cảm Ứng (Touchscreen UI)**
   - [ ] Thử nghiệm giao diện trên kích thước màn hình Tablet (1024x768) và Desktop (1920x1080).
-  - [ ] Đảm bảo tất cả các button, tab, card món ăn có chiều cao tối thiểu 44px, dễ bấm bằng ngón tay.
-  - [ ] Kiểm tra không bị cuộn trang thừa ngoài khu vực danh sách món.
+  - [ ] Tất cả các button, tab, card món ăn và nút chuyển trạng thái pha chế có chiều cao tối thiểu 44px, dễ bấm bằng ngón tay.
 
 - [ ] **Task 8.3: Kiểm Tra Dữ Liệu Thực & Xóa Dữ Liệu Thử Nghiệm**
-  - [ ] Kiểm tra toàn bộ luồng tạo đơn -> thanh toán -> cập nhật bàn -> báo cáo doanh thu chạy 100% dữ liệu thực trên Supabase Database.
-  - [ ] Đảm bảo không còn hardcode mock data ở bất kỳ component nào.
+  - [ ] Kiểm tra toàn bộ luồng tạo đơn -> thanh toán -> điều phối pha chế KDS -> gọi nhận nước -> báo cáo doanh thu chạy 100% dữ liệu thực trên Supabase.
   - [ ] Kiểm thử build production `npm run build` đảm bảo không có lỗi TypeScript hay Linting.

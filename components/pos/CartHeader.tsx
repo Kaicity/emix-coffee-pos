@@ -1,60 +1,41 @@
 "use client";
 
 import React from "react";
-import { ShoppingBag, Utensils, Trash2, ArrowLeftRight } from "lucide-react";
-import { OrderType, Table } from "@/types/database.types";
+import { ShoppingBag, Coffee, Trash2, Radio, Hash } from "lucide-react";
+import { OrderType } from "@/types/database.types";
 import { cn } from "@/lib/utils";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 
 interface CartHeaderProps {
-  selectedTableId: string | null;
-  selectedTableName: string;
   orderType: OrderType;
-  tables: Table[];
+  pagerNumber: string;
   itemsCount: number;
-  onSelectTable: (tableId: string | null, tableName: string, orderType?: OrderType) => void;
+  onSetOrderType: (type: OrderType) => void;
+  onSetPagerNumber: (pager: string) => void;
   onClearCart: () => void;
 }
 
 export default function CartHeader({
-  selectedTableId,
-  selectedTableName,
   orderType,
-  tables = [],
+  pagerNumber,
   itemsCount,
-  onSelectTable,
+  onSetOrderType,
+  onSetPagerNumber,
   onClearCart,
 }: CartHeaderProps) {
-  const isTakeaway = orderType === "takeaway" || !selectedTableId;
-
-  const handleTableChange = (value: string) => {
-    if (value === "takeaway") {
-      onSelectTable(null, "Mang Đi (Takeaway)", "takeaway");
-    } else {
-      const matched = tables.find((t) => t.id === value);
-      if (matched) {
-        onSelectTable(matched.id, matched.name, "dine_in");
-      }
-    }
-  };
+  const isDineIn = orderType === "dine_in";
 
   return (
-    <div className="p-4 bg-white border-b border-stone-200/80 space-y-3">
+    <div className="p-3.5 bg-white border-b border-stone-200/80 space-y-3">
       {/* Top row: Title and Clear Button */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="size-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
-            <ShoppingBag className="size-4" />
+          <div className="size-8 rounded-xl bg-amber-100 text-amber-900 flex items-center justify-center font-bold">
+            <ShoppingBag className="size-4 text-amber-800" />
           </div>
           <div>
             <h3 className="font-extrabold text-sm text-stone-900 font-display">
-              Đơn Hàng Hiện Tại
+              Đơn Hàng POS
             </h3>
             <span className="text-[11px] text-stone-500 font-medium">
               {itemsCount > 0 ? `${itemsCount} món đã chọn` : "Chưa có món"}
@@ -66,7 +47,7 @@ export default function CartHeader({
           <button
             type="button"
             onClick={onClearCart}
-            className="flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2 py-1 rounded-lg transition-colors cursor-pointer"
+            className="flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
             title="Xóa toàn bộ giỏ hàng"
           >
             <Trash2 className="size-3" />
@@ -75,39 +56,55 @@ export default function CartHeader({
         )}
       </div>
 
-      {/* Table / Takeaway Selector */}
-      <div className="flex items-center gap-2">
-        <Select
-          value={selectedTableId || "takeaway"}
-          onValueChange={handleTableChange}
+      {/* Order Type Toggle: Tại Quán vs Mang Đi */}
+      <div className="grid grid-cols-2 gap-1.5 p-1 bg-stone-100 rounded-xl">
+        <button
+          type="button"
+          onClick={() => onSetOrderType("dine_in")}
+          className={cn(
+            "flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer",
+            isDineIn
+              ? "bg-amber-800 text-amber-50 shadow-xs"
+              : "text-stone-600 hover:text-stone-900 hover:bg-white/60"
+          )}
         >
-          <SelectTrigger className="w-full h-10 rounded-xl bg-stone-50 border-stone-200 text-xs font-bold text-stone-800 focus:ring-amber-600/30">
-            <div className="flex items-center gap-2 truncate">
-              {isTakeaway ? (
-                <ShoppingBag className="size-3.5 text-amber-700 shrink-0" />
-              ) : (
-                <Utensils className="size-3.5 text-amber-700 shrink-0" />
-              )}
-              <SelectValue placeholder="Chọn Bàn / Mang đi" />
-            </div>
-          </SelectTrigger>
-          <SelectContent className="max-h-60 rounded-2xl">
-            <SelectItem value="takeaway" className="text-xs font-bold py-2">
-              🛍️ Mang Đi (Takeaway)
-            </SelectItem>
-            {tables
-              .filter((t) => t.id !== "30000000-0000-0000-0000-000000000000")
-              .map((table) => (
-                <SelectItem
-                  key={table.id}
-                  value={table.id}
-                  className="text-xs font-semibold py-2"
-                >
-                  🪑 {table.name} {table.area ? `(${table.area})` : ""}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
+          <Coffee className="size-3.5" />
+          <span>Tại Quán</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSetOrderType("takeaway")}
+          className={cn(
+            "flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer",
+            !isDineIn
+              ? "bg-amber-800 text-amber-50 shadow-xs"
+              : "text-stone-600 hover:text-stone-900 hover:bg-white/60"
+          )}
+        >
+          <ShoppingBag className="size-3.5" />
+          <span>Mang Đi</span>
+        </button>
+      </div>
+
+      {/* Pager / Buzzer Input (Thẻ Rung Gọi Nhận Nước) */}
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-stone-400">
+            <Radio className="size-3.5 text-amber-700" />
+          </div>
+          <Input
+            type="text"
+            value={pagerNumber}
+            onChange={(e) => onSetPagerNumber(e.target.value)}
+            placeholder={
+              isDineIn
+                ? "Nhập Số Thẻ Rung (vd: #05)..."
+                : "Số gọi mang đi (tùy chọn)..."
+            }
+            className="pl-8 h-9 text-xs font-semibold bg-stone-50 border-stone-200 focus-visible:ring-amber-700/30 rounded-xl placeholder:text-stone-400 placeholder:font-normal"
+          />
+        </div>
       </div>
     </div>
   );

@@ -1,15 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
 import PosContainer from "@/components/pos/PosContainer";
 import { ProductWithSizeAndTopping } from "@/types/pos";
-import { Category, Table, Topping, Product, ProductSize } from "@/types/database.types";
+import { Category, Topping, Product, ProductSize } from "@/types/database.types";
 
 export const dynamic = "force-dynamic";
 
 export default async function PosPage() {
   const supabase = await createClient();
 
-  // Fetch initial POS data in parallel
-  const [categoriesRes, productsRes, sizesRes, toppingsRes, tablesRes] =
+  // Fetch initial POS data in parallel (Categories, Products, Sizes, Toppings)
+  const [categoriesRes, productsRes, sizesRes, toppingsRes] =
     await Promise.all([
       supabase
         .from("categories")
@@ -30,17 +30,12 @@ export default async function PosPage() {
         .select("*")
         .eq("is_active", true)
         .order("name", { ascending: true }),
-      supabase
-        .from("tables")
-        .select("*")
-        .order("name", { ascending: true }),
     ]);
 
   const categories = (categoriesRes.data || []) as Category[];
   const rawProducts = (productsRes.data || []) as Product[];
   const rawSizes = (sizesRes.data || []) as ProductSize[];
   const toppings = (toppingsRes.data || []) as Topping[];
-  const tables = (tablesRes.data || []) as Table[];
 
   // Attach sizes to each product
   const products: ProductWithSizeAndTopping[] = rawProducts.map((product) => ({
@@ -53,7 +48,6 @@ export default async function PosPage() {
       categories={categories}
       products={products}
       toppings={toppings}
-      tables={tables}
     />
   );
 }

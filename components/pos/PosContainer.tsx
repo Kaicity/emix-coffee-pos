@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Category, Table, Topping, ProductSize } from "@/types/database.types";
+import { Category, Topping, ProductSize } from "@/types/database.types";
 import { ProductWithSizeAndTopping } from "@/types/pos";
 import { usePosCartStore } from "@/store/usePosCartStore";
 import CategoryTabs from "./CategoryTabs";
@@ -10,21 +10,19 @@ import ProductGrid from "./ProductGrid";
 import ProductCustomizationModal from "./ProductCustomizationModal";
 import CartSheet from "./CartSheet";
 import { toast } from "sonner";
-import { ShoppingBag, X } from "lucide-react";
+import { X } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
 interface PosContainerProps {
   categories: Category[];
   products: ProductWithSizeAndTopping[];
   toppings: Topping[];
-  tables: Table[];
 }
 
 export default function PosContainer({
   categories = [],
   products = [],
   toppings = [],
-  tables = [],
 }: PosContainerProps) {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -132,7 +130,7 @@ export default function PosContainer({
 
       {/* RIGHT COLUMN: Desktop Fixed Cart Sheet (320px - 420px width) */}
       <div className="hidden lg:flex w-84 xl:w-96 2xl:w-[410px] h-full shrink-0 flex-col">
-        <CartSheet tables={tables} onCheckout={handleCheckout} />
+        <CartSheet onCheckout={handleCheckout} />
       </div>
 
       {/* MOBILE / TABLET FLOATING CART BAR */}
@@ -171,7 +169,7 @@ export default function PosContainer({
               </button>
             </div>
             <div className="flex-1 overflow-hidden">
-              <CartSheet tables={tables} onCheckout={handleCheckout} />
+              <CartSheet onCheckout={handleCheckout} />
             </div>
           </div>
         </div>

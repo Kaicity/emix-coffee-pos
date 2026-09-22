@@ -5,24 +5,22 @@ import { usePosCartStore } from "@/store/usePosCartStore";
 import CartHeader from "./CartHeader";
 import CartItemRow from "./CartItemRow";
 import CartFooter from "./CartFooter";
-import { Table } from "@/types/database.types";
-import { ShoppingBag, Coffee } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 
 interface CartSheetProps {
-  tables: Table[];
   onCheckout: () => void;
 }
 
-export default function CartSheet({ tables, onCheckout }: CartSheetProps) {
+export default function CartSheet({ onCheckout }: CartSheetProps) {
   const {
     cartItems,
-    selectedTableId,
-    selectedTableName,
     orderType,
+    pagerNumber,
     updateQuantity,
     removeItem,
     clearCart,
-    setSelectedTable,
+    setOrderType,
+    setPagerNumber,
     getSubtotal,
     getTotalItemsCount,
     getTotalAmount,
@@ -36,12 +34,11 @@ export default function CartSheet({ tables, onCheckout }: CartSheetProps) {
     <div className="h-full flex flex-col bg-white border-l border-stone-200/80 shadow-xs select-none">
       {/* 1. Cart Header */}
       <CartHeader
-        selectedTableId={selectedTableId}
-        selectedTableName={selectedTableName}
         orderType={orderType}
-        tables={tables}
+        pagerNumber={pagerNumber}
         itemsCount={totalItemsCount}
-        onSelectTable={setSelectedTable}
+        onSetOrderType={setOrderType}
+        onSetPagerNumber={setPagerNumber}
         onClearCart={clearCart}
       />
 

@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   ShoppingBag,
-  LayoutGrid,
+  Coffee,
   Receipt,
   UtensilsCrossed,
   BarChart3,
@@ -59,9 +59,9 @@ export default function Header({ userProfile }: HeaderProps) {
       show: true,
     },
     {
-      label: "Sơ Đồ Bàn",
-      href: "/tables",
-      icon: LayoutGrid,
+      label: "Pha Chế (KDS)",
+      href: "/kitchen",
+      icon: Coffee,
       show: true,
     },
     {

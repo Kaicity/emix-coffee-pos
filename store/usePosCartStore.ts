@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { CartItem, PosState } from '@/types/pos';
-import { OrderType, Product, ProductSize, Topping } from '@/types/database.types';
+import { OrderType, Topping } from '@/types/database.types';
 
 // Helper to create a consistent signature for checking item equivalence
 function getToppingSignature(toppings: Topping[]): string {
@@ -14,9 +14,8 @@ function getToppingSignature(toppings: Topping[]): string {
 export const usePosCartStore = create<PosState>()(
   persist(
     (set, get) => ({
-      selectedTableId: null,
-      selectedTableName: 'Mang Đi (Takeaway)',
-      orderType: 'takeaway' as OrderType,
+      orderType: 'dine_in' as OrderType,
+      pagerNumber: '',
       cartItems: [],
 
       addItem: (newItem) => {
@@ -96,21 +95,15 @@ export const usePosCartStore = create<PosState>()(
       },
 
       clearCart: () => {
-        set({ cartItems: [] });
+        set({ cartItems: [], pagerNumber: '' });
       },
 
-      setSelectedTable: (tableId, tableName, orderType) => {
-        const resolvedOrderType: OrderType =
-          orderType || (tableId ? 'dine_in' : 'takeaway');
-        set({
-          selectedTableId: tableId,
-          selectedTableName: tableName,
-          orderType: resolvedOrderType,
-        });
-      },
-
-      setOrderType: (orderType) => {
+      setOrderType: (orderType: OrderType) => {
         set({ orderType });
+      },
+
+      setPagerNumber: (pagerNumber: string) => {
+        set({ pagerNumber });
       },
 
       getSubtotal: () => {
@@ -132,9 +125,8 @@ export const usePosCartStore = create<PosState>()(
       name: 'emix-pos-cart-storage',
       storage: createJSONStorage(() => sessionStorage),
       partialize: (state) => ({
-        selectedTableId: state.selectedTableId,
-        selectedTableName: state.selectedTableName,
         orderType: state.orderType,
+        pagerNumber: state.pagerNumber,
         cartItems: state.cartItems,
       }),
     }

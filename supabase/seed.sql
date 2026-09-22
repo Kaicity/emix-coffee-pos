@@ -1,5 +1,5 @@
 -- Seed: 20260921000000_seed_data.sql
--- Description: E-MIX COFFEE POS Seed Data for Categories, Products, Sizes, Toppings, and Tables
+-- Description: E-MIX COFFEE POS Seed Data for Categories, Products, Sizes, and Toppings
 
 -- ============================================================
 -- 1. CATEGORIES
@@ -281,86 +281,6 @@ INSERT INTO toppings (
     'Kem Tươi Bông (Whipping)',
     10000,
     true
-  )
-
-ON CONFLICT (id) DO NOTHING;
-
-
--- ============================================================
--- 5. TABLES
--- ============================================================
-
-INSERT INTO tables (
-  id,
-  name,
-  area,
-  status
-) VALUES
-  (
-    '30000000-0000-0000-0000-000000000000',
-    'Mang Đi (Takeaway)',
-    'Quầy POS',
-    'available'
-  ),
-  (
-    '30000000-0000-0000-0000-000000000001',
-    'Bàn 01',
-    'Tầng 1',
-    'available'
-  ),
-  (
-    '30000000-0000-0000-0000-000000000002',
-    'Bàn 02',
-    'Tầng 1',
-    'available'
-  ),
-  (
-    '30000000-0000-0000-0000-000000000003',
-    'Bàn 03',
-    'Tầng 1',
-    'available'
-  ),
-  (
-    '30000000-0000-0000-0000-000000000004',
-    'Bàn 04',
-    'Tầng 1',
-    'available'
-  ),
-  (
-    '30000000-0000-0000-0000-000000000005',
-    'Bàn 05',
-    'Tầng 1',
-    'available'
-  ),
-  (
-    '30000000-0000-0000-0000-000000000006',
-    'Bàn 06 (Sân Vườn)',
-    'Sân Vườn',
-    'available'
-  ),
-  (
-    '30000000-0000-0000-0000-000000000007',
-    'Bàn 07 (Sân Vườn)',
-    'Sân Vườn',
-    'available'
-  ),
-  (
-    '30000000-0000-0000-0000-000000000008',
-    'Bàn 08 (Tầng 2)',
-    'Tầng 2',
-    'available'
-  ),
-  (
-    '30000000-0000-0000-0000-000000000009',
-    'Bàn 09 (Tầng 2)',
-    'Tầng 2',
-    'available'
-  ),
-  (
-    '30000000-0000-0000-0000-000000000010',
-    'Bàn 10 (Tầng 2)',
-    'Tầng 2',
-    'available'
   )
 
 ON CONFLICT (id) DO NOTHING;
