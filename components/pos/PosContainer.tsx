@@ -1,0 +1,193 @@
+"use client";
+
+import React, { useState, useMemo } from "react";
+import { Category, Table, Topping, ProductSize } from "@/types/database.types";
+import { ProductWithSizeAndTopping } from "@/types/pos";
+import { usePosCartStore } from "@/store/usePosCartStore";
+import CategoryTabs from "./CategoryTabs";
+import ProductSearch from "./ProductSearch";
+import ProductGrid from "./ProductGrid";
+import ProductCustomizationModal from "./ProductCustomizationModal";
+import CartSheet from "./CartSheet";
+import { toast } from "sonner";
+import { ShoppingBag, X } from "lucide-react";
+import { formatCurrency } from "@/lib/utils";
+
+interface PosContainerProps {
+  categories: Category[];
+  products: ProductWithSizeAndTopping[];
+  toppings: Topping[];
+  tables: Table[];
+}
+
+export default function PosContainer({
+  categories = [],
+  products = [],
+  toppings = [],
+  tables = [],
+}: PosContainerProps) {
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [customizingProduct, setCustomizingProduct] = useState<ProductWithSizeAndTopping | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
+
+  const { addItem, getTotalItemsCount, getTotalAmount } = usePosCartStore();
+
+  // Calculate count of products per category
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    products.forEach((p) => {
+      if (p.category_id) {
+        counts[p.category_id] = (counts[p.category_id] || 0) + 1;
+      }
+    });
+    return counts;
+  }, [products]);
+
+  // Filter products based on active category & search query
+  const filteredProducts = useMemo(() => {
+    return products.filter((product) => {
+      // Category filter
+      if (selectedCategoryId && product.category_id !== selectedCategoryId) {
+        return false;
+      }
+
+      // Search query filter (search by name or description)
+      if (searchQuery.trim()) {
+        const query = searchQuery.toLowerCase().trim();
+        const matchName = product.name.toLowerCase().includes(query);
+        const matchDesc = product.description?.toLowerCase().includes(query);
+        if (!matchName && !matchDesc) return false;
+      }
+
+      return true;
+    });
+  }, [products, selectedCategoryId, searchQuery]);
+
+  // Open customization modal
+  const handleSelectProduct = (product: ProductWithSizeAndTopping) => {
+    setCustomizingProduct(product);
+    setIsModalOpen(true);
+  };
+
+  // Add customized product to cart
+  const handleAddToCart = (item: {
+    product: ProductWithSizeAndTopping;
+    selectedSize: ProductSize | null;
+    selectedToppings: Topping[];
+    quantity: number;
+    note: string;
+    unitPrice: number;
+  }) => {
+    addItem(item);
+    toast.success(`Đã thêm ${item.quantity}x ${item.product.name}`, {
+      description: item.selectedSize ? `Size: ${item.selectedSize.name}` : undefined,
+    });
+  };
+
+  // Handle checkout button click (will connect with Checkout modal in Phase 5)
+  const handleCheckout = () => {
+    const totalAmount = getTotalAmount();
+    const itemsCount = getTotalItemsCount();
+    toast.info(`Mở thanh toán cho ${itemsCount} món (${formatCurrency(totalAmount)})`, {
+      description: "Quy trình thanh toán chi tiết sẽ được kết nối trong Phase 5.",
+    });
+  };
+
+  const totalItemsCount = getTotalItemsCount();
+  const totalAmount = getTotalAmount();
+
+  return (
+    <div className="flex-1 flex flex-col lg:flex-row h-[calc(100vh-4rem)] overflow-hidden bg-[#faf7f5]">
+      {/* LEFT COLUMN: Categories, Search & Products Grid */}
+      <div className="flex-1 flex flex-col h-full overflow-hidden p-3 md:p-4 lg:p-5 gap-3.5">
+        {/* Top bar: Search & Category Tabs */}
+        <div className="flex flex-col gap-3 shrink-0">
+          <div className="w-full">
+            <ProductSearch
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+            />
+          </div>
+
+          <CategoryTabs
+            categories={categories}
+            selectedCategoryId={selectedCategoryId}
+            onSelectCategory={setSelectedCategoryId}
+            totalProductsCount={products.length}
+            categoryCounts={categoryCounts}
+          />
+        </div>
+
+        {/* Scrollable Products Grid Area */}
+        <div className="flex-1 overflow-y-auto pr-1 pb-16 lg:pb-2">
+          <ProductGrid
+            products={filteredProducts}
+            onSelectProduct={handleSelectProduct}
+            searchQuery={searchQuery}
+          />
+        </div>
+      </div>
+
+      {/* RIGHT COLUMN: Desktop Fixed Cart Sheet (320px - 420px width) */}
+      <div className="hidden lg:flex w-84 xl:w-96 2xl:w-[410px] h-full shrink-0 flex-col">
+        <CartSheet tables={tables} onCheckout={handleCheckout} />
+      </div>
+
+      {/* MOBILE / TABLET FLOATING CART BAR */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 p-3 bg-white/95 backdrop-blur-md border-t border-stone-200 shadow-xl z-30 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => setIsMobileCartOpen(true)}
+          className="flex-1 h-12 rounded-2xl bg-amber-800 text-amber-50 font-bold px-4 flex items-center justify-between shadow-md shadow-amber-950/20 active:scale-[0.99] cursor-pointer"
+        >
+          <div className="flex items-center gap-2">
+            <div className="size-7 rounded-xl bg-amber-950/60 text-amber-200 flex items-center justify-center text-xs font-bold font-mono">
+              {totalItemsCount}
+            </div>
+            <span className="text-xs sm:text-sm">Xem Đơn Hàng</span>
+          </div>
+          <span className="font-mono text-amber-200 font-extrabold text-sm">
+            {formatCurrency(totalAmount)}
+          </span>
+        </button>
+      </div>
+
+      {/* MOBILE CART DRAWER / MODAL */}
+      {isMobileCartOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex flex-col justify-end">
+          <div className="w-full max-h-[85vh] h-[85vh] bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-200">
+            <div className="p-3 bg-stone-100 border-b border-stone-200 flex items-center justify-between">
+              <span className="font-bold text-xs uppercase tracking-wider text-stone-700">
+                Chi tiết đơn hàng POS
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsMobileCartOpen(false)}
+                className="p-1 rounded-full bg-white text-stone-500 hover:text-stone-800 shadow-xs cursor-pointer"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-hidden">
+              <CartSheet tables={tables} onCheckout={handleCheckout} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PRODUCT CUSTOMIZATION MODAL */}
+      <ProductCustomizationModal
+        product={customizingProduct}
+        isOpen={isModalOpen}
+        onClose={() => {
+          setIsModalOpen(false);
+          setCustomizingProduct(null);
+        }}
+        availableToppings={toppings}
+        onAddToCart={handleAddToCart}
+      />
+    </div>
+  );
+}

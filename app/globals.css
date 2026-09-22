@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-outfit), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  
+  --color-coffee-50: #fffbf7;
+  --color-coffee-100: #f7ede8;
+  --color-coffee-200: #eed9d0;
+  --color-coffee-300: #e0bbb0;
+  --color-coffee-400: #cd9383;
+  --color-coffee-500: #ba7160;
+  --color-coffee-600: #a25646;
+  --color-coffee-700: #874438;
+  --color-coffee-800: #703b32;
+  --color-coffee-900: #5c332c;
+  --color-coffee-950: #331915;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+}
+
+:root {
+  --background: oklch(0.985 0.005 60);
+  --foreground: oklch(0.18 0.02 50);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.02 50);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.02 50);
+  --primary: oklch(0.38 0.06 48);
+  --primary-foreground: oklch(0.985 0.005 60);
+  --secondary: oklch(0.94 0.015 65);
+  --secondary-foreground: oklch(0.25 0.03 48);
+  --muted: oklch(0.95 0.01 60);
+  --muted-foreground: oklch(0.5 0.02 50);
+  --accent: oklch(0.92 0.02 60);
+  --accent-foreground: oklch(0.25 0.03 48);
+  --destructive: oklch(0.55 0.22 27);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.9 0.01 60);
+  --input: oklch(0.9 0.01 60);
+  --ring: oklch(0.55 0.08 48);
+  --radius: 0.75rem;
+}
+
+.dark {
+  --background: oklch(0.16 0.015 50);
+  --foreground: oklch(0.98 0.005 60);
+  --card: oklch(0.2 0.015 50);
+  --card-foreground: oklch(0.98 0.005 60);
+  --popover: oklch(0.2 0.015 50);
+  --popover-foreground: oklch(0.98 0.005 60);
+  --primary: oklch(0.68 0.12 55);
+  --primary-foreground: oklch(0.16 0.015 50);
+  --secondary: oklch(0.26 0.02 50);
+  --secondary-foreground: oklch(0.98 0.005 60);
+  --muted: oklch(0.24 0.015 50);
+  --muted-foreground: oklch(0.7 0.01 60);
+  --accent: oklch(0.28 0.02 50);
+  --accent-foreground: oklch(0.98 0.005 60);
+  --destructive: oklch(0.48 0.2 27);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.28 0.015 50);
+  --input: oklch(0.28 0.015 50);
+  --ring: oklch(0.68 0.12 55);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  touch-action: manipulation;
+}
+
+/* Custom scrollbars for POS touch screens */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1eae5;
+}
+::-webkit-scrollbar-thumb {
+  background: #d6c7be;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #bfaea3;
+}
