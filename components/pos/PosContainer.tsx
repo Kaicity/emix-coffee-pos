@@ -9,6 +9,7 @@ import ProductSearch from "./ProductSearch";
 import ProductGrid from "./ProductGrid";
 import ProductCustomizationModal from "./ProductCustomizationModal";
 import CartSheet from "./CartSheet";
+import CheckoutModal from "./CheckoutModal";
 import { toast } from "sonner";
 import { X } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
@@ -29,8 +30,9 @@ export default function PosContainer({
   const [customizingProduct, setCustomizingProduct] = useState<ProductWithSizeAndTopping | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
-  const { addItem, getTotalItemsCount, getTotalAmount } = usePosCartStore();
+  const { addItem, getTotalItemsCount, getTotalAmount, clearCart, cartItems, orderType, pagerNumber, getSubtotal } = usePosCartStore();
 
   // Calculate count of products per category
   const categoryCounts = useMemo(() => {
@@ -84,13 +86,10 @@ export default function PosContainer({
     });
   };
 
-  // Handle checkout button click (will connect with Checkout modal in Phase 5)
+  // Handle checkout button click — opens CheckoutModal
   const handleCheckout = () => {
-    const totalAmount = getTotalAmount();
-    const itemsCount = getTotalItemsCount();
-    toast.info(`Mở thanh toán cho ${itemsCount} món (${formatCurrency(totalAmount)})`, {
-      description: "Quy trình thanh toán chi tiết sẽ được kết nối trong Phase 5.",
-    });
+    if (getTotalItemsCount() === 0) return;
+    setIsCheckoutOpen(true);
   };
 
   const totalItemsCount = getTotalItemsCount();
@@ -185,6 +184,22 @@ export default function PosContainer({
         }}
         availableToppings={toppings}
         onAddToCart={handleAddToCart}
+      />
+
+      {/* CHECKOUT MODAL (Phase 5) */}
+      <CheckoutModal
+        isOpen={isCheckoutOpen}
+        onClose={() => setIsCheckoutOpen(false)}
+        orderType={orderType}
+        pagerNumber={pagerNumber}
+        cartItems={cartItems}
+        subtotal={getSubtotal()}
+        totalAmount={getTotalAmount()}
+        onPaymentSuccess={() => {
+          clearCart();
+          setIsCheckoutOpen(false);
+          setIsMobileCartOpen(false);
+        }}
       />
     </div>
   );

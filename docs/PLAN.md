@@ -96,59 +96,59 @@
 ---
 
 ## Phase 4: Màn Hình Pha Chế & Điều Phối Nhận Nước (Barista KDS & Order Queue Management)
-- [ ] **Task 4.1: Tích Hợp Số Thẻ Rung & Số Thứ Tự Gọi Nước Trên POS Cart**
-  - [ ] Thêm ô nhập/chọn nhanh số thẻ rung (`pager_number`) trên `CartHeader.tsx`.
-  - [ ] Thêm logic tự động sinh số thứ tự gọi nước (`queue_number`) trong ngày (ví dụ: #01, #02, #03...).
-  - [ ] Validate thông tin thẻ rung khi khách chọn `Uống tại quán`.
+- [x] **Task 4.1: Tích Hợp Số Thẻ Rung & Số Thứ Tự Gọi Nước Trên POS Cart**
+  - [x] Thêm ô nhập/chọn nhanh số thẻ rung (`pager_number`) trên `CartHeader.tsx` (quick-select #01–#20).
+  - [x] Thêm logic tự động sinh số thứ tự gọi nước (`queue_number`) trong ngày (ví dụ: #01, #02, #03...).
+  - [x] Validate thông tin thẻ rung khi khách chọn `Uống tại quán` (visual warning, border đỏ).
 
-- [ ] **Task 4.2: Giao Diện Màn Hình Pha Chế Barista KDS (`app/(dashboard)/kitchen/page.tsx`)**
-  - [ ] Bố cục dạng cột / thẻ Kanban chia theo 3 trạng thái:
-    - [ ] `Chờ Pha Chế` (Pending Queue - Màu cam).
-    - [ ] `Đang Pha Chế` (Preparing / In Progress - Màu xanh dương).
-    - [ ] `Sẵn Sàng / Đang Gọi Khách` (Ready for Pickup - Màu xanh lá).
-  - [ ] Tích hợp Supabase Realtime Subscription để tự động nhận đơn mới tức thì khi thu ngân thanh toán.
-  - [ ] Thẻ đơn hiển thị: Số gọi / Thẻ rung (Font to rõ ràng), Loại đơn (`[Tại quán]` / `[Mang đi]`), Thời gian chờ (Realtime timer đếm phút), Chi tiết món, size, topping, ghi chú.
+- [x] **Task 4.2: Giao Diện Màn Hình Pha Chế Barista KDS (`app/(dashboard)/kitchen/page.tsx`)**
+  - [x] Bố cục dạng cột / thẻ Kanban chia theo 3 trạng thái:
+    - [x] `Chờ Pha Chế` (Pending Queue - Màu cam) — `KitchenColumn`.
+    - [x] `Đang Pha Chế` (Preparing / In Progress - Màu xanh dương) — `KitchenColumn`.
+    - [x] `Sẵn Sàng / Đang Gọi Khách` (Ready for Pickup - Màu xanh lá) — `KitchenColumn`.
+  - [x] Tích hợp Supabase Realtime Subscription để tự động nhận đơn mới tức thì khi thu ngân thanh toán — `KitchenDisplay`.
+  - [x] Thẻ đơn hiển thị: Số gọi / Thẻ rung (Font to rõ ràng), Loại đơn (`[Tại quán]` / `[Mang đi]`), Thời gian chờ (Realtime timer đếm phút, đỏ nếu > 10p), Chi tiết món, size, topping, ghi chú — `KitchenOrderCard`.
 
-- [ ] **Task 4.3: Tương Tác Chuyển Trạng Thái Pha Chế & Gọi Nhận Nước 1 Chạm**
-  - [ ] Server Action cập nhật trạng thái đơn hàng (`orders.status`):
-    - [ ] Nút `Bắt đầu pha chế` (chuyển sang `preparing`).
-    - [ ] Nút `Hoàn thành & Gọi khách` (chuyển sang `ready`).
-    - [ ] Nút `Khách đã nhận nước` (chuyển sang `completed`).
-  - [ ] Bộ lọc đơn theo loại: Tất cả, Tại quán, Mang đi.
+- [x] **Task 4.3: Tương Tác Chuyển Trạng Thái Pha Chế & Gọi Nhận Nước 1 Chạm**
+  - [x] Server Action cập nhật trạng thái đơn hàng (`orders.status`) — `app/actions/kitchen.ts`:
+    - [x] Nút `Bắt đầu pha chế` (chuyển sang `preparing`).
+    - [x] Nút `Hoàn thành & Gọi khách` (chuyển sang `ready`).
+    - [x] Nút `Khách đã nhận nước` (chuyển sang `completed`).
+  - [x] Bộ lọc đơn theo loại: Tất cả, Tại quán, Mang đi — `KitchenFilterBar`.
 
-- [ ] **Task 4.4: Hiệu Ứng Âm Thanh & Thông Báo Gọi Món**
-  - [ ] Phát âm thanh Ding/Chime nhẹ nhàng khi có đơn mới chuyển đến Bar.
-  - [ ] Hiệu ứng chuông rung trực quan khi đơn chuyển sang trạng thái `Sẵn sàng nhận nước`.
+- [x] **Task 4.4: Hiệu Ứng Âm Thanh & Thông Báo Gọi Món**
+  - [x] Phát âm thanh Ding/Chime nhẹ nhàng khi có đơn mới chuyển đến Bar — `lib/hooks/useKitchenSound.ts`.
+  - [x] Hiệu ứng chuông rung trực quan khi đơn chuyển sang trạng thái `Sẵn sàng nhận nước` (CSS animation pulse-border + bell-shake).
 
 ---
 
 ## Phase 5: Quy Trình Thanh Toán (Checkout & Payment)
-- [ ] **Task 5.1: Modal Thanh Toán (Checkout Modal)**
-  - [ ] `components/pos/CheckoutModal.tsx`: Dialog hiển thị chi tiết hóa đơn trước khi thanh toán.
-  - [ ] Hiển thị rõ: Loại đơn (`Tại quán` / `Mang đi`), Số Thẻ Rung / Số Gọi Món, danh sách món, tổng tiền.
+- [x] **Task 5.1: Modal Thanh Toán (Checkout Modal)**
+  - [x] `components/pos/CheckoutModal.tsx`: Dialog hiển thị chi tiết hóa đơn trước khi thanh toán.
+  - [x] Hiển thị rõ: Loại đơn (`Tại quán` / `Mang đi`), Số Thẻ Rung / Số Gọi Món, danh sách món, tổng tiền.
 
-- [ ] **Task 5.2: Chọn Phương Thức Thanh Toán**
-  - [ ] Tab chọn phương thức: **Tiền mặt** (Cash) vs **Chuyển khoản / Mã QR** (Bank Transfer).
-  - [ ] Tích hợp hiển thị Mã QR chuyển khoản ngân hàng tĩnh/động (VietQR) theo Tổng tiền đơn hàng.
+- [x] **Task 5.2: Chọn Phương Thức Thanh Toán**
+  - [x] Tab chọn phương thức: **Tiền mặt** (Cash) vs **Chuyển khoản / Mã QR** (Bank Transfer).
+  - [x] Tích hợp hiển thị Mã QR chuyển khoản ngân hàng tĩnh/động (VietQR) theo Tổng tiền đơn hàng.
 
-- [ ] **Task 5.3: Bộ Tính Tiền Thừa Tự Động (Cash Calculator)**
-  - [ ] Các nút bấm nhanh gợi ý số tiền khách đưa: `Đúng số tiền`, `50,000đ`, `100,000đ`, `200,000đ`, `500,000đ`.
-  - [ ] Ô nhập số tiền khách đưa tùy chỉnh.
-  - [ ] Tự động tính và hiển thị nổi bật **Tiền thừa trả lại khách**.
-  - [ ] Cảnh báo nếu số tiền khách đưa chưa đủ.
+- [x] **Task 5.3: Bộ Tính Tiền Thừa Tự Động (Cash Calculator)**
+  - [x] Các nút bấm nhanh gợi ý số tiền khách đưa: `Đúng số tiền`, `50,000đ`, `100,000đ`, `200,000đ`, `500,000đ`.
+  - [x] Ô nhập số tiền khách đưa tùy chỉnh.
+  - [x] Tự động tính và hiển thị nổi bật **Tiền thừa trả lại khách**.
+  - [x] Cảnh báo nếu số tiền khách đưa chưa đủ.
 
-- [ ] **Task 5.4: Xử Lý Xác Nhận Thanh Toán (Payment Transaction API/Action)**
-  - [ ] Viết Server Action `completePaymentAction`:
-    - [ ] Tạo số thứ tự đơn hàng `queue_number` kế tiếp trong ngày.
-    - [ ] Lưu hóa đơn vào bảng `orders` (trạng thái -> `pending` - sẵn sàng cho Bar pha chế).
-    - [ ] Lưu các mặt hàng vào `order_items` & `order_item_toppings`.
-    - [ ] Lưu lịch sử giao dịch vào bảng `payments`.
-  - [ ] Xóa giỏ hàng local (`clearCart()`) & Hiển thị thông báo Toast thành công kèm số gọi.
+- [x] **Task 5.4: Xử Lý Xác Nhận Thanh Toán (Payment Transaction API/Action)**
+  - [x] Viết Server Action `completePaymentAction`:
+    - [x] Tạo số thứ tự đơn hàng `queue_number` kế tiếp trong ngày.
+    - [x] Lưu hóa đơn vào bảng `orders` (trạng thái -> `pending` - sẵn sàng cho Bar pha chế).
+    - [x] Lưu các mặt hàng vào `order_items` & `order_item_toppings`.
+    - [x] Lưu lịch sử giao dịch vào bảng `payments`.
+  - [x] Xóa giỏ hàng local (`clearCart()`) & Hiển thị thông báo Toast thành công kèm số gọi.
 
-- [ ] **Task 5.5: Mẫu In Hóa Đơn & Phiếu Order (Invoice & Order Slip Print)**
-  - [ ] `components/pos/InvoicePrintReceipt.tsx`: Layout hóa đơn thanh toán K80.
-  - [ ] Hiển thị nổi bật **SỐ GỌI / SỐ THẺ RUNG (#...)** ở đầu hóa đơn để Barista & Khách đối chiếu.
-  - [ ] Tự động mở cửa sổ in ấn của trình duyệt (`window.print()`).
+- [x] **Task 5.5: Mẫu In Hóa Đơn & Phiếu Order (Invoice & Order Slip Print)**
+  - [x] `components/pos/InvoicePrintReceipt.tsx`: Layout hóa đơn thanh toán K80.
+  - [x] Hiển thị nổi bật **SỐ GỌI / SỐ THẺ RUNG (#...)** ở đầu hóa đơn để Barista & Khách đối chiếu.
+  - [x] Tự động mở cửa sổ in ấn của trình duyệt (`window.print()`).
 
 ---
 

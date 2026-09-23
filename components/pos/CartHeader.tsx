@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { ShoppingBag, Coffee, Trash2, Radio, Hash } from "lucide-react";
+import React, { useState } from "react";
+import { ShoppingBag, Coffee, Trash2, Radio, ChevronDown } from "lucide-react";
 import { OrderType } from "@/types/database.types";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,9 @@ interface CartHeaderProps {
   onClearCart: () => void;
 }
 
+// Quick-select pager numbers (#01 - #20)
+const QUICK_PAGERS = Array.from({ length: 20 }, (_, i) => `#${String(i + 1).padStart(2, '0')}`);
+
 export default function CartHeader({
   orderType,
   pagerNumber,
@@ -24,6 +27,10 @@ export default function CartHeader({
   onClearCart,
 }: CartHeaderProps) {
   const isDineIn = orderType === "dine_in";
+  const [showPagerPicker, setShowPagerPicker] = useState(false);
+
+  // Validate: dine_in requires pager
+  const isPagerMissing = isDineIn && itemsCount > 0 && !pagerNumber.trim();
 
   return (
     <div className="p-3.5 bg-white border-b border-stone-200/80 space-y-3">
@@ -87,24 +94,83 @@ export default function CartHeader({
         </button>
       </div>
 
-      {/* Pager / Buzzer Input (Thẻ Rung Gọi Nhận Nước) */}
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1">
-          <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-stone-400">
-            <Radio className="size-3.5 text-amber-700" />
+      {/* Pager / Buzzer Input */}
+      <div className="space-y-1.5">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+              <Radio
+                className={cn(
+                  "size-3.5",
+                  isPagerMissing ? "text-rose-500 animate-pulse" : "text-amber-700"
+                )}
+              />
+            </div>
+            <Input
+              type="text"
+              value={pagerNumber}
+              onChange={(e) => onSetPagerNumber(e.target.value)}
+              onFocus={() => setShowPagerPicker(true)}
+              placeholder={
+                isDineIn
+                  ? "Nhập Số Thẻ Rung (vd: #05)..."
+                  : "Số gọi mang đi (tùy chọn)..."
+              }
+              className={cn(
+                "pl-8 pr-8 h-9 text-xs font-semibold bg-stone-50 rounded-xl placeholder:text-stone-400 placeholder:font-normal transition-all",
+                isPagerMissing
+                  ? "border-rose-400 focus-visible:ring-rose-400/30 bg-rose-50"
+                  : "border-stone-200 focus-visible:ring-amber-700/30"
+              )}
+            />
+            {/* Dropdown toggle */}
+            <button
+              type="button"
+              onClick={() => setShowPagerPicker((v) => !v)}
+              className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-stone-400 hover:text-stone-700 cursor-pointer"
+            >
+              <ChevronDown className="size-3.5" />
+            </button>
           </div>
-          <Input
-            type="text"
-            value={pagerNumber}
-            onChange={(e) => onSetPagerNumber(e.target.value)}
-            placeholder={
-              isDineIn
-                ? "Nhập Số Thẻ Rung (vd: #05)..."
-                : "Số gọi mang đi (tùy chọn)..."
-            }
-            className="pl-8 h-9 text-xs font-semibold bg-stone-50 border-stone-200 focus-visible:ring-amber-700/30 rounded-xl placeholder:text-stone-400 placeholder:font-normal"
-          />
         </div>
+
+        {/* Validation hint */}
+        {isPagerMissing && (
+          <p className="text-[11px] text-rose-600 font-semibold flex items-center gap-1 pl-1">
+            ⚠️ Đơn tại quán cần nhập số thẻ rung
+          </p>
+        )}
+
+        {/* Quick-select pager picker */}
+        {showPagerPicker && (
+          <div className="bg-white border border-stone-200 rounded-xl shadow-md p-2 flex flex-wrap gap-1.5">
+            {QUICK_PAGERS.map((num) => (
+              <button
+                key={num}
+                type="button"
+                onClick={() => {
+                  onSetPagerNumber(num);
+                  setShowPagerPicker(false);
+                }}
+                className={cn(
+                  "px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer",
+                  pagerNumber === num
+                    ? "bg-amber-800 text-amber-50 border-amber-900"
+                    : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-800"
+                )}
+              >
+                {num}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setShowPagerPicker(false)}
+              className="ml-auto text-[11px] text-stone-400 hover:text-stone-600 font-medium px-1 cursor-pointer"
+            >
+              Đóng
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

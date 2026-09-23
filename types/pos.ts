@@ -1,4 +1,6 @@
-import { Product, ProductSize, Topping, OrderType } from './database.types';
+import { Product, ProductSize, Topping, OrderType, Order, OrderItem, OrderItemTopping, OrderStatus } from './database.types';
+
+export type { OrderStatus };
 
 export interface ProductWithSizeAndTopping extends Product {
   sizes: ProductSize[];
@@ -39,4 +41,13 @@ export interface PosState {
   getSubtotal: () => number;
   getTotalItemsCount: () => number;
   getTotalAmount: () => number;
+}
+
+// Kitchen KDS types
+export interface OrderItemWithToppings extends OrderItem {
+  toppings: OrderItemTopping[];
+}
+
+export interface OrderWithItems extends Order {
+  items: OrderItemWithToppings[];
 }
