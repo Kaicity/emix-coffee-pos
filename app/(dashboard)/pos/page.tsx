@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 export default async function PosPage() {
   const supabase = await createClient();
 
-  // Fetch initial POS data in parallel (Categories, Products, Sizes, Toppings)
-  const [categoriesRes, productsRes, sizesRes, toppingsRes] =
+  // Fetch initial POS data in parallel (Categories, Products, Sizes, Toppings, Active Orders/Pagers)
+  const [categoriesRes, productsRes, sizesRes, toppingsRes, activeOrdersRes] =
     await Promise.all([
       supabase
         .from("categories")
@@ -30,12 +30,20 @@ export default async function PosPage() {
         .select("*")
         .eq("is_active", true)
         .order("name", { ascending: true }),
+      supabase
+        .from("orders")
+        .select("pager_number")
+        .in("status", ["pending", "preparing", "ready"])
+        .not("pager_number", "is", null),
     ]);
 
   const categories = (categoriesRes.data || []) as Category[];
   const rawProducts = (productsRes.data || []) as Product[];
   const rawSizes = (sizesRes.data || []) as ProductSize[];
   const toppings = (toppingsRes.data || []) as Topping[];
+  const initialOccupiedPagers = (activeOrdersRes.data || [])
+    .map((o) => o.pager_number)
+    .filter(Boolean) as string[];
 
   // Attach sizes to each product
   const products: ProductWithSizeAndTopping[] = rawProducts.map((product) => ({
@@ -48,6 +56,7 @@ export default async function PosPage() {
       categories={categories}
       products={products}
       toppings={toppings}
+      initialOccupiedPagers={initialOccupiedPagers}
     />
   );
 }

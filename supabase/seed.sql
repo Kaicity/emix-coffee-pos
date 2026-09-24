@@ -215,7 +215,7 @@ INSERT INTO product_sizes (
 
 SELECT
   id,
-  'Size S (Vừa)',
+  'Size S (Nhỏ)',
   0,
   true
 FROM products
@@ -225,7 +225,7 @@ UNION ALL
 
 SELECT
   id,
-  'Size M (Lớn)',
+  'Size M (Vừa)',
   6000,
   false
 FROM products
@@ -235,7 +235,7 @@ UNION ALL
 
 SELECT
   id,
-  'Size L (Đại)',
+  'Size L (Lớn)',
   10000,
   false
 FROM products

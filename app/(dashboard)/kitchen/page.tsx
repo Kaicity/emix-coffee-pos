@@ -71,7 +71,7 @@ export default async function KitchenPage() {
   const initialOrders = await fetchActiveOrders();
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-4rem)] overflow-hidden">
+    <div className="flex-1 flex flex-col h-[calc(100vh-4rem)] min-h-0 overflow-hidden">
       <KitchenDisplay initialOrders={initialOrders} />
     </div>
   );

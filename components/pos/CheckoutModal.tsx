@@ -30,7 +30,7 @@ import {
   Sparkles,
   Tag,
   UtensilsCrossed,
-  Zap
+  Zap,
 } from "lucide-react";
 import React, { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -65,7 +65,7 @@ const CASH_PRESETS = [
 // Update these with your actual bank details
 
 const VIETQR_CONFIG = {
-  bankId: "MB",      // Mã ngân hàng: MB, VCB, TCB, ACB, ...
+  bankId: "MB", // Mã ngân hàng: MB, VCB, TCB, ACB, ...
   accountNo: "0123456789", // Số tài khoản
   accountName: "E-MIX COFFEE",
   template: "compact",
@@ -111,7 +111,7 @@ function StepIndicator({ step }: { step: Step }) {
                   ? "bg-emerald-500 text-white"
                   : i === stepIndex
                     ? "bg-amber-800 text-amber-50 shadow-sm shadow-amber-900/30"
-                    : "bg-stone-200 text-stone-400"
+                    : "bg-stone-200 text-stone-400",
               )}
             >
               {i < stepIndex ? <CheckCircle2 className="size-3.5" /> : i + 1}
@@ -119,7 +119,7 @@ function StepIndicator({ step }: { step: Step }) {
             <span
               className={cn(
                 "text-[10px] font-semibold whitespace-nowrap",
-                i === stepIndex ? "text-amber-900" : "text-stone-400"
+                i === stepIndex ? "text-amber-900" : "text-stone-400",
               )}
             >
               {s.label}
@@ -129,7 +129,7 @@ function StepIndicator({ step }: { step: Step }) {
             <div
               className={cn(
                 "flex-1 h-0.5 mb-3 transition-all",
-                i < stepIndex ? "bg-emerald-400" : "bg-stone-200"
+                i < stepIndex ? "bg-emerald-400" : "bg-stone-200",
               )}
             />
           )}
@@ -263,14 +263,19 @@ function PaymentStep({
 }: {
   totalAmount: number;
   orderCode: string;
-  onConfirm: (method: PaymentMethod, amountPaid: number, changeGiven: number) => void;
+  onConfirm: (
+    method: PaymentMethod,
+    amountPaid: number,
+    changeGiven: number,
+  ) => void;
   isPending: boolean;
   onBack: () => void;
 }) {
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [cashInput, setCashInput] = useState<string>("");
 
-  const cashValue = cashInput === "" ? 0 : parseInt(cashInput.replace(/\D/g, ""), 10) || 0;
+  const cashValue =
+    cashInput === "" ? 0 : parseInt(cashInput.replace(/\D/g, ""), 10) || 0;
   const isExact = cashInput === "" || cashValue === 0;
   const amountPaid = isExact ? totalAmount : cashValue;
   const changeGiven = Math.max(0, amountPaid - totalAmount);
@@ -300,13 +305,15 @@ function PaymentStep({
             "flex flex-col items-center justify-center gap-2 py-4 rounded-2xl border-2 transition-all cursor-pointer",
             method === "cash"
               ? "border-amber-700 bg-amber-50 shadow-md shadow-amber-900/10"
-              : "border-stone-200 bg-white hover:border-amber-300 hover:bg-amber-50/50"
+              : "border-stone-200 bg-white hover:border-amber-300 hover:bg-amber-50/50",
           )}
         >
           <div
             className={cn(
               "size-10 rounded-xl flex items-center justify-center",
-              method === "cash" ? "bg-amber-800 text-amber-50" : "bg-stone-100 text-stone-500"
+              method === "cash"
+                ? "bg-amber-800 text-amber-50"
+                : "bg-stone-100 text-stone-500",
             )}
           >
             <Banknote className="size-5" />
@@ -314,10 +321,10 @@ function PaymentStep({
           <span
             className={cn(
               "text-xs font-extrabold",
-              method === "cash" ? "text-amber-900" : "text-stone-600"
+              method === "cash" ? "text-amber-900" : "text-stone-600",
             )}
           >
-            💵 Tiền Mặt
+            Tiền Mặt
           </span>
         </button>
 
@@ -328,13 +335,15 @@ function PaymentStep({
             "flex flex-col items-center justify-center gap-2 py-4 rounded-2xl border-2 transition-all cursor-pointer",
             method === "bank_transfer"
               ? "border-sky-600 bg-sky-50 shadow-md shadow-sky-900/10"
-              : "border-stone-200 bg-white hover:border-sky-300 hover:bg-sky-50/50"
+              : "border-stone-200 bg-white hover:border-sky-300 hover:bg-sky-50/50",
           )}
         >
           <div
             className={cn(
               "size-10 rounded-xl flex items-center justify-center",
-              method === "bank_transfer" ? "bg-sky-600 text-white" : "bg-stone-100 text-stone-500"
+              method === "bank_transfer"
+                ? "bg-sky-600 text-white"
+                : "bg-stone-100 text-stone-500",
             )}
           >
             <QrCode className="size-5" />
@@ -342,10 +351,10 @@ function PaymentStep({
           <span
             className={cn(
               "text-xs font-extrabold",
-              method === "bank_transfer" ? "text-sky-800" : "text-stone-600"
+              method === "bank_transfer" ? "text-sky-800" : "text-stone-600",
             )}
           >
-            📱 Chuyển Khoản QR
+            Chuyển Khoản QR
           </span>
         </button>
       </div>
@@ -373,7 +382,7 @@ function PaymentStep({
                     "px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer",
                     isActive
                       ? "bg-amber-800 text-amber-50 border-amber-900"
-                      : "bg-white text-stone-700 border-stone-200 hover:border-amber-300 hover:text-amber-800"
+                      : "bg-white text-stone-700 border-stone-200 hover:border-amber-300 hover:text-amber-800",
                   )}
                 >
                   {preset.label}
@@ -387,7 +396,11 @@ function PaymentStep({
             <Input
               type="text"
               inputMode="numeric"
-              value={cashInput === "" ? "" : Number(cashInput).toLocaleString("vi-VN")}
+              value={
+                cashInput === ""
+                  ? ""
+                  : Number(cashInput).toLocaleString("vi-VN")
+              }
               onChange={(e) => {
                 const raw = e.target.value.replace(/\D/g, "");
                 setCashInput(raw);
@@ -397,7 +410,7 @@ function PaymentStep({
                 "h-11 pr-8 font-mono font-bold text-sm rounded-xl",
                 isCashInsufficient
                   ? "border-rose-400 bg-rose-50 focus-visible:ring-rose-400/30"
-                  : "border-stone-200"
+                  : "border-stone-200",
               )}
             />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-stone-400 font-semibold">
@@ -497,7 +510,7 @@ function PaymentStep({
           ) : (
             <CheckCircle2 className="size-4 mr-2" />
           )}
-          {isPending ? "Đang xử lý..." : "✅ Xác Nhận Thanh Toán"}
+          {isPending ? "Đang xử lý..." : "Xác Nhận Thanh Toán"}
         </Button>
       </div>
     </div>
@@ -536,7 +549,10 @@ function SuccessStep({
       {/* Success animation */}
       <div className="relative">
         <div className="size-24 rounded-full bg-emerald-100 flex items-center justify-center animate-in zoom-in duration-300">
-          <CheckCircle2 className="size-12 text-emerald-600" strokeWidth={1.5} />
+          <CheckCircle2
+            className="size-12 text-emerald-600"
+            strokeWidth={1.5}
+          />
         </div>
         <div className="absolute -top-1 -right-1 size-8 rounded-full bg-amber-400 flex items-center justify-center">
           <Sparkles className="size-4 text-white" />
@@ -575,7 +591,7 @@ function SuccessStep({
         <div className="flex items-center justify-between text-xs">
           <span className="text-stone-500">Phương thức</span>
           <span className="font-bold text-stone-800">
-            {paymentMethod === "cash" ? "💵 Tiền mặt" : "📱 Chuyển khoản"}
+            {paymentMethod === "cash" ? "Tiền mặt" : "Chuyển khoản"}
           </span>
         </div>
         <div className="flex items-center justify-between text-xs">
@@ -671,7 +687,7 @@ export default function CheckoutModal({
   const handleConfirmPayment = (
     method: PaymentMethod,
     amountPaid: number,
-    changeGiven: number
+    changeGiven: number,
   ) => {
     setConfirmedPaymentMethod(method);
     setConfirmedAmountPaid(amountPaid);
@@ -695,10 +711,13 @@ export default function CheckoutModal({
 
       if (result.success) {
         setStep("success");
-        toast.success(`Thanh toán thành công! Số gọi: #${String(result.queueNumber).padStart(2, "0")}`, {
-          description: result.orderCode,
-          duration: 5000,
-        });
+        toast.success(
+          `Thanh toán thành công! Số gọi: #${String(result.queueNumber).padStart(2, "0")}`,
+          {
+            description: result.orderCode,
+            duration: 5000,
+          },
+        );
       } else {
         toast.error("Thanh toán thất bại", {
           description: result.error ?? "Vui lòng thử lại.",

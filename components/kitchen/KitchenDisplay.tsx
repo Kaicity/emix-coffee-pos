@@ -192,9 +192,9 @@ export default function KitchenDisplay({ initialOrders }: KitchenDisplayProps) {
   );
 
   return (
-    <div className="flex flex-col h-full bg-[#f5f3f0]">
+    <div className="flex flex-col h-full min-h-0 bg-[#f5f3f0] overflow-hidden">
       {/* Top Bar */}
-      <div className="px-5 py-3 bg-white border-b border-stone-200/80 flex items-center justify-between gap-4 shrink-0">
+      <div className="px-5 py-3 bg-white border-b border-stone-200/80 flex items-center justify-between gap-4 shrink-0 z-20 shadow-xs">
         <div className="flex items-center gap-3">
           <div className="size-9 rounded-xl bg-amber-800 text-amber-50 flex items-center justify-center">
             <span className="text-lg">☕</span>
@@ -212,11 +212,10 @@ export default function KitchenDisplay({ initialOrders }: KitchenDisplayProps) {
         <div className="flex items-center gap-3">
           {/* Connection status */}
           <div
-            className={`flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full ${
-              isConnected
+            className={`flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full ${isConnected
                 ? 'bg-emerald-50 text-emerald-700'
                 : 'bg-rose-50 text-rose-600'
-            }`}
+              }`}
           >
             {isConnected ? (
               <>
@@ -241,7 +240,7 @@ export default function KitchenDisplay({ initialOrders }: KitchenDisplayProps) {
       </div>
 
       {/* 3-Column Kanban Board */}
-      <div className="flex-1 grid grid-cols-3 gap-4 p-4 overflow-hidden">
+      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-3 gap-4 p-4 overflow-hidden">
         {(['pending', 'preparing', 'ready'] as const).map((status) => (
           <KitchenColumn
             key={status}

@@ -17,7 +17,9 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
 
   // Determine size names to display as badge
   const sizeNames = product.sizes?.length
-    ? product.sizes.map((s) => s.name.replace(/Size\s*/i, "").split(" ")[0]).join(" • ")
+    ? product.sizes
+        .map((s) => s.name.replace(/Size\s*/i, "").split(" ")[0])
+        .join(" • ")
     : null;
 
   return (

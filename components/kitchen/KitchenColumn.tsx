@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { OrderWithItems } from '@/types/pos';
-import { OrderStatus } from '@/types/database.types';
-import { cn } from '@/lib/utils';
-import KitchenOrderCard from './KitchenOrderCard';
+import React, { useEffect, useRef, useState } from "react";
+import { OrderWithItems } from "@/types/pos";
+import { OrderStatus } from "@/types/database.types";
+import { cn } from "@/lib/utils";
+import KitchenOrderCard from "./KitchenOrderCard";
 
 interface KitchenColumnProps {
   status: OrderStatus;
@@ -13,7 +13,7 @@ interface KitchenColumnProps {
 }
 
 const COLUMN_CONFIG: Record<
-  'pending' | 'preparing' | 'ready',
+  "pending" | "preparing" | "ready",
   {
     title: string;
     emoji: string;
@@ -24,28 +24,28 @@ const COLUMN_CONFIG: Record<
   }
 > = {
   pending: {
-    title: 'Chờ Pha Chế',
-    emoji: '🟠',
-    headerClass: 'bg-orange-50 border-orange-200',
-    countClass: 'bg-orange-100 text-orange-800',
-    dotClass: 'bg-orange-500',
-    emptyText: 'Chưa có đơn mới',
+    title: "Chờ Pha Chế",
+    emoji: "🟠",
+    headerClass: "bg-orange-50/95 border-orange-200 text-orange-950",
+    countClass: "bg-orange-100 text-orange-800 border border-orange-200/60",
+    dotClass: "bg-orange-500 shadow-orange-300",
+    emptyText: "Chưa có đơn mới trong hàng chờ",
   },
   preparing: {
-    title: 'Đang Pha Chế',
-    emoji: '🔵',
-    headerClass: 'bg-blue-50 border-blue-200',
-    countClass: 'bg-blue-100 text-blue-800',
-    dotClass: 'bg-blue-500',
-    emptyText: 'Chưa có đơn đang làm',
+    title: "Đang Pha Chế",
+    emoji: "🔵",
+    headerClass: "bg-blue-50/95 border-blue-200 text-blue-950",
+    countClass: "bg-blue-100 text-blue-800 border border-blue-200/60",
+    dotClass: "bg-blue-500 shadow-blue-300",
+    emptyText: "Chưa có đơn đang thực hiện",
   },
   ready: {
-    title: 'Sẵn Sàng Gọi Khách',
-    emoji: '🟢',
-    headerClass: 'bg-emerald-50 border-emerald-200',
-    countClass: 'bg-emerald-100 text-emerald-800',
-    dotClass: 'bg-emerald-500',
-    emptyText: 'Chưa có đơn sẵn sàng',
+    title: "Sẵn Sàng Gọi Khách",
+    emoji: "🟢",
+    headerClass: "bg-emerald-50/95 border-emerald-200 text-emerald-950",
+    countClass: "bg-emerald-100 text-emerald-800 border border-emerald-200/60",
+    dotClass: "bg-emerald-500 shadow-emerald-300",
+    emptyText: "Chưa có đơn sẵn sàng nhận",
   },
 };
 
@@ -56,29 +56,62 @@ export default function KitchenColumn({
 }: KitchenColumnProps) {
   const config = COLUMN_CONFIG[status as keyof typeof COLUMN_CONFIG];
 
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [showScrollButton, setShowScrollButton] = useState(false);
+
+  const checkScroll = () => {
+    const element = scrollRef.current;
+
+    if (!element) return;
+
+    const hasMore =
+      element.scrollHeight > element.clientHeight &&
+      element.scrollTop + element.clientHeight < element.scrollHeight - 10;
+
+    setShowScrollButton(hasMore);
+  };
+
+  useEffect(() => {
+    checkScroll();
+  }, [orders]);
+
+  const scrollDown = () => {
+    const element = scrollRef.current;
+
+    if (!element) return;
+
+    element.scrollBy({
+      top: element.clientHeight * 0.7,
+      behavior: "smooth",
+    });
+  };
+
   if (!config) return null;
 
   return (
-    <div className="flex flex-col h-full min-w-0">
-      {/* Column Header */}
+    <div className="flex flex-col h-full min-h-0 min-w-0 bg-stone-100/70 rounded-2xl border border-stone-200/90 shadow-xs overflow-hidden">
+      {/* Column Header (Always visible & Sticky) */}
       <div
         className={cn(
-          'px-4 py-3 border-b rounded-t-2xl flex items-center justify-between shrink-0',
-          config.headerClass
+          "sticky top-0 z-10 shrink-0 px-4 py-3 border-b flex items-center justify-between backdrop-blur-md select-none",
+          config.headerClass,
         )}
       >
         <div className="flex items-center gap-2">
           <span
-            className={cn('size-2.5 rounded-full animate-pulse', config.dotClass)}
+            className={cn(
+              "size-2.5 rounded-full animate-pulse shadow-sm",
+              config.dotClass,
+            )}
           />
-          <h2 className="text-sm font-extrabold text-stone-800 tracking-tight">
+          <h2 className="text-sm font-extrabold text-stone-900 tracking-tight">
             {config.title}
           </h2>
         </div>
         <span
           className={cn(
-            'px-2.5 py-0.5 rounded-full text-xs font-extrabold font-mono',
-            config.countClass
+            "px-2.5 py-0.5 rounded-full text-xs font-extrabold font-mono shadow-xs",
+            config.countClass,
           )}
         >
           {orders.length}
@@ -86,11 +119,13 @@ export default function KitchenColumn({
       </div>
 
       {/* Scrollable Orders List */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-stone-100/40 rounded-b-2xl">
+      <div className="flex-1 max-h-[78vh] min-h-[78vh] overflow-y-auto p-3 space-y-3 overscroll-contain">
         {orders.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <span className="text-3xl mb-2">☕</span>
-            <p className="text-xs text-stone-400 font-medium">{config.emptyText}</p>
+          <div className="h-full min-h-[180px] flex flex-col items-center justify-center py-12 text-center">
+            <span className="text-3xl mb-2 opacity-80">☕</span>
+            <p className="text-xs text-stone-400 font-medium">
+              {config.emptyText}
+            </p>
           </div>
         ) : (
           orders.map((order) => (

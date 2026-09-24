@@ -9,9 +9,10 @@ import { ShoppingBag } from "lucide-react";
 
 interface CartSheetProps {
   onCheckout: () => void;
+  occupiedPagers?: string[];
 }
 
-export default function CartSheet({ onCheckout }: CartSheetProps) {
+export default function CartSheet({ onCheckout, occupiedPagers = [] }: CartSheetProps) {
   const {
     cartItems,
     orderType,
@@ -37,6 +38,7 @@ export default function CartSheet({ onCheckout }: CartSheetProps) {
         orderType={orderType}
         pagerNumber={pagerNumber}
         itemsCount={totalItemsCount}
+        occupiedPagers={occupiedPagers}
         onSetOrderType={setOrderType}
         onSetPagerNumber={setPagerNumber}
         onClearCart={clearCart}

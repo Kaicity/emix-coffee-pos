@@ -10,6 +10,7 @@ interface CartHeaderProps {
   orderType: OrderType;
   pagerNumber: string;
   itemsCount: number;
+  occupiedPagers?: string[];
   onSetOrderType: (type: OrderType) => void;
   onSetPagerNumber: (pager: string) => void;
   onClearCart: () => void;
@@ -18,10 +19,24 @@ interface CartHeaderProps {
 // Quick-select pager numbers (#01 - #20)
 const QUICK_PAGERS = Array.from({ length: 20 }, (_, i) => `#${String(i + 1).padStart(2, '0')}`);
 
+/**
+ * Compare two pager numbers flexibly (#01 vs 1 vs 01)
+ */
+function isSamePager(a?: string | null, b?: string | null): boolean {
+  if (!a || !b) return false;
+  const numA = a.replace(/[^0-9]/g, "");
+  const numB = b.replace(/[^0-9]/g, "");
+  if (numA && numB) {
+    return parseInt(numA, 10) === parseInt(numB, 10);
+  }
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
 export default function CartHeader({
   orderType,
   pagerNumber,
   itemsCount,
+  occupiedPagers = [],
   onSetOrderType,
   onSetPagerNumber,
   onClearCart,
@@ -31,6 +46,16 @@ export default function CartHeader({
 
   // Validate: dine_in requires pager
   const isPagerMissing = isDineIn && itemsCount > 0 && !pagerNumber.trim();
+
+  // Check if current pager is occupied
+  const isPagerOccupied = Boolean(
+    pagerNumber.trim() && occupiedPagers.some((occ) => isSamePager(occ, pagerNumber))
+  );
+
+  // Filter only available pagers (occupied ones are hidden until order completes)
+  const availablePagers = QUICK_PAGERS.filter(
+    (num) => !occupiedPagers.some((occ) => isSamePager(occ, num))
+  );
 
   return (
     <div className="p-3.5 bg-white border-b border-stone-200/80 space-y-3">
@@ -102,7 +127,11 @@ export default function CartHeader({
               <Radio
                 className={cn(
                   "size-3.5",
-                  isPagerMissing ? "text-rose-500 animate-pulse" : "text-amber-700"
+                  isPagerOccupied
+                    ? "text-amber-600 animate-bounce"
+                    : isPagerMissing
+                    ? "text-rose-500 animate-pulse"
+                    : "text-amber-700"
                 )}
               />
             </div>
@@ -118,7 +147,9 @@ export default function CartHeader({
               }
               className={cn(
                 "pl-8 pr-8 h-9 text-xs font-semibold bg-stone-50 rounded-xl placeholder:text-stone-400 placeholder:font-normal transition-all",
-                isPagerMissing
+                isPagerOccupied
+                  ? "border-amber-500 focus-visible:ring-amber-500/30 bg-amber-50/60 text-amber-950"
+                  : isPagerMissing
                   ? "border-rose-400 focus-visible:ring-rose-400/30 bg-rose-50"
                   : "border-stone-200 focus-visible:ring-amber-700/30"
               )}
@@ -134,41 +165,61 @@ export default function CartHeader({
           </div>
         </div>
 
-        {/* Validation hint */}
+        {/* Validation hints */}
         {isPagerMissing && (
           <p className="text-[11px] text-rose-600 font-semibold flex items-center gap-1 pl-1">
             ⚠️ Đơn tại quán cần nhập số thẻ rung
           </p>
         )}
 
+        {isPagerOccupied && (
+          <p className="text-[11px] text-amber-700 font-semibold flex items-center gap-1 pl-1">
+            ⚠️ Thẻ {pagerNumber} đang được phục vụ tại đơn khác! Vui lòng chọn thẻ khác.
+          </p>
+        )}
+
         {/* Quick-select pager picker */}
         {showPagerPicker && (
-          <div className="bg-white border border-stone-200 rounded-xl shadow-md p-2 flex flex-wrap gap-1.5">
-            {QUICK_PAGERS.map((num) => (
+          <div className="bg-white border border-stone-200 rounded-2xl shadow-lg p-3 space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-2">
+              <span className="text-[11px] font-bold text-stone-700">
+                Thẻ sẵn sàng ({availablePagers.length}/20)
+              </span>
               <button
-                key={num}
                 type="button"
-                onClick={() => {
-                  onSetPagerNumber(num);
-                  setShowPagerPicker(false);
-                }}
-                className={cn(
-                  "px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer",
-                  pagerNumber === num
-                    ? "bg-amber-800 text-amber-50 border-amber-900"
-                    : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-800"
-                )}
+                onClick={() => setShowPagerPicker(false)}
+                className="text-[11px] text-stone-400 hover:text-stone-600 font-medium px-1 cursor-pointer"
               >
-                {num}
+                Đóng
               </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setShowPagerPicker(false)}
-              className="ml-auto text-[11px] text-stone-400 hover:text-stone-600 font-medium px-1 cursor-pointer"
-            >
-              Đóng
-            </button>
+            </div>
+
+            {availablePagers.length === 0 ? (
+              <p className="text-xs text-stone-500 text-center py-2">
+                Hiện tại tất cả các thẻ đang phục vụ đơn hàng.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-1">
+                {availablePagers.map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => {
+                      onSetPagerNumber(num);
+                      setShowPagerPicker(false);
+                    }}
+                    className={cn(
+                      "px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer",
+                      pagerNumber === num
+                        ? "bg-amber-800 text-amber-50 border-amber-900 shadow-xs"
+                        : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-800"
+                    )}
+                  >
+                    {num}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

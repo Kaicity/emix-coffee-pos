@@ -41,6 +41,23 @@ const QUICK_NOTES = [
   "Nóng",
 ];
 
+/**
+ * Format size display name to guarantee S (Nhỏ), M (Vừa), L (Lớn)
+ */
+function formatSizeLabel(name: string): string {
+  const lower = name.toLowerCase().trim();
+  if (lower.includes("size s") || lower === "s" || (lower.includes("vừa") && !lower.includes("size m") && !lower.includes("m"))) {
+    return "S (Nhỏ)";
+  }
+  if (lower.includes("size m") || lower === "m" || (lower.includes("lớn") && !lower.includes("size l") && !lower.includes("l"))) {
+    return "M (Vừa)";
+  }
+  if (lower.includes("size l") || lower === "l" || lower.includes("đại")) {
+    return "L (Lớn)";
+  }
+  return name;
+}
+
 export default function ProductCustomizationModal({
   product,
   isOpen,
@@ -198,7 +215,7 @@ export default function ProductCustomizationModal({
                           : "bg-stone-50/80 text-stone-700 border-stone-200 hover:bg-amber-50 hover:border-amber-200"
                       )}
                     >
-                      <span className="font-bold">{size.name}</span>
+                      <span className="font-bold">{formatSizeLabel(size.name)}</span>
                       <span
                         className={cn(
                           "text-[10px] mt-0.5 font-mono",

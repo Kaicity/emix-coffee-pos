@@ -81,7 +81,7 @@
 
 - [x] **Task 3.4: Modal Tùy Chọn Món (Product Customization Modal)**
   - [x] `components/pos/ProductCustomizationModal.tsx`:
-    - [x] Chọn Size: Hiển thị các nút Size (Size S, M, L) kèm giá chênh lệch (+5,000đ, +10,000đ).
+    - [x] Chọn Size: Chuẩn hóa hiển thị các nút kích cỡ rõ ràng: `S (Nhỏ)`, `M (Vừa)`, `L (Lớn)` kèm giá chênh lệch.
     - [x] Chọn Topping: Đánh dấu chọn nhiều Topping (Trân châu, Cream, Thạch,...) kèm giá lẻ.
     - [x] Nhập Ghi chú món: Nút ghi chú nhanh ("Ít đá", "Không đá", "50% ngọt", "Không ngọt") + Input cho ghi chú tùy chỉnh.
     - [x] Chọn số lượng ban đầu (+ / -).
@@ -96,8 +96,10 @@
 ---
 
 ## Phase 4: Màn Hình Pha Chế & Điều Phối Nhận Nước (Barista KDS & Order Queue Management)
-- [x] **Task 4.1: Tích Hợp Số Thẻ Rung & Số Thứ Tự Gọi Nước Trên POS Cart**
+- [x] **Task 4.1: Tích Hợp Số Thẻ Rung & Quản Lý Thẻ Tự Động Realtime (Realtime Pager Release)**
   - [x] Thêm ô nhập/chọn nhanh số thẻ rung (`pager_number`) trên `CartHeader.tsx` (quick-select #01–#20).
+  - [x] Quản lý trạng thái thẻ rung Realtime: Chỉ hiển thị các số thẻ sẵn sàng trong menu chọn thẻ; các thẻ đang phục vụ đơn hàng (`pending`, `preparing`, `ready`) sẽ tự động ẩn đi. Khi đơn hàng hoàn tất (`completed`), số thẻ sẽ lập tức hiển thị lại trong menu.
+  - [x] Cảnh báo thông minh khi thu ngân nhập trùng số thẻ đang phục vụ tại đơn khác.
   - [x] Thêm logic tự động sinh số thứ tự gọi nước (`queue_number`) trong ngày (ví dụ: #01, #02, #03...).
   - [x] Validate thông tin thẻ rung khi khách chọn `Uống tại quán` (visual warning, border đỏ).
 
@@ -106,6 +108,7 @@
     - [x] `Chờ Pha Chế` (Pending Queue - Màu cam) — `KitchenColumn`.
     - [x] `Đang Pha Chế` (Preparing / In Progress - Màu xanh dương) — `KitchenColumn`.
     - [x] `Sẵn Sàng / Đang Gọi Khách` (Ready for Pickup - Màu xanh lá) — `KitchenColumn`.
+  - [x] Tối ưu UX màn hình pha chế: Cả 3 cột đều có vùng cuộn độc lập (`overflow-y-auto`, `min-h-0`), Header mỗi cột luôn cố định ở trên (`sticky top-0`) khi cuộn danh sách đơn hàng.
   - [x] Tích hợp Supabase Realtime Subscription để tự động nhận đơn mới tức thì khi thu ngân thanh toán — `KitchenDisplay`.
   - [x] Thẻ đơn hiển thị: Số gọi / Thẻ rung (Font to rõ ràng), Loại đơn (`[Tại quán]` / `[Mang đi]`), Thời gian chờ (Realtime timer đếm phút, đỏ nếu > 10p), Chi tiết món, size, topping, ghi chú — `KitchenOrderCard`.
 
@@ -153,22 +156,22 @@
 ---
 
 ## Phase 6: Quản Lý Menu & Thực Đơn (Admin Menu Management)
-- [ ] **Task 6.1: Màn Hình Quản Lý Sản Phẩm & Danh Mục (`app/(dashboard)/menu/page.tsx`)**
-  - [ ] Bảng danh sách món ăn: Hình ảnh, Tên món, Danh mục, Giá gốc, Trạng thái (Đang bán / Ngừng bán), Nút Thao tác (Sửa/Xóa).
-  - [ ] Ô tìm kiếm & Bộ lọc món theo Danh mục.
+- [x] **Task 6.1: Màn Hình Quản Lý Sản Phẩm & Danh Mục (`app/(dashboard)/menu/page.tsx`)**
+  - [x] Bảng danh sách món ăn: Hình ảnh, Tên món, Danh mục, Giá gốc, Trạng thái (Đang bán / Ngừng bán), Nút Thao tác (Sửa/Xóa).
+  - [x] Ô tìm kiếm & Bộ lọc món theo Danh mục.
 
-- [ ] **Task 6.2: Form Thêm / Sửa Món Ăn (Product Form Modal)**
-  - [ ] `components/menu/ProductFormModal.tsx` sử dụng React Hook Form & Zod schema.
-  - [ ] Các trường nhập: Tên món, Danh mục, Giá bán base, Mô tả, Trạng thái active switch.
-  - [ ] Upload hình ảnh món ăn lên Supabase Storage bucket (`product-images`).
+- [x] **Task 6.2: Form Thêm / Sửa Món Ăn (Product Form Modal)**
+  - [x] `components/menu/ProductFormModal.tsx` sử dụng React Hook Form & Zod schema.
+  - [x] Các trường nhập: Tên món, Danh mục, Giá bán base, Mô tả, Trạng thái active switch.
+  - [x] Upload hình ảnh món ăn lên Supabase Storage bucket (`product-images`).
 
-- [ ] **Task 6.3: Quản Lý Size & Toppings Theo Món**
-  - [ ] Section quản lý danh sách Size cho món (Tên size, Giá chênh lệch, Đặt làm mặc định).
-  - [ ] Section gán Toppings cho món (Tick chọn từ danh sách Topping chung).
+- [x] **Task 6.3: Quản Lý Size & Toppings Theo Món**
+  - [x] Section quản lý danh sách Size cho món (Tên size, Giá chênh lệch, Đặt làm mặc định).
+  - [x] Section gán Toppings cho món (Tick chọn từ danh sách Topping chung).
 
-- [ ] **Task 6.4: Form Quản Lý Danh Mục & Toppings Chung**
-  - [ ] `components/menu/CategoryManagerModal.tsx`: Thêm/sửa/xóa danh mục, thay đổi thứ tự hiển thị.
-  - [ ] `components/menu/ToppingManagerModal.tsx`: Thêm/sửa/xóa danh sách topping chung & giá tiền topping.
+- [x] **Task 6.4: Form Quản Lý Danh Mục & Toppings Chung**
+  - [x] `components/menu/CategoryManagerModal.tsx`: Thêm/sửa/xóa danh mục, thay đổi thứ tự hiển thị.
+  - [x] `components/menu/ToppingManagerModal.tsx`: Thêm/sửa/xóa danh sách topping chung & giá tiền topping.
 
 ---
 

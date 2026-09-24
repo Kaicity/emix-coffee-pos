@@ -28,7 +28,7 @@ export default async function DashboardLayout({
   return (
     <div className="min-h-screen flex flex-col bg-[#faf7f5] text-stone-900 overflow-x-hidden">
       <Header userProfile={profile} />
-      <main className="flex-1 flex flex-col">{children}</main>
+      <main className="flex-1 flex flex-col min-h-0">{children}</main>
     </div>
   );
 }

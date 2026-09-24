@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { Category, Topping, ProductSize } from "@/types/database.types";
 import { ProductWithSizeAndTopping } from "@/types/pos";
 import { usePosCartStore } from "@/store/usePosCartStore";
+import { createClient } from "@/lib/supabase/client";
 import CategoryTabs from "./CategoryTabs";
 import ProductSearch from "./ProductSearch";
 import ProductGrid from "./ProductGrid";
@@ -18,12 +19,14 @@ interface PosContainerProps {
   categories: Category[];
   products: ProductWithSizeAndTopping[];
   toppings: Topping[];
+  initialOccupiedPagers?: string[];
 }
 
 export default function PosContainer({
   categories = [],
   products = [],
   toppings = [],
+  initialOccupiedPagers = [],
 }: PosContainerProps) {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -31,6 +34,51 @@ export default function PosContainer({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [occupiedPagers, setOccupiedPagers] = useState<string[]>(initialOccupiedPagers);
+
+  const supabase = useMemo(() => createClient(), []);
+
+  // Fetch latest occupied pagers in real-time
+  const refreshOccupiedPagers = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from("orders")
+        .select("pager_number")
+        .in("status", ["pending", "preparing", "ready"])
+        .not("pager_number", "is", null);
+
+      if (!error && data) {
+        const activeList = data
+          .map((o) => o.pager_number)
+          .filter(Boolean) as string[];
+        setOccupiedPagers(activeList);
+      }
+    } catch (err) {
+      console.error("Failed to refresh active pagers:", err);
+    }
+  }, [supabase]);
+
+  // Realtime subscription for orders table
+  useEffect(() => {
+    const channel = supabase
+      .channel("pos_realtime_orders_pagers")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "orders",
+        },
+        () => {
+          refreshOccupiedPagers();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [supabase, refreshOccupiedPagers]);
 
   const { addItem, getTotalItemsCount, getTotalAmount, clearCart, cartItems, orderType, pagerNumber, getSubtotal } = usePosCartStore();
 
@@ -129,7 +177,7 @@ export default function PosContainer({
 
       {/* RIGHT COLUMN: Desktop Fixed Cart Sheet (320px - 420px width) */}
       <div className="hidden lg:flex w-84 xl:w-96 2xl:w-[410px] h-full shrink-0 flex-col">
-        <CartSheet onCheckout={handleCheckout} />
+        <CartSheet onCheckout={handleCheckout} occupiedPagers={occupiedPagers} />
       </div>
 
       {/* MOBILE / TABLET FLOATING CART BAR */}
@@ -168,7 +216,7 @@ export default function PosContainer({
               </button>
             </div>
             <div className="flex-1 overflow-hidden">
-              <CartSheet onCheckout={handleCheckout} />
+              <CartSheet onCheckout={handleCheckout} occupiedPagers={occupiedPagers} />
             </div>
           </div>
         </div>
@@ -199,6 +247,7 @@ export default function PosContainer({
           clearCart();
           setIsCheckoutOpen(false);
           setIsMobileCartOpen(false);
+          refreshOccupiedPagers();
         }}
       />
     </div>

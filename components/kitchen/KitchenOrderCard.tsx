@@ -86,8 +86,8 @@ export default function KitchenOrderCard({ order, onStatusChange }: KitchenOrder
   const displayNumber = order.pager_number
     ? `🔔 ${order.pager_number}`
     : order.queue_number
-    ? `#${String(order.queue_number).padStart(2, '0')}`
-    : `#${order.order_code.slice(-3)}`;
+      ? `#${String(order.queue_number).padStart(2, '0')}`
+      : `#${order.order_code.slice(-3)}`;
 
   return (
     <div
@@ -198,7 +198,7 @@ export default function KitchenOrderCard({ order, onStatusChange }: KitchenOrder
             onClick={handleAction}
             disabled={isPending}
             className={cn(
-              'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-60',
+              'flex items-center gap-1.5 px-3 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-60',
               statusConfig.btnClass
             )}
           >
