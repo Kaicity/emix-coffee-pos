@@ -28,13 +28,18 @@ export default function PosContainer({
   toppings = [],
   initialOccupiedPagers = [],
 }: PosContainerProps) {
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
+    null,
+  );
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [customizingProduct, setCustomizingProduct] = useState<ProductWithSizeAndTopping | null>(null);
+  const [customizingProduct, setCustomizingProduct] =
+    useState<ProductWithSizeAndTopping | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [occupiedPagers, setOccupiedPagers] = useState<string[]>(initialOccupiedPagers);
+  const [occupiedPagers, setOccupiedPagers] = useState<string[]>(
+    initialOccupiedPagers,
+  );
 
   const supabase = useMemo(() => createClient(), []);
 
@@ -71,7 +76,7 @@ export default function PosContainer({
         },
         () => {
           refreshOccupiedPagers();
-        }
+        },
       )
       .subscribe();
 
@@ -80,7 +85,16 @@ export default function PosContainer({
     };
   }, [supabase, refreshOccupiedPagers]);
 
-  const { addItem, getTotalItemsCount, getTotalAmount, clearCart, cartItems, orderType, pagerNumber, getSubtotal } = usePosCartStore();
+  const {
+    addItem,
+    getTotalItemsCount,
+    getTotalAmount,
+    clearCart,
+    cartItems,
+    orderType,
+    pagerNumber,
+    getSubtotal,
+  } = usePosCartStore();
 
   // Calculate count of products per category
   const categoryCounts = useMemo(() => {
@@ -130,7 +144,9 @@ export default function PosContainer({
   }) => {
     addItem(item);
     toast.success(`Đã thêm ${item.quantity}x ${item.product.name}`, {
-      description: item.selectedSize ? `Size: ${item.selectedSize.name}` : undefined,
+      description: item.selectedSize
+        ? `Size: ${item.selectedSize.name}`
+        : undefined,
     });
   };
 
@@ -177,7 +193,10 @@ export default function PosContainer({
 
       {/* RIGHT COLUMN: Desktop Fixed Cart Sheet (320px - 420px width) */}
       <div className="hidden lg:flex w-84 xl:w-96 2xl:w-[410px] h-full shrink-0 flex-col">
-        <CartSheet onCheckout={handleCheckout} occupiedPagers={occupiedPagers} />
+        <CartSheet
+          onCheckout={handleCheckout}
+          occupiedPagers={occupiedPagers}
+        />
       </div>
 
       {/* MOBILE / TABLET FLOATING CART BAR */}
@@ -216,7 +235,10 @@ export default function PosContainer({
               </button>
             </div>
             <div className="flex-1 overflow-hidden">
-              <CartSheet onCheckout={handleCheckout} occupiedPagers={occupiedPagers} />
+              <CartSheet
+                onCheckout={handleCheckout}
+                occupiedPagers={occupiedPagers}
+              />
             </div>
           </div>
         </div>

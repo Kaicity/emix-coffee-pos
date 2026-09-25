@@ -86,7 +86,8 @@ export default function CategoriesTableContainer({
 
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingCategory, setEditingCategory] = useState<Partial<Category> | null>(null);
+  const [editingCategory, setEditingCategory] =
+    useState<Partial<Category> | null>(null);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [displayOrder, setDisplayOrder] = useState<number>(1);
@@ -94,7 +95,9 @@ export default function CategoriesTableContainer({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Delete state
-  const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
+  const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(
+    null,
+  );
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Table state
@@ -163,7 +166,9 @@ export default function CategoriesTableContainer({
         toast.error(res.error || "Không thể lưu danh mục");
         return;
       }
-      toast.success(editingCategory?.id ? "Đã cập nhật danh mục!" : "Đã tạo danh mục mới!");
+      toast.success(
+        editingCategory?.id ? "Đã cập nhật danh mục!" : "Đã tạo danh mục mới!",
+      );
       setIsModalOpen(false);
       router.refresh();
     } catch {
@@ -223,19 +228,16 @@ export default function CategoriesTableContainer({
         ),
         enableSorting: false,
       }),
-      columnHelper.accessor(
-        (row) => productCountMap.get(row.id) || 0,
-        {
-          id: "product_count",
-          header: "Số sản phẩm",
-          cell: ({ getValue }) => (
-            <Badge variant="outline" className="text-xs font-semibold">
-              {getValue()} món
-            </Badge>
-          ),
-          enableSorting: true,
-        }
-      ),
+      columnHelper.accessor((row) => productCountMap.get(row.id) || 0, {
+        id: "product_count",
+        header: "Số sản phẩm",
+        cell: ({ getValue }) => (
+          <Badge variant="outline" className="text-xs font-semibold">
+            {getValue()} món
+          </Badge>
+        ),
+        enableSorting: true,
+      }),
       columnHelper.accessor("is_active", {
         id: "is_active",
         header: "Hiển thị",
@@ -285,7 +287,7 @@ export default function CategoriesTableContainer({
         },
       }),
     ],
-    [productCountMap, handleOpenEdit]
+    [productCountMap, handleOpenEdit],
   );
 
   const table = useReactTable({
@@ -307,7 +309,7 @@ export default function CategoriesTableContainer({
   const totalRows = table.getFilteredRowModel().rows.length;
 
   return (
-    <div className="flex-1 flex flex-col p-4 md:p-6 lg:p-8 max-w-7xl mx-auto w-full gap-4">
+    <div className="flex-1 flex flex-col p-4 md:p-6 lg:p-8 mx-auto w-full gap-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-stone-200/80 shadow-xs">
         <div>
@@ -374,13 +376,20 @@ export default function CategoriesTableContainer({
                     <TableHead
                       key={header.id}
                       className={`text-xs font-bold text-stone-600 ${
-                        header.column.getCanSort() ? "cursor-pointer select-none" : ""
+                        header.column.getCanSort()
+                          ? "cursor-pointer select-none"
+                          : ""
                       } ${header.id === "actions" ? "text-right" : ""}`}
                       onClick={header.column.getToggleSortingHandler()}
                     >
                       {header.isPlaceholder ? null : (
-                        <div className={`flex items-center gap-1 ${header.id === "actions" ? "justify-end" : ""}`}>
-                          {flexRender(header.column.columnDef.header, header.getContext())}
+                        <div
+                          className={`flex items-center gap-1 ${header.id === "actions" ? "justify-end" : ""}`}
+                        >
+                          {flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )}
                           {header.column.getCanSort() && (
                             <span className="text-stone-400">
                               {header.column.getIsSorted() === "asc" ? (
@@ -402,7 +411,10 @@ export default function CategoriesTableContainer({
             <TableBody>
               {table.getRowModel().rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={columns.length} className="text-center py-16">
+                  <TableCell
+                    colSpan={columns.length}
+                    className="text-center py-16"
+                  >
                     <div className="flex flex-col items-center gap-2 text-stone-400">
                       <Layers className="size-10 stroke-[1.2]" />
                       <p className="text-sm font-semibold text-stone-600">
@@ -413,13 +425,19 @@ export default function CategoriesTableContainer({
                 </TableRow>
               ) : (
                 table.getRowModel().rows.map((row) => (
-                  <TableRow key={row.id} className="hover:bg-amber-50/30 transition-colors">
+                  <TableRow
+                    key={row.id}
+                    className="hover:bg-amber-50/30 transition-colors"
+                  >
                     {row.getVisibleCells().map((cell) => (
                       <TableCell
                         key={cell.id}
                         className={`py-3 ${cell.column.id === "actions" ? "text-right" : ""}`}
                       >
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
+                        )}
                       </TableCell>
                     ))}
                   </TableRow>
@@ -433,21 +451,44 @@ export default function CategoriesTableContainer({
         {table.getPageCount() > 1 && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-stone-200 bg-stone-50/60">
             <span className="text-xs text-stone-500">
-              Trang{" "}
-              <strong>{table.getState().pagination.pageIndex + 1}</strong> /{" "}
-              <strong>{table.getPageCount()}</strong>
+              Trang <strong>{table.getState().pagination.pageIndex + 1}</strong>{" "}
+              / <strong>{table.getPageCount()}</strong>
             </span>
             <div className="flex items-center gap-1">
-              <Button variant="outline" size="sm" onClick={() => table.firstPage()} disabled={!table.getCanPreviousPage()} className="h-8 w-8 p-0 border-stone-200">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.firstPage()}
+                disabled={!table.getCanPreviousPage()}
+                className="h-8 w-8 p-0 border-stone-200"
+              >
                 <ChevronsLeft className="size-4" />
               </Button>
-              <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} className="h-8 w-8 p-0 border-stone-200">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.previousPage()}
+                disabled={!table.getCanPreviousPage()}
+                className="h-8 w-8 p-0 border-stone-200"
+              >
                 <ChevronLeft className="size-4" />
               </Button>
-              <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()} className="h-8 w-8 p-0 border-stone-200">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.nextPage()}
+                disabled={!table.getCanNextPage()}
+                className="h-8 w-8 p-0 border-stone-200"
+              >
                 <ChevronRight className="size-4" />
               </Button>
-              <Button variant="outline" size="sm" onClick={() => table.lastPage()} disabled={!table.getCanNextPage()} className="h-8 w-8 p-0 border-stone-200">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.lastPage()}
+                disabled={!table.getCanNextPage()}
+                className="h-8 w-8 p-0 border-stone-200"
+              >
                 <ChevronsRight className="size-4" />
               </Button>
             </div>
@@ -456,7 +497,10 @@ export default function CategoriesTableContainer({
       </div>
 
       {/* Create/Edit Modal */}
-      <Dialog open={isModalOpen} onOpenChange={(open) => !open && setIsModalOpen(false)}>
+      <Dialog
+        open={isModalOpen}
+        onOpenChange={(open) => !open && setIsModalOpen(false)}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
@@ -465,7 +509,10 @@ export default function CategoriesTableContainer({
           </DialogHeader>
           <div className="flex flex-col gap-4 pt-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cat-name" className="text-xs font-bold text-stone-700">
+              <Label
+                htmlFor="cat-name"
+                className="text-xs font-bold text-stone-700"
+              >
                 Tên danh mục <span className="text-rose-500">*</span>
               </Label>
               <Input
@@ -482,7 +529,10 @@ export default function CategoriesTableContainer({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cat-slug" className="text-xs font-bold text-stone-700">
+              <Label
+                htmlFor="cat-slug"
+                className="text-xs font-bold text-stone-700"
+              >
                 Slug (URL)
               </Label>
               <Input
@@ -497,7 +547,10 @@ export default function CategoriesTableContainer({
               </p>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cat-order" className="text-xs font-bold text-stone-700">
+              <Label
+                htmlFor="cat-order"
+                className="text-xs font-bold text-stone-700"
+              >
                 Thứ tự hiển thị
               </Label>
               <Input
@@ -511,7 +564,9 @@ export default function CategoriesTableContainer({
             </div>
             <div className="flex items-center justify-between py-2 border-t border-stone-100">
               <div>
-                <Label className="text-xs font-bold text-stone-700">Hiển thị trên POS</Label>
+                <Label className="text-xs font-bold text-stone-700">
+                  Hiển thị trên POS
+                </Label>
                 <p className="text-[11px] text-stone-400 mt-0.5">
                   {isActive ? "Danh mục đang hiển thị" : "Danh mục đang bị ẩn"}
                 </p>
@@ -538,7 +593,11 @@ export default function CategoriesTableContainer({
                 disabled={isSubmitting}
                 className="flex-1 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold"
               >
-                {isSubmitting ? "Đang lưu..." : editingCategory?.id ? "Lưu thay đổi" : "Tạo danh mục"}
+                {isSubmitting
+                  ? "Đang lưu..."
+                  : editingCategory?.id
+                    ? "Lưu thay đổi"
+                    : "Tạo danh mục"}
               </Button>
             </div>
           </div>

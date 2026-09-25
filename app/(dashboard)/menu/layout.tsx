@@ -39,10 +39,16 @@ export default async function MenuLayout({
       <div className="bg-white border-b border-stone-200 px-4 md:px-6 lg:px-8 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto flex items-center gap-0">
           <div className="flex items-center mr-4 pr-4 border-r border-stone-200">
-            <span className="text-sm font-extrabold text-stone-800">Quản Lý Menu</span>
+            <span className="text-sm font-extrabold text-stone-800">
+              Quản Lý Menu
+            </span>
           </div>
           {menuNavItems.map((item) => (
-            <MenuNavLinkClient key={item.href} href={item.href} label={item.label} />
+            <MenuNavLinkClient
+              key={item.href}
+              href={item.href}
+              label={item.label}
+            />
           ))}
           {/* Future items placeholder */}
           <span className="ml-4 text-xs text-stone-400 italic hidden lg:block">

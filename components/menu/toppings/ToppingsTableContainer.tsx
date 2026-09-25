@@ -72,7 +72,9 @@ export default function ToppingsTableContainer({
 
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingTopping, setEditingTopping] = useState<Partial<Topping> | null>(null);
+  const [editingTopping, setEditingTopping] = useState<Partial<Topping> | null>(
+    null,
+  );
   const [name, setName] = useState("");
   const [price, setPrice] = useState<number>(0);
   const [isActive, setIsActive] = useState(true);
@@ -83,7 +85,9 @@ export default function ToppingsTableContainer({
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Table state
-  const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
+  const [sorting, setSorting] = useState<SortingState>([
+    { id: "name", desc: false },
+  ]);
   const [globalFilter, setGlobalFilter] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
   const [pagination, setPagination] = useState<PaginationState>({
@@ -93,8 +97,10 @@ export default function ToppingsTableContainer({
 
   // Pre-filtered by status
   const filteredData = useMemo(() => {
-    if (selectedStatus === "active") return initialToppings.filter((t) => t.is_active);
-    if (selectedStatus === "inactive") return initialToppings.filter((t) => !t.is_active);
+    if (selectedStatus === "active")
+      return initialToppings.filter((t) => t.is_active);
+    if (selectedStatus === "inactive")
+      return initialToppings.filter((t) => !t.is_active);
     return initialToppings;
   }, [initialToppings, selectedStatus]);
 
@@ -132,7 +138,9 @@ export default function ToppingsTableContainer({
         toast.error(res.error || "Không thể lưu topping");
         return;
       }
-      toast.success(editingTopping?.id ? "Đã cập nhật topping!" : "Đã tạo topping mới!");
+      toast.success(
+        editingTopping?.id ? "Đã cập nhật topping!" : "Đã tạo topping mới!",
+      );
       setIsModalOpen(false);
       router.refresh();
     } catch {
@@ -207,7 +215,7 @@ export default function ToppingsTableContainer({
                       toast.success(
                         !topping.is_active
                           ? `Đã kích hoạt "${topping.name}"`
-                          : `Đã tạm ẩn "${topping.name}"`
+                          : `Đã tạm ẩn "${topping.name}"`,
                       );
                       router.refresh();
                     } else {
@@ -261,7 +269,7 @@ export default function ToppingsTableContainer({
         },
       }),
     ],
-    [handleOpenEdit, router]
+    [handleOpenEdit, router],
   );
 
   const table = useReactTable({
@@ -283,7 +291,7 @@ export default function ToppingsTableContainer({
   const totalRows = table.getFilteredRowModel().rows.length;
 
   return (
-    <div className="flex-1 flex flex-col p-4 md:p-6 lg:p-8 max-w-7xl mx-auto w-full gap-4">
+    <div className="flex-1 flex flex-col p-4 md:p-6 lg:p-8 mx-auto w-full gap-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-stone-200/80 shadow-xs">
         <div>
@@ -368,17 +376,26 @@ export default function ToppingsTableContainer({
                     <TableHead
                       key={header.id}
                       className={`text-xs font-bold text-stone-600 ${
-                        header.column.getCanSort() ? "cursor-pointer select-none" : ""
+                        header.column.getCanSort()
+                          ? "cursor-pointer select-none"
+                          : ""
                       } ${header.id === "actions" ? "text-right" : ""} ${
                         header.id === "price" ? "text-right" : ""
                       }`}
                       onClick={header.column.getToggleSortingHandler()}
                     >
                       {header.isPlaceholder ? null : (
-                        <div className={`flex items-center gap-1 ${
-                          header.id === "actions" || header.id === "price" ? "justify-end" : ""
-                        }`}>
-                          {flexRender(header.column.columnDef.header, header.getContext())}
+                        <div
+                          className={`flex items-center gap-1 ${
+                            header.id === "actions" || header.id === "price"
+                              ? "justify-end"
+                              : ""
+                          }`}
+                        >
+                          {flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )}
                           {header.column.getCanSort() && (
                             <span className="text-stone-400">
                               {header.column.getIsSorted() === "asc" ? (
@@ -400,7 +417,10 @@ export default function ToppingsTableContainer({
             <TableBody>
               {table.getRowModel().rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={columns.length} className="text-center py-16">
+                  <TableCell
+                    colSpan={columns.length}
+                    className="text-center py-16"
+                  >
                     <div className="flex flex-col items-center gap-2 text-stone-400">
                       <Sparkles className="size-10 stroke-[1.2]" />
                       <p className="text-sm font-semibold text-stone-600">
@@ -414,7 +434,10 @@ export default function ToppingsTableContainer({
                 </TableRow>
               ) : (
                 table.getRowModel().rows.map((row) => (
-                  <TableRow key={row.id} className="hover:bg-amber-50/30 transition-colors">
+                  <TableRow
+                    key={row.id}
+                    className="hover:bg-amber-50/30 transition-colors"
+                  >
                     {row.getVisibleCells().map((cell) => (
                       <TableCell
                         key={cell.id}
@@ -422,7 +445,10 @@ export default function ToppingsTableContainer({
                           cell.column.id === "actions" ? "text-right" : ""
                         } ${cell.column.id === "price" ? "text-right" : ""}`}
                       >
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
+                        )}
                       </TableCell>
                     ))}
                   </TableRow>
@@ -436,20 +462,44 @@ export default function ToppingsTableContainer({
         {table.getPageCount() > 1 && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-stone-200 bg-stone-50/60">
             <span className="text-xs text-stone-500">
-              Trang <strong>{table.getState().pagination.pageIndex + 1}</strong> /{" "}
-              <strong>{table.getPageCount()}</strong>
+              Trang <strong>{table.getState().pagination.pageIndex + 1}</strong>{" "}
+              / <strong>{table.getPageCount()}</strong>
             </span>
             <div className="flex items-center gap-1">
-              <Button variant="outline" size="sm" onClick={() => table.firstPage()} disabled={!table.getCanPreviousPage()} className="h-8 w-8 p-0 border-stone-200">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.firstPage()}
+                disabled={!table.getCanPreviousPage()}
+                className="h-8 w-8 p-0 border-stone-200"
+              >
                 <ChevronsLeft className="size-4" />
               </Button>
-              <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} className="h-8 w-8 p-0 border-stone-200">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.previousPage()}
+                disabled={!table.getCanPreviousPage()}
+                className="h-8 w-8 p-0 border-stone-200"
+              >
                 <ChevronLeft className="size-4" />
               </Button>
-              <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()} className="h-8 w-8 p-0 border-stone-200">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.nextPage()}
+                disabled={!table.getCanNextPage()}
+                className="h-8 w-8 p-0 border-stone-200"
+              >
                 <ChevronRight className="size-4" />
               </Button>
-              <Button variant="outline" size="sm" onClick={() => table.lastPage()} disabled={!table.getCanNextPage()} className="h-8 w-8 p-0 border-stone-200">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.lastPage()}
+                disabled={!table.getCanNextPage()}
+                className="h-8 w-8 p-0 border-stone-200"
+              >
                 <ChevronsRight className="size-4" />
               </Button>
             </div>
@@ -458,7 +508,10 @@ export default function ToppingsTableContainer({
       </div>
 
       {/* Create/Edit Modal */}
-      <Dialog open={isModalOpen} onOpenChange={(open) => !open && setIsModalOpen(false)}>
+      <Dialog
+        open={isModalOpen}
+        onOpenChange={(open) => !open && setIsModalOpen(false)}
+      >
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>
@@ -467,7 +520,10 @@ export default function ToppingsTableContainer({
           </DialogHeader>
           <div className="flex flex-col gap-4 pt-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="top-name" className="text-xs font-bold text-stone-700">
+              <Label
+                htmlFor="top-name"
+                className="text-xs font-bold text-stone-700"
+              >
                 Tên topping <span className="text-rose-500">*</span>
               </Label>
               <Input
@@ -479,7 +535,10 @@ export default function ToppingsTableContainer({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="top-price" className="text-xs font-bold text-stone-700">
+              <Label
+                htmlFor="top-price"
+                className="text-xs font-bold text-stone-700"
+              >
                 Giá thêm (VNĐ)
               </Label>
               <Input
@@ -498,9 +557,13 @@ export default function ToppingsTableContainer({
             </div>
             <div className="flex items-center justify-between py-2 border-t border-stone-100">
               <div>
-                <Label className="text-xs font-bold text-stone-700">Cho phép chọn</Label>
+                <Label className="text-xs font-bold text-stone-700">
+                  Cho phép chọn
+                </Label>
                 <p className="text-[11px] text-stone-400 mt-0.5">
-                  {isActive ? "Topping có thể được chọn" : "Topping tạm thời bị ẩn"}
+                  {isActive
+                    ? "Topping có thể được chọn"
+                    : "Topping tạm thời bị ẩn"}
                 </p>
               </div>
               <Switch
@@ -525,7 +588,11 @@ export default function ToppingsTableContainer({
                 disabled={isSubmitting}
                 className="flex-1 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold"
               >
-                {isSubmitting ? "Đang lưu..." : editingTopping?.id ? "Lưu thay đổi" : "Thêm Topping"}
+                {isSubmitting
+                  ? "Đang lưu..."
+                  : editingTopping?.id
+                    ? "Lưu thay đổi"
+                    : "Thêm Topping"}
               </Button>
             </div>
           </div>

@@ -1,11 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
-  InventoryTransactionWithDetails,
-} from "@/app/actions/inventory";
+  useReactTable,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  createColumnHelper,
+  flexRender,
+  type SortingState,
+  type PaginationState,
+} from "@tanstack/react-table";
+import { InventoryTransactionWithDetails } from "@/app/actions/inventory";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -21,92 +31,255 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, History, ArrowDownLeft, ArrowUpRight, AlertCircle } from "lucide-react";
+import {
+  Search,
+  History,
+  ArrowDownLeft,
+  ArrowUpRight,
+  AlertCircle,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from "lucide-react";
 
 interface InventoryTransactionsTableProps {
   transactions: InventoryTransactionWithDetails[];
 }
 
+const columnHelper = createColumnHelper<InventoryTransactionWithDetails>();
+
+const renderTypeBadge = (type: string) => {
+  switch (type) {
+    case "import":
+      return (
+        <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-100 font-bold text-[11px] gap-1">
+          <ArrowDownLeft className="size-3" />
+          Nhập Hàng
+        </Badge>
+      );
+    case "export":
+      return (
+        <Badge className="w-max bg-sky-100 text-sky-800 border-sky-200 hover:bg-sky-100 font-bold text-[11px] gap-1">
+          <ArrowUpRight className="size-3" />
+          Xuất Kho
+        </Badge>
+      );
+    case "sale_deduction":
+      return (
+        <Badge className="w-max bg-purple-100 text-purple-800 border-purple-200 hover:bg-purple-100 font-bold text-[11px]">
+          Bán Hàng
+        </Badge>
+      );
+    case "adjustment":
+      return (
+        <Badge className="w-max bg-amber-100 text-amber-900 border-amber-200 hover:bg-amber-100 font-bold text-[11px]">
+          Cân Chỉnh Kiểm Kê
+        </Badge>
+      );
+    case "waste":
+      return (
+        <Badge className="w-max bg-rose-100 text-rose-800 border-rose-200 hover:bg-rose-100 font-bold text-[11px] gap-1">
+          <AlertCircle className="size-3" />
+          Hao Hụt / Hư Hỏng
+        </Badge>
+      );
+    case "order_refund":
+      return (
+        <Badge className="w-max bg-teal-100 text-teal-800 border-teal-200 hover:bg-teal-100 font-bold text-[11px]">
+          Hoàn Kho Đơn Hủy
+        </Badge>
+      );
+    default:
+      return (
+        <Badge variant="outline" className="text-[11px] font-bold">
+          {type}
+        </Badge>
+      );
+  }
+};
+
 export default function InventoryTransactionsTable({
   transactions,
 }: InventoryTransactionsTableProps) {
-  const [searchTerm, setSearchTerm] = useState("");
+  const [globalFilter, setGlobalFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [sorting, setSorting] = useState<SortingState>([
+    { id: "created_at", desc: true },
+  ]);
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 15,
+  });
 
-  const filteredTransactions = transactions.filter((tx) => {
-    // Type filter
-    if (typeFilter !== "all" && tx.transaction_type !== typeFilter) {
-      return false;
-    }
+  // Filtered by type
+  const filteredData = useMemo(() => {
+    if (typeFilter === "all") return transactions;
+    return transactions.filter((tx) => tx.transaction_type === typeFilter);
+  }, [transactions, typeFilter]);
 
-    // Search filter
-    if (searchTerm.trim()) {
-      const term = searchTerm.toLowerCase().trim();
+  const columns = useMemo(
+    () => [
+      columnHelper.accessor("created_at", {
+        id: "created_at",
+        header: "Thời Gian",
+        cell: ({ getValue }) => {
+          const dateStr = new Date(getValue()).toLocaleString("vi-VN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+          });
+          return (
+            <span className="text-xs text-stone-500 font-mono font-medium">
+              {dateStr}
+            </span>
+          );
+        },
+        enableSorting: true,
+      }),
+
+      columnHelper.accessor("transaction_type", {
+        id: "transaction_type",
+        header: "Loại Giao Dịch",
+        cell: ({ getValue }) => renderTypeBadge(getValue()),
+        enableSorting: true,
+      }),
+
+      columnHelper.display({
+        id: "ingredient",
+        header: "Nguyên Liệu",
+        cell: ({ row }) => {
+          const tx = row.original;
+          return (
+            <div>
+              <span className="text-xs font-bold text-stone-900 block">
+                {tx.ingredient?.name || "Nguyên liệu đã xóa"}
+              </span>
+              {tx.ingredient?.sku && (
+                <span className="text-[11px] font-mono text-stone-400">
+                  {tx.ingredient.sku}
+                </span>
+              )}
+            </div>
+          );
+        },
+        enableSorting: false,
+      }),
+
+      columnHelper.accessor("quantity", {
+        id: "quantity",
+        header: "Biến Động",
+        cell: ({ row }) => {
+          const tx = row.original;
+          const isPositive = Number(tx.quantity) > 0;
+          return (
+            <div className="text-right">
+              <span
+                className={`text-xs font-black ${
+                  isPositive ? "text-emerald-600" : "text-rose-600"
+                }`}
+              >
+                {isPositive ? `+${tx.quantity}` : tx.quantity}{" "}
+                <span className="text-[10px] font-normal text-stone-500">
+                  {tx.ingredient?.unit || ""}
+                </span>
+              </span>
+            </div>
+          );
+        },
+        enableSorting: true,
+      }),
+
+      columnHelper.accessor("unit_cost", {
+        id: "unit_cost",
+        header: "Đơn Giá Vốn",
+        cell: ({ getValue }) => (
+          <div className="text-right text-xs text-stone-600 font-medium">
+            {Number(getValue() || 0).toLocaleString("vi-VN")} đ
+          </div>
+        ),
+        enableSorting: true,
+      }),
+
+      columnHelper.accessor("total_cost", {
+        id: "total_cost",
+        header: "Thành Tiền",
+        cell: ({ getValue }) => (
+          <div className="text-right text-xs font-bold text-stone-900">
+            {Number(getValue() || 0).toLocaleString("vi-VN")} đ
+          </div>
+        ),
+        enableSorting: true,
+      }),
+
+      columnHelper.accessor("note", {
+        id: "note",
+        header: "Ghi Chú",
+        cell: ({ getValue }) => (
+          <div
+            className="text-xs text-stone-600 max-w-[220px] truncate"
+            title={getValue() || ""}
+          >
+            {getValue() || "—"}
+          </div>
+        ),
+        enableSorting: false,
+      }),
+
+      columnHelper.display({
+        id: "creator",
+        header: "Người Tạo",
+        cell: ({ row }) => (
+          <span className="text-xs text-stone-500 font-medium">
+            {row.original.creator?.full_name || "Hệ thống"}
+          </span>
+        ),
+        enableSorting: false,
+      }),
+    ],
+    []
+  );
+
+  const table = useReactTable({
+    data: filteredData,
+    columns,
+    state: {
+      sorting,
+      globalFilter,
+      pagination,
+    },
+    onSortingChange: setSorting,
+    onGlobalFilterChange: setGlobalFilter,
+    onPaginationChange: setPagination,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    globalFilterFn: (row, columnId, filterValue) => {
+      const term = String(filterValue).toLowerCase().trim();
+      const tx = row.original;
       const ingName = tx.ingredient?.name?.toLowerCase() || "";
       const ingSku = tx.ingredient?.sku?.toLowerCase() || "";
       const note = tx.note?.toLowerCase() || "";
       const creator = tx.creator?.full_name?.toLowerCase() || "";
+      const type = tx.transaction_type?.toLowerCase() || "";
 
       return (
         ingName.includes(term) ||
         ingSku.includes(term) ||
         note.includes(term) ||
-        creator.includes(term)
+        creator.includes(term) ||
+        type.includes(term)
       );
-    }
-
-    return true;
+    },
   });
 
-  const renderTypeBadge = (type: string) => {
-    switch (type) {
-      case "import":
-        return (
-          <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-100 font-bold text-[11px] gap-1">
-            <ArrowDownLeft className="size-3" />
-            Nhập Hàng
-          </Badge>
-        );
-      case "export":
-        return (
-          <Badge className="bg-sky-100 text-sky-800 border-sky-200 hover:bg-sky-100 font-bold text-[11px] gap-1">
-            <ArrowUpRight className="size-3" />
-            Xuất Kho
-          </Badge>
-        );
-      case "sale_deduction":
-        return (
-          <Badge className="bg-purple-100 text-purple-800 border-purple-200 hover:bg-purple-100 font-bold text-[11px]">
-            Bán Hàng
-          </Badge>
-        );
-      case "adjustment":
-        return (
-          <Badge className="bg-amber-100 text-amber-900 border-amber-200 hover:bg-amber-100 font-bold text-[11px]">
-            Cân Chỉnh Kiểm Kê
-          </Badge>
-        );
-      case "waste":
-        return (
-          <Badge className="bg-rose-100 text-rose-800 border-rose-200 hover:bg-rose-100 font-bold text-[11px] gap-1">
-            <AlertCircle className="size-3" />
-            Hao Hụt / Hư Hỏng
-          </Badge>
-        );
-      case "order_refund":
-        return (
-          <Badge className="bg-teal-100 text-teal-800 border-teal-200 hover:bg-teal-100 font-bold text-[11px]">
-            Hoàn Kho Đơn Hủy
-          </Badge>
-        );
-      default:
-        return (
-          <Badge variant="outline" className="text-[11px] font-bold">
-            {type}
-          </Badge>
-        );
-    }
-  };
+  const totalRows = table.getFilteredRowModel().rows.length;
 
   return (
     <div className="space-y-4">
@@ -116,8 +289,8 @@ export default function InventoryTransactionsTable({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-stone-400" />
           <Input
             placeholder="Tìm theo nguyên liệu, mã SKU, ghi chú, người thực hiện..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            value={globalFilter}
+            onChange={(e) => setGlobalFilter(e.target.value)}
             className="pl-9 bg-white border-stone-200 text-xs font-medium focus:ring-amber-500"
           />
         </div>
@@ -140,7 +313,10 @@ export default function InventoryTransactionsTable({
               <SelectItem value="waste" className="text-xs font-medium">
                 Hao hụt / Hư hỏng
               </SelectItem>
-              <SelectItem value="sale_deduction" className="text-xs font-medium">
+              <SelectItem
+                value="sale_deduction"
+                className="text-xs font-medium"
+              >
                 Khấu trừ bán hàng
               </SelectItem>
               <SelectItem value="order_refund" className="text-xs font-medium">
@@ -151,119 +327,178 @@ export default function InventoryTransactionsTable({
         </div>
       </div>
 
-      {/* Table */}
+      {/* TanStack Table */}
       <div className="rounded-2xl border border-stone-200 bg-white overflow-hidden shadow-xs">
         <Table>
           <TableHeader className="bg-stone-50/80">
-            <TableRow className="hover:bg-transparent border-stone-200">
-              <TableHead className="text-xs font-bold text-stone-700 py-3">
-                Thời Gian
-              </TableHead>
-              <TableHead className="text-xs font-bold text-stone-700">
-                Loại Giao Dịch
-              </TableHead>
-              <TableHead className="text-xs font-bold text-stone-700">
-                Nguyên Liệu
-              </TableHead>
-              <TableHead className="text-xs font-bold text-stone-700 text-right">
-                Biến Động
-              </TableHead>
-              <TableHead className="text-xs font-bold text-stone-700 text-right">
-                Đơn Giá Vốn
-              </TableHead>
-              <TableHead className="text-xs font-bold text-stone-700 text-right">
-                Thành Tiền
-              </TableHead>
-              <TableHead className="text-xs font-bold text-stone-700">
-                Ghi Chú
-              </TableHead>
-              <TableHead className="text-xs font-bold text-stone-700">
-                Người Tạo
-              </TableHead>
-            </TableRow>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow
+                key={headerGroup.id}
+                className="hover:bg-transparent border-stone-200"
+              >
+                {headerGroup.headers.map((header) => {
+                  const canSort = header.column.getCanSort();
+                  const isSorted = header.column.getIsSorted();
+
+                  return (
+                    <TableHead
+                      key={header.id}
+                      className={`text-xs font-bold text-stone-700 py-3 ${
+                        canSort ? "cursor-pointer select-none" : ""
+                      } ${
+                        header.id === "quantity" ||
+                        header.id === "unit_cost" ||
+                        header.id === "total_cost"
+                          ? "text-right"
+                          : ""
+                      }`}
+                      onClick={header.column.getToggleSortingHandler()}
+                    >
+                      <div
+                        className={`flex items-center gap-1.5 ${
+                          header.id === "quantity" ||
+                          header.id === "unit_cost" ||
+                          header.id === "total_cost"
+                            ? "justify-end"
+                            : "justify-start"
+                        }`}
+                      >
+                        {flexRender(
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
+                        {canSort && (
+                          <span className="text-stone-400">
+                            {isSorted === "asc" ? (
+                              <ArrowUp className="size-3 text-amber-600" />
+                            ) : isSorted === "desc" ? (
+                              <ArrowDown className="size-3 text-amber-600" />
+                            ) : (
+                              <ArrowUpDown className="size-3 opacity-40 hover:opacity-100" />
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    </TableHead>
+                  );
+                })}
+              </TableRow>
+            ))}
           </TableHeader>
           <TableBody>
-            {filteredTransactions.length === 0 ? (
+            {table.getRowModel().rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={8}
+                  colSpan={columns.length}
                   className="h-40 text-center text-stone-400 text-xs"
                 >
                   <div className="flex flex-col items-center justify-center gap-2">
                     <History className="size-8 text-stone-300" />
                     <p className="font-semibold">
-                      Chưa có giao dịch biến động kho nào
+                      Không có giao dịch biến động kho nào
                     </p>
                   </div>
                 </TableCell>
               </TableRow>
             ) : (
-              filteredTransactions.map((tx) => {
-                const isPositive = Number(tx.quantity) > 0;
-                const dateStr = new Date(tx.created_at).toLocaleString(
-                  "vi-VN",
-                  {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    day: "2-digit",
-                    month: "2-digit",
-                    year: "numeric",
-                  }
-                );
-
-                return (
-                  <TableRow
-                    key={tx.id}
-                    className="border-stone-100 hover:bg-stone-50/60 transition-colors"
-                  >
-                    <TableCell className="text-xs text-stone-500 font-mono">
-                      {dateStr}
+              table.getRowModel().rows.map((row) => (
+                <TableRow
+                  key={row.id}
+                  className="border-stone-100 hover:bg-stone-50/60 transition-colors"
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id} className="py-2.5">
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext()
+                      )}
                     </TableCell>
-                    <TableCell>{renderTypeBadge(tx.transaction_type)}</TableCell>
-                    <TableCell>
-                      <div>
-                        <span className="text-xs font-bold text-stone-900 block">
-                          {tx.ingredient?.name || "Nguyên liệu đã xóa"}
-                        </span>
-                        {tx.ingredient?.sku && (
-                          <span className="text-[11px] font-mono text-stone-400">
-                            {tx.ingredient.sku}
-                          </span>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <span
-                        className={`text-xs font-black ${
-                          isPositive
-                            ? "text-emerald-600"
-                            : "text-rose-600"
-                        }`}
-                      >
-                        {isPositive ? `+${tx.quantity}` : tx.quantity}{" "}
-                        <span className="text-[10px] font-normal text-stone-500">
-                          {tx.ingredient?.unit || ""}
-                        </span>
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-xs text-stone-600 text-right font-medium">
-                      {Number(tx.unit_cost || 0).toLocaleString("vi-VN")} đ
-                    </TableCell>
-                    <TableCell className="text-xs font-bold text-stone-900 text-right">
-                      {Number(tx.total_cost || 0).toLocaleString("vi-VN")} đ
-                    </TableCell>
-                    <TableCell className="text-xs text-stone-600 max-w-[220px] truncate" title={tx.note || ""}>
-                      {tx.note || "—"}
-                    </TableCell>
-                    <TableCell className="text-xs text-stone-500 font-medium">
-                      {tx.creator?.full_name || "Hệ thống"}
-                    </TableCell>
-                  </TableRow>
-                );
-              })
+                  ))}
+                </TableRow>
+              ))
             )}
           </TableBody>
         </Table>
+
+        {/* Pagination Bar */}
+        {totalRows > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-stone-200 bg-stone-50/50 text-xs">
+            <div className="flex items-center gap-2 text-stone-500">
+              <span>Hiển thị</span>
+              <Select
+                value={String(table.getState().pagination.pageSize)}
+                onValueChange={(val) => table.setPageSize(Number(val))}
+              >
+                <SelectTrigger className="h-7 w-[68px] bg-white border-stone-200 text-xs font-bold">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-white border-stone-200">
+                  {[10, 15, 25, 50].map((size) => (
+                    <SelectItem
+                      key={size}
+                      value={String(size)}
+                      className="text-xs"
+                    >
+                      {size}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <span>
+                / <strong className="text-stone-800">{totalRows}</strong> giao
+                dịch
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 w-7 p-0 bg-white border-stone-200"
+                onClick={() => table.setPageIndex(0)}
+                disabled={!table.getCanPreviousPage()}
+              >
+                <ChevronsLeft className="size-3.5" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 w-7 p-0 bg-white border-stone-200"
+                onClick={() => table.previousPage()}
+                disabled={!table.getCanPreviousPage()}
+              >
+                <ChevronLeft className="size-3.5" />
+              </Button>
+
+              <div className="px-2 font-medium text-stone-600 text-xs">
+                Trang{" "}
+                <span className="font-bold text-stone-900">
+                  {table.getState().pagination.pageIndex + 1}
+                </span>{" "}
+                / {table.getPageCount() || 1}
+              </div>
+
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 w-7 p-0 bg-white border-stone-200"
+                onClick={() => table.nextPage()}
+                disabled={!table.getCanNextPage()}
+              >
+                <ChevronRight className="size-3.5" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 w-7 p-0 bg-white border-stone-200"
+                onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+                disabled={!table.getCanNextPage()}
+              >
+                <ChevronsRight className="size-3.5" />
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -50,7 +50,7 @@ export default async function InventoryPage() {
   const initialTransactions = transactionsRes.data || [];
 
   return (
-    <div className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto space-y-6">
+    <div className="flex-1 p-4 md:p-8 max-w-screen w-full mx-auto space-y-6">
       {/* Page Title & Description */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-stone-200">
         <div>
@@ -61,7 +61,8 @@ export default async function InventoryPage() {
             Quản Lý Nguyên Liệu & Kho Hàng
           </h1>
           <p className="text-stone-500 text-xs md:text-sm mt-1">
-            Theo dõi danh mục nguyên vật liệu, định mức tồn kho, phiếu nhập hàng và kiểm kê định kỳ.
+            Theo dõi danh mục nguyên vật liệu, định mức tồn kho, phiếu nhập hàng
+            và kiểm kê định kỳ.
           </p>
         </div>
       </div>

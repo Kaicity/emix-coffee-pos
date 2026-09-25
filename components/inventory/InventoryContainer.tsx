@@ -1,6 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import React, { useState, useMemo, useTransition, useCallback } from "react";
+import {
+  useReactTable,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  createColumnHelper,
+  flexRender,
+  type SortingState,
+  type PaginationState,
+} from "@tanstack/react-table";
 import {
   IngredientWithMeta,
   InventorySummary,
@@ -28,6 +39,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Package,
@@ -47,6 +65,13 @@ import {
   History,
   TrendingDown,
   DollarSign,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
 } from "lucide-react";
 import IngredientModal from "./IngredientModal";
 import StockImportModal from "./StockImportModal";
@@ -62,22 +87,33 @@ interface InventoryContainerProps {
   currentUserRole: string;
 }
 
+const columnHelper = createColumnHelper<IngredientWithMeta>();
+
 export default function InventoryContainer({
   initialIngredients,
   initialSummary,
   initialTransactions,
   currentUserRole,
 }: InventoryContainerProps) {
-  const [ingredients, setIngredients] = useState<IngredientWithMeta[]>(initialIngredients);
+  const [ingredients, setIngredients] =
+    useState<IngredientWithMeta[]>(initialIngredients);
   const [summary, setSummary] = useState<InventorySummary>(initialSummary);
   const [transactions, setTransactions] =
     useState<InventoryTransactionWithDetails[]>(initialTransactions);
 
   const [activeTab, setActiveTab] = useState("ingredients");
-  const [searchTerm, setSearchTerm] = useState("");
+  const [globalFilter, setGlobalFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<
     "all" | "in_stock" | "low_stock" | "out_of_stock" | "inactive"
   >("all");
+
+  const [sorting, setSorting] = useState<SortingState>([
+    { id: "name", desc: false },
+  ]);
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 10,
+  });
 
   const [isRefreshing, startTransition] = useTransition();
 
@@ -101,7 +137,7 @@ export default function InventoryContainer({
 
   const isAdmin = currentUserRole === "admin";
 
-  const refreshData = () => {
+  const refreshData = useCallback(() => {
     startTransition(async () => {
       try {
         const [ingRes, sumRes, txRes] = await Promise.all([
@@ -120,10 +156,13 @@ export default function InventoryContainer({
           setTransactions(txRes.data);
         }
       } catch (err: unknown) {
-        toast.error("Lỗi khi tải lại dữ liệu: " + (err instanceof Error ? err.message : ""));
+        toast.error(
+          "Lỗi khi tải lại dữ liệu: " +
+            (err instanceof Error ? err.message : "")
+        );
       }
     });
-  };
+  }, []);
 
   const handleToggleActive = async (ing: IngredientWithMeta) => {
     try {
@@ -141,33 +180,290 @@ export default function InventoryContainer({
     }
   };
 
-  // Filtered ingredients
-  const filteredIngredients = ingredients.filter((item) => {
-    // Status filter
-    if (statusFilter === "in_stock" && (!item.is_active || item.stock_status !== "in_stock")) {
-      return false;
-    }
-    if (statusFilter === "low_stock" && (!item.is_active || item.stock_status !== "low_stock")) {
-      return false;
-    }
-    if (statusFilter === "out_of_stock" && (!item.is_active || item.stock_status !== "out_of_stock")) {
-      return false;
-    }
-    if (statusFilter === "inactive" && item.is_active) {
-      return false;
+  // Pre-filter ingredients based on status filter pills
+  const filteredIngredients = useMemo(() => {
+    return ingredients.filter((item) => {
+      if (
+        statusFilter === "in_stock" &&
+        (!item.is_active || item.stock_status !== "in_stock")
+      ) {
+        return false;
+      }
+      if (
+        statusFilter === "low_stock" &&
+        (!item.is_active || item.stock_status !== "low_stock")
+      ) {
+        return false;
+      }
+      if (
+        statusFilter === "out_of_stock" &&
+        (!item.is_active || item.stock_status !== "out_of_stock")
+      ) {
+        return false;
+      }
+      if (statusFilter === "inactive" && item.is_active) {
+        return false;
+      }
+      return true;
+    });
+  }, [ingredients, statusFilter]);
+
+  // TanStack Table Columns
+  const columns = useMemo(() => {
+    const cols = [
+      columnHelper.accessor("sku", {
+        id: "sku",
+        header: "Mã SKU",
+        cell: ({ getValue }) => (
+          <span className="font-mono text-xs text-stone-500 font-medium">
+            {getValue() || "—"}
+          </span>
+        ),
+        enableSorting: true,
+      }),
+
+      columnHelper.accessor("name", {
+        id: "name",
+        header: "Tên Nguyên Liệu",
+        cell: ({ getValue }) => (
+          <span className="font-bold text-xs text-stone-900 block">
+            {getValue()}
+          </span>
+        ),
+        enableSorting: true,
+      }),
+
+      columnHelper.accessor("unit", {
+        id: "unit",
+        header: "ĐVT",
+        cell: ({ getValue }) => (
+          <span className="text-xs text-stone-600 font-medium">
+            {getValue()}
+          </span>
+        ),
+        enableSorting: true,
+      }),
+
+      columnHelper.accessor("cost_price", {
+        id: "cost_price",
+        header: "Đơn Giá Vốn",
+        cell: ({ getValue }) => (
+          <div className="text-right text-xs font-medium text-stone-700">
+            {Number(getValue() || 0).toLocaleString("vi-VN")} đ
+          </div>
+        ),
+        enableSorting: true,
+      }),
+
+      columnHelper.accessor("current_stock", {
+        id: "current_stock",
+        header: "Tồn Kho Hiện Tại",
+        cell: ({ row, getValue }) => {
+          const ing = row.original;
+          const isOutOfStock = ing.stock_status === "out_of_stock";
+          const isLowStock = ing.stock_status === "low_stock";
+          const val = Number(getValue() || 0);
+
+          return (
+            <div className="text-right">
+              <span
+                className={`text-xs font-black ${
+                  isOutOfStock
+                    ? "text-rose-600"
+                    : isLowStock
+                    ? "text-amber-600"
+                    : "text-stone-900"
+                }`}
+              >
+                {val.toLocaleString("vi-VN")}{" "}
+                <span className="text-[11px] font-medium text-stone-500">
+                  {ing.unit}
+                </span>
+              </span>
+            </div>
+          );
+        },
+        enableSorting: true,
+      }),
+
+      columnHelper.accessor("min_stock", {
+        id: "min_stock",
+        header: "Ngưỡng Tối Thiểu",
+        cell: ({ row, getValue }) => (
+          <div className="text-right text-xs text-stone-500 font-medium">
+            {Number(getValue() || 0).toLocaleString("vi-VN")}{" "}
+            {row.original.unit}
+          </div>
+        ),
+        enableSorting: true,
+      }),
+
+      columnHelper.accessor("total_value", {
+        id: "total_value",
+        header: "Tổng Giá Trị",
+        cell: ({ getValue }) => (
+          <div className="text-right text-xs font-bold text-stone-900">
+            {Number(getValue() || 0).toLocaleString("vi-VN")} đ
+          </div>
+        ),
+        enableSorting: true,
+      }),
+
+      columnHelper.display({
+        id: "status",
+        header: "Trạng Thái",
+        cell: ({ row }) => {
+          const ing = row.original;
+          const isOutOfStock = ing.stock_status === "out_of_stock";
+          const isLowStock = ing.stock_status === "low_stock";
+
+          return (
+            <div className="text-center">
+              {!ing.is_active ? (
+                <Badge
+                  variant="secondary"
+                  className="bg-stone-100 text-stone-600 text-[10px] font-bold"
+                >
+                  Ngừng dùng
+                </Badge>
+              ) : isOutOfStock ? (
+                <Badge className="bg-rose-100 text-rose-800 border-rose-200 text-[10px] font-bold">
+                  Hết hàng
+                </Badge>
+              ) : isLowStock ? (
+                <Badge className="bg-amber-100 text-amber-900 border-amber-200 text-[10px] font-bold">
+                  Sắp hết
+                </Badge>
+              ) : (
+                <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] font-bold">
+                  Còn hàng
+                </Badge>
+              )}
+            </div>
+          );
+        },
+        enableSorting: true,
+      }),
+    ];
+
+    if (isAdmin) {
+      cols.push(
+        columnHelper.display({
+          id: "actions",
+          header: "Thao Tác",
+          cell: ({ row }) => {
+            const ing = row.original;
+            return (
+              <div className="text-right">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="size-8 p-0 text-stone-500 hover:text-stone-900"
+                    >
+                      <MoreVertical className="size-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    className="bg-white border-stone-200 w-44"
+                  >
+                    <DropdownMenuItem
+                      onClick={() => {
+                        setImportTargetIngredientId(ing.id);
+                        setIsImportModalOpen(true);
+                      }}
+                      className="text-xs font-bold text-emerald-700 cursor-pointer gap-2"
+                    >
+                      <PlusCircle className="size-3.5" />
+                      Nhập hàng nhanh
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem
+                      onClick={() => {
+                        setAdjustmentTargetIngredientId(ing.id);
+                        setIsAdjustmentModalOpen(true);
+                      }}
+                      className="text-xs font-bold text-amber-700 cursor-pointer gap-2"
+                    >
+                      <SlidersHorizontal className="size-3.5" />
+                      Kiểm kê / Cân chỉnh
+                    </DropdownMenuItem>
+
+                    <DropdownMenuSeparator />
+
+                    <DropdownMenuItem
+                      onClick={() => {
+                        setSelectedIngredientForEdit(ing);
+                        setIsIngredientModalOpen(true);
+                      }}
+                      className="text-xs font-medium cursor-pointer gap-2"
+                    >
+                      <Edit2 className="size-3.5" />
+                      Chỉnh sửa thông tin
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem
+                      onClick={() => handleToggleActive(ing)}
+                      className="text-xs font-medium cursor-pointer gap-2"
+                    >
+                      <TrendingDown className="size-3.5" />
+                      {ing.is_active ? "Ngừng sử dụng" : "Kích hoạt lại"}
+                    </DropdownMenuItem>
+
+                    <DropdownMenuSeparator />
+
+                    <DropdownMenuItem
+                      onClick={() => {
+                        setSelectedIngredientForDelete(ing);
+                        setIsDeleteModalOpen(true);
+                      }}
+                      className="text-xs font-bold text-rose-600 cursor-pointer gap-2"
+                    >
+                      <Trash2 className="size-3.5" />
+                      Xóa nguyên liệu
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            );
+          },
+          enableSorting: false,
+        })
+      );
     }
 
-    // Search filter
-    if (searchTerm.trim()) {
-      const term = searchTerm.toLowerCase().trim();
-      const matchName = item.name.toLowerCase().includes(term);
-      const matchSku = item.sku?.toLowerCase().includes(term) || false;
-      const matchUnit = item.unit.toLowerCase().includes(term);
+    return cols;
+  }, [isAdmin]);
+
+  // TanStack Table Instance
+  const table = useReactTable({
+    data: filteredIngredients,
+    columns,
+    state: {
+      sorting,
+      globalFilter,
+      pagination,
+    },
+    onSortingChange: setSorting,
+    onGlobalFilterChange: setGlobalFilter,
+    onPaginationChange: setPagination,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    globalFilterFn: (row, columnId, filterValue) => {
+      const term = String(filterValue).toLowerCase().trim();
+      const ing = row.original;
+      const matchName = ing.name.toLowerCase().includes(term);
+      const matchSku = ing.sku?.toLowerCase().includes(term) || false;
+      const matchUnit = ing.unit.toLowerCase().includes(term);
       return matchName || matchSku || matchUnit;
-    }
-
-    return true;
+    },
   });
+
+  const totalRows = table.getFilteredRowModel().rows.length;
 
   return (
     <div className="space-y-6">
@@ -187,7 +483,9 @@ export default function InventoryContainer({
             <span className="text-2xl font-black font-display text-stone-900">
               {summary.totalIngredients}
             </span>
-            <span className="text-xs text-stone-500 ml-1.5 font-medium">mặt hàng</span>
+            <span className="text-xs text-stone-500 ml-1.5 font-medium">
+              mặt hàng
+            </span>
           </div>
         </div>
 
@@ -205,7 +503,9 @@ export default function InventoryContainer({
             <span className="text-2xl font-black font-display text-emerald-700">
               {summary.inStockCount}
             </span>
-            <span className="text-xs text-emerald-800 ml-1.5 font-medium">đủ hàng</span>
+            <span className="text-xs text-emerald-800 ml-1.5 font-medium">
+              đủ hàng
+            </span>
           </div>
         </div>
 
@@ -223,7 +523,9 @@ export default function InventoryContainer({
             <span className="text-2xl font-black font-display text-amber-700">
               {summary.lowStockCount}
             </span>
-            <span className="text-xs text-amber-800 ml-1.5 font-medium">cần nhập</span>
+            <span className="text-xs text-amber-800 ml-1.5 font-medium">
+              cần nhập
+            </span>
           </div>
         </div>
 
@@ -241,7 +543,9 @@ export default function InventoryContainer({
             <span className="text-2xl font-black font-display text-rose-700">
               {summary.outOfStockCount}
             </span>
-            <span className="text-xs text-rose-800 ml-1.5 font-medium">hết sạch</span>
+            <span className="text-xs text-rose-800 ml-1.5 font-medium">
+              hết sạch
+            </span>
           </div>
         </div>
 
@@ -348,16 +652,19 @@ export default function InventoryContainer({
           </div>
         </div>
 
-        {/* ─── TAB 1: INGREDIENTS LIST ────────────────────────────────────────── */}
-        <TabsContent value="ingredients" className="space-y-4 outline-hidden mt-0">
+        {/* ─── TAB 1: INGREDIENTS LIST (POWERED BY TANSTACK TABLE) ─────────────── */}
+        <TabsContent
+          value="ingredients"
+          className="space-y-4 outline-hidden mt-0"
+        >
           {/* Search & Filter Pills */}
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-stone-400" />
               <Input
                 placeholder="Tìm nhanh tên nguyên liệu, mã SKU, đơn vị..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                value={globalFilter}
+                onChange={(e) => setGlobalFilter(e.target.value)}
                 className="pl-9 bg-white border-stone-200 text-xs font-medium focus:ring-amber-500"
               />
             </div>
@@ -374,7 +681,9 @@ export default function InventoryContainer({
                 <button
                   key={filter.id}
                   type="button"
-                  onClick={() => setStatusFilter(filter.id as typeof statusFilter)}
+                  onClick={() =>
+                    setStatusFilter(filter.id as typeof statusFilter)
+                  }
                   className={`px-3 py-1 text-xs font-bold rounded-lg transition-colors ${
                     statusFilter === filter.id
                       ? "bg-white text-stone-900 shadow-xs"
@@ -387,47 +696,79 @@ export default function InventoryContainer({
             </div>
           </div>
 
-          {/* Table Container */}
+          {/* TanStack Table Container */}
           <div className="rounded-2xl border border-stone-200 bg-white overflow-hidden shadow-xs">
             <Table>
               <TableHeader className="bg-stone-50/80">
-                <TableRow className="hover:bg-transparent border-stone-200">
-                  <TableHead className="text-xs font-bold text-stone-700 py-3">
-                    Mã SKU
-                  </TableHead>
-                  <TableHead className="text-xs font-bold text-stone-700">
-                    Tên Nguyên Liệu
-                  </TableHead>
-                  <TableHead className="text-xs font-bold text-stone-700">
-                    ĐVT
-                  </TableHead>
-                  <TableHead className="text-xs font-bold text-stone-700 text-right">
-                    Đơn Giá Vốn
-                  </TableHead>
-                  <TableHead className="text-xs font-bold text-stone-700 text-right">
-                    Tồn Kho Hiện Tại
-                  </TableHead>
-                  <TableHead className="text-xs font-bold text-stone-700 text-right">
-                    Ngưỡng Tối Thiểu
-                  </TableHead>
-                  <TableHead className="text-xs font-bold text-stone-700 text-right">
-                    Tổng Giá Trị
-                  </TableHead>
-                  <TableHead className="text-xs font-bold text-stone-700 text-center">
-                    Trạng Thái
-                  </TableHead>
-                  {isAdmin && (
-                    <TableHead className="text-xs font-bold text-stone-700 text-right">
-                      Thao Tác
-                    </TableHead>
-                  )}
-                </TableRow>
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <TableRow
+                    key={headerGroup.id}
+                    className="hover:bg-transparent border-stone-200"
+                  >
+                    {headerGroup.headers.map((header) => {
+                      const canSort = header.column.getCanSort();
+                      const isSorted = header.column.getIsSorted();
+
+                      return (
+                        <TableHead
+                          key={header.id}
+                          className={`text-xs font-bold text-stone-700 py-3 ${
+                            canSort ? "cursor-pointer select-none" : ""
+                          } ${
+                            header.id === "cost_price" ||
+                            header.id === "current_stock" ||
+                            header.id === "min_stock" ||
+                            header.id === "total_value"
+                              ? "text-right"
+                              : header.id === "status"
+                              ? "text-center"
+                              : header.id === "actions"
+                              ? "text-right"
+                              : ""
+                          }`}
+                          onClick={header.column.getToggleSortingHandler()}
+                        >
+                          <div
+                            className={`flex items-center gap-1.5 ${
+                              header.id === "cost_price" ||
+                              header.id === "current_stock" ||
+                              header.id === "min_stock" ||
+                              header.id === "total_value"
+                                ? "justify-end"
+                                : header.id === "status"
+                                ? "justify-center"
+                                : header.id === "actions"
+                                ? "justify-end"
+                                : "justify-start"
+                            }`}
+                          >
+                            {flexRender(
+                              header.column.columnDef.header,
+                              header.getContext()
+                            )}
+                            {canSort && (
+                              <span className="text-stone-400">
+                                {isSorted === "asc" ? (
+                                  <ArrowUp className="size-3 text-amber-600" />
+                                ) : isSorted === "desc" ? (
+                                  <ArrowDown className="size-3 text-amber-600" />
+                                ) : (
+                                  <ArrowUpDown className="size-3 opacity-40 hover:opacity-100" />
+                                )}
+                              </span>
+                            )}
+                          </div>
+                        </TableHead>
+                      );
+                    })}
+                  </TableRow>
+                ))}
               </TableHeader>
               <TableBody>
-                {filteredIngredients.length === 0 ? (
+                {table.getRowModel().rows.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={isAdmin ? 9 : 8}
+                      colSpan={columns.length}
                       className="h-40 text-center text-stone-400 text-xs"
                     >
                       <div className="flex flex-col items-center justify-center gap-2">
@@ -439,179 +780,113 @@ export default function InventoryContainer({
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredIngredients.map((ing) => {
-                    const isOutOfStock = ing.stock_status === "out_of_stock";
-                    const isLowStock = ing.stock_status === "low_stock";
-
+                  table.getRowModel().rows.map((row) => {
+                    const ing = row.original;
                     return (
                       <TableRow
-                        key={ing.id}
+                        key={row.id}
                         className={`border-stone-100 hover:bg-stone-50/60 transition-colors ${
                           !ing.is_active ? "opacity-60 bg-stone-50/40" : ""
                         }`}
                       >
-                        {/* SKU */}
-                        <TableCell className="font-mono text-xs text-stone-500 font-medium">
-                          {ing.sku || "—"}
-                        </TableCell>
-
-                        {/* Name */}
-                        <TableCell>
-                          <span className="font-bold text-xs text-stone-900 block">
-                            {ing.name}
-                          </span>
-                        </TableCell>
-
-                        {/* Unit */}
-                        <TableCell className="text-xs text-stone-600 font-medium">
-                          {ing.unit}
-                        </TableCell>
-
-                        {/* Cost Price */}
-                        <TableCell className="text-xs font-medium text-stone-700 text-right">
-                          {ing.cost_price.toLocaleString("vi-VN")} đ
-                        </TableCell>
-
-                        {/* Current Stock */}
-                        <TableCell className="text-right">
-                          <span
-                            className={`text-xs font-black ${
-                              isOutOfStock
-                                ? "text-rose-600"
-                                : isLowStock
-                                ? "text-amber-600"
-                                : "text-stone-900"
-                            }`}
-                          >
-                            {ing.current_stock.toLocaleString("vi-VN")}{" "}
-                            <span className="text-[11px] font-medium text-stone-500">
-                              {ing.unit}
-                            </span>
-                          </span>
-                        </TableCell>
-
-                        {/* Min Stock */}
-                        <TableCell className="text-xs text-stone-500 text-right font-medium">
-                          {ing.min_stock.toLocaleString("vi-VN")} {ing.unit}
-                        </TableCell>
-
-                        {/* Total Value */}
-                        <TableCell className="text-xs font-bold text-stone-900 text-right">
-                          {ing.total_value.toLocaleString("vi-VN")} đ
-                        </TableCell>
-
-                        {/* Status Badge */}
-                        <TableCell className="text-center">
-                          {!ing.is_active ? (
-                            <Badge
-                              variant="secondary"
-                              className="bg-stone-100 text-stone-600 text-[10px] font-bold"
-                            >
-                              Ngừng dùng
-                            </Badge>
-                          ) : isOutOfStock ? (
-                            <Badge className="bg-rose-100 text-rose-800 border-rose-200 text-[10px] font-bold">
-                              Hết hàng
-                            </Badge>
-                          ) : isLowStock ? (
-                            <Badge className="bg-amber-100 text-amber-900 border-amber-200 text-[10px] font-bold">
-                              Sắp hết
-                            </Badge>
-                          ) : (
-                            <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] font-bold">
-                              Còn hàng
-                            </Badge>
-                          )}
-                        </TableCell>
-
-                        {/* Action Dropdown */}
-                        {isAdmin && (
-                          <TableCell className="text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="size-8 p-0 text-stone-500 hover:text-stone-900"
-                                >
-                                  <MoreVertical className="size-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent
-                                align="end"
-                                className="bg-white border-stone-200 w-44"
-                              >
-                                <DropdownMenuItem
-                                  onClick={() => {
-                                    setImportTargetIngredientId(ing.id);
-                                    setIsImportModalOpen(true);
-                                  }}
-                                  className="text-xs font-bold text-emerald-700 cursor-pointer gap-2"
-                                >
-                                  <PlusCircle className="size-3.5" />
-                                  Nhập hàng nhanh
-                                </DropdownMenuItem>
-
-                                <DropdownMenuItem
-                                  onClick={() => {
-                                    setAdjustmentTargetIngredientId(ing.id);
-                                    setIsAdjustmentModalOpen(true);
-                                  }}
-                                  className="text-xs font-bold text-amber-700 cursor-pointer gap-2"
-                                >
-                                  <SlidersHorizontal className="size-3.5" />
-                                  Kiểm kê / Cân chỉnh
-                                </DropdownMenuItem>
-
-                                <DropdownMenuSeparator />
-
-                                <DropdownMenuItem
-                                  onClick={() => {
-                                    setSelectedIngredientForEdit(ing);
-                                    setIsIngredientModalOpen(true);
-                                  }}
-                                  className="text-xs font-medium cursor-pointer gap-2"
-                                >
-                                  <Edit2 className="size-3.5" />
-                                  Chỉnh sửa thông tin
-                                </DropdownMenuItem>
-
-                                <DropdownMenuItem
-                                  onClick={() => handleToggleActive(ing)}
-                                  className="text-xs font-medium cursor-pointer gap-2"
-                                >
-                                  <TrendingDown className="size-3.5" />
-                                  {ing.is_active
-                                    ? "Ngừng sử dụng"
-                                    : "Kích hoạt lại"}
-                                </DropdownMenuItem>
-
-                                <DropdownMenuSeparator />
-
-                                <DropdownMenuItem
-                                  onClick={() => {
-                                    setSelectedIngredientForDelete(ing);
-                                    setIsDeleteModalOpen(true);
-                                  }}
-                                  className="text-xs font-bold text-rose-600 cursor-pointer gap-2"
-                                >
-                                  <Trash2 className="size-3.5" />
-                                  Xóa nguyên liệu
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                        {row.getVisibleCells().map((cell) => (
+                          <TableCell key={cell.id} className="py-2.5">
+                            {flexRender(
+                              cell.column.columnDef.cell,
+                              cell.getContext()
+                            )}
                           </TableCell>
-                        )}
+                        ))}
                       </TableRow>
                     );
                   })
                 )}
               </TableBody>
             </Table>
+
+            {/* Pagination Controls */}
+            {totalRows > 0 && (
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-stone-200 bg-stone-50/50 text-xs">
+                <div className="flex items-center gap-2 text-stone-500">
+                  <span>Hiển thị</span>
+                  <Select
+                    value={String(table.getState().pagination.pageSize)}
+                    onValueChange={(val) => table.setPageSize(Number(val))}
+                  >
+                    <SelectTrigger className="h-7 w-[68px] bg-white border-stone-200 text-xs font-bold">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white border-stone-200">
+                      {[10, 20, 50, 100].map((size) => (
+                        <SelectItem
+                          key={size}
+                          value={String(size)}
+                          className="text-xs"
+                        >
+                          {size}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <span>
+                    / <strong className="text-stone-800">{totalRows}</strong>{" "}
+                    nguyên liệu
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 w-7 p-0 bg-white border-stone-200"
+                    onClick={() => table.setPageIndex(0)}
+                    disabled={!table.getCanPreviousPage()}
+                  >
+                    <ChevronsLeft className="size-3.5" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 w-7 p-0 bg-white border-stone-200"
+                    onClick={() => table.previousPage()}
+                    disabled={!table.getCanPreviousPage()}
+                  >
+                    <ChevronLeft className="size-3.5" />
+                  </Button>
+
+                  <div className="px-2 font-medium text-stone-600 text-xs">
+                    Trang{" "}
+                    <span className="font-bold text-stone-900">
+                      {table.getState().pagination.pageIndex + 1}
+                    </span>{" "}
+                    / {table.getPageCount() || 1}
+                  </div>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 w-7 p-0 bg-white border-stone-200"
+                    onClick={() => table.nextPage()}
+                    disabled={!table.getCanNextPage()}
+                  >
+                    <ChevronRight className="size-3.5" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 w-7 p-0 bg-white border-stone-200"
+                    onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+                    disabled={!table.getCanNextPage()}
+                  >
+                    <ChevronsRight className="size-3.5" />
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         </TabsContent>
 
-        {/* ─── TAB 2: TRANSACTIONS AUDIT LOG ─────────────────────────────────── */}
+        {/* ─── TAB 2: TRANSACTIONS AUDIT LOG (POWERED BY TANSTACK TABLE) ──────── */}
         <TabsContent value="transactions" className="outline-hidden mt-0">
           <InventoryTransactionsTable transactions={transactions} />
         </TabsContent>

@@ -12,7 +12,10 @@ interface CartSheetProps {
   occupiedPagers?: string[];
 }
 
-export default function CartSheet({ onCheckout, occupiedPagers = [] }: CartSheetProps) {
+export default function CartSheet({
+  onCheckout,
+  occupiedPagers = [],
+}: CartSheetProps) {
   const {
     cartItems,
     orderType,

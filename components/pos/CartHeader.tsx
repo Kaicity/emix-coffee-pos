@@ -17,7 +17,10 @@ interface CartHeaderProps {
 }
 
 // Quick-select pager numbers (#01 - #20)
-const QUICK_PAGERS = Array.from({ length: 20 }, (_, i) => `#${String(i + 1).padStart(2, '0')}`);
+const QUICK_PAGERS = Array.from(
+  { length: 20 },
+  (_, i) => `#${String(i + 1).padStart(2, "0")}`,
+);
 
 /**
  * Compare two pager numbers flexibly (#01 vs 1 vs 01)
@@ -49,12 +52,13 @@ export default function CartHeader({
 
   // Check if current pager is occupied
   const isPagerOccupied = Boolean(
-    pagerNumber.trim() && occupiedPagers.some((occ) => isSamePager(occ, pagerNumber))
+    pagerNumber.trim() &&
+    occupiedPagers.some((occ) => isSamePager(occ, pagerNumber)),
   );
 
   // Filter only available pagers (occupied ones are hidden until order completes)
   const availablePagers = QUICK_PAGERS.filter(
-    (num) => !occupiedPagers.some((occ) => isSamePager(occ, num))
+    (num) => !occupiedPagers.some((occ) => isSamePager(occ, num)),
   );
 
   return (
@@ -97,7 +101,7 @@ export default function CartHeader({
             "flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer",
             isDineIn
               ? "bg-amber-800 text-amber-50 shadow-xs"
-              : "text-stone-600 hover:text-stone-900 hover:bg-white/60"
+              : "text-stone-600 hover:text-stone-900 hover:bg-white/60",
           )}
         >
           <Coffee className="size-3.5" />
@@ -111,7 +115,7 @@ export default function CartHeader({
             "flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer",
             !isDineIn
               ? "bg-amber-800 text-amber-50 shadow-xs"
-              : "text-stone-600 hover:text-stone-900 hover:bg-white/60"
+              : "text-stone-600 hover:text-stone-900 hover:bg-white/60",
           )}
         >
           <ShoppingBag className="size-3.5" />
@@ -130,8 +134,8 @@ export default function CartHeader({
                   isPagerOccupied
                     ? "text-amber-600 animate-bounce"
                     : isPagerMissing
-                    ? "text-rose-500 animate-pulse"
-                    : "text-amber-700"
+                      ? "text-rose-500 animate-pulse"
+                      : "text-amber-700",
                 )}
               />
             </div>
@@ -150,8 +154,8 @@ export default function CartHeader({
                 isPagerOccupied
                   ? "border-amber-500 focus-visible:ring-amber-500/30 bg-amber-50/60 text-amber-950"
                   : isPagerMissing
-                  ? "border-rose-400 focus-visible:ring-rose-400/30 bg-rose-50"
-                  : "border-stone-200 focus-visible:ring-amber-700/30"
+                    ? "border-rose-400 focus-visible:ring-rose-400/30 bg-rose-50"
+                    : "border-stone-200 focus-visible:ring-amber-700/30",
               )}
             />
             {/* Dropdown toggle */}
@@ -174,7 +178,8 @@ export default function CartHeader({
 
         {isPagerOccupied && (
           <p className="text-[11px] text-amber-700 font-semibold flex items-center gap-1 pl-1">
-            ⚠️ Thẻ {pagerNumber} đang được phục vụ tại đơn khác! Vui lòng chọn thẻ khác.
+            ⚠️ Thẻ {pagerNumber} đang được phục vụ tại đơn khác! Vui lòng chọn
+            thẻ khác.
           </p>
         )}
 
@@ -212,7 +217,7 @@ export default function CartHeader({
                       "px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer",
                       pagerNumber === num
                         ? "bg-amber-800 text-amber-50 border-amber-900 shadow-xs"
-                        : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-800"
+                        : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-800",
                     )}
                   >
                     {num}

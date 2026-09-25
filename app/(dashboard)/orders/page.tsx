@@ -29,7 +29,7 @@ export default async function OrdersPage() {
   const initialOrders = res.data || [];
 
   return (
-    <div className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto space-y-6">
+    <div className="flex-1 p-4 md:p-8 w-full mx-auto space-y-6">
       {/* Page Title & Description */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-stone-200">
         <div>
@@ -40,7 +40,8 @@ export default async function OrdersPage() {
             Lịch Sử Đơn Hàng
           </h1>
           <p className="text-stone-500 text-xs md:text-sm mt-1">
-            Tra cứu hóa đơn, chi tiết từng món, trạng thái phục vụ và in lại hóa đơn.
+            Tra cứu hóa đơn, chi tiết từng món, trạng thái phục vụ và in lại hóa
+            đơn.
           </p>
         </div>
       </div>
