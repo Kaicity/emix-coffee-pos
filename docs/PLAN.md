@@ -1,5 +1,9 @@
 # E-MIX COFFEE POS - PHASED IMPLEMENTATION PLAN & DETAILED CHECKLIST
 
+---
+
+# GIAI ĐOẠN 1: HỆ THỐNG POS BÁN HÀNG & ĐIỀU PHỐI PHA CHẾ (MVP - ĐÃ HOÀN THÀNH)
+
 ## Phase 1: Khởi Tạo Dự Án, Cấu Hình Tech Stack & Supabase Database
 - [x] **Task 1.1: Khởi tạo dự án Next.js App Router & UI Dependencies**
   - [x] Khởi tạo ứng dụng Next.js với TypeScript, Tailwind CSS, App Router (`npx create-next-app@latest`).
@@ -176,37 +180,186 @@
 ---
 
 ## Phase 7: Lịch Sử Đơn Hàng & Báo Cáo Dashboard (Analytics & History)
-- [ ] **Task 7.1: Màn Hình Lịch Sử Đơn Hàng (`app/(dashboard)/orders/page.tsx`)**
-  - [ ] Bảng danh sách tất cả các đơn hàng: Mã đơn (Order Code), Số gọi / Thẻ rung, Thời gian, Nhân viên, Loại đơn, Tổng tiền, Phương thức thanh toán, Trạng thái (`pending`, `preparing`, `ready`, `completed`, `cancelled`).
-  - [ ] Bộ lọc đơn hàng theo: Khoảng thời gian (Hôm nay, Tuần này, Tháng này), Trạng thái phục vụ, Phương thức thanh toán.
-  - [ ] Ô tìm kiếm theo Mã đơn hàng, Số thẻ rung hoặc Tên nhân viên.
+- [x] **Task 7.1: Màn Hình Lịch Sử Đơn Hàng (`app/(dashboard)/orders/page.tsx`)**
+  - [x] Bảng danh sách tất cả các đơn hàng: Mã đơn (Order Code), Số gọi / Thẻ rung, Thời gian, Nhân viên, Loại đơn, Tổng tiền, Phương thức thanh toán, Trạng thái (`pending`, `preparing`, `ready`, `completed`, `cancelled`).
+  - [x] Bộ lọc đơn hàng theo: Khoảng thời gian (Hôm nay, Tuần này, Tháng này), Trạng thái phục vụ, Phương thức thanh toán.
+  - [x] Ô tìm kiếm theo Mã đơn hàng, Số thẻ rung hoặc Tên nhân viên.
 
-- [ ] **Task 7.2: Modal Chi Tiết Đơn Hàng (Order Detail Drawer)**
-  - [ ] `components/orders/OrderDetailModal.tsx`: Hiển thị danh sách từng món, size, topping, ghi chú, thông tin thanh toán, tiền thừa.
-  - [ ] Nút Hủy đơn (dành cho Admin) kèm lý do hủy.
-  - [ ] Nút In lại hóa đơn.
+- [x] **Task 7.2: Modal Chi Tiết Đơn Hàng (Order Detail Drawer)**
+  - [x] `components/orders/OrderDetailModal.tsx`: Hiển thị danh sách từng món, size, topping, ghi chú, thông tin thanh toán, tiền thừa.
+  - [x] Nút Hủy đơn (dành cho Admin) kèm lý do hủy.
+  - [x] Nút In lại hóa đơn.
 
-- [ ] **Task 7.3: Màn Hình Dashboard Admin (`app/(dashboard)/page.tsx`)**
-  - [ ] **Các thẻ chỉ số chính (KPI Cards):**
-    - [ ] Doanh thu hôm nay (kèm % so với hôm qua).
-    - [ ] Tổng số đơn hàng hôm nay.
-    - [ ] Giá trị trung bình/đơn hàng (Doanh thu / Số đơn).
-    - [ ] Số đơn đang chờ pha chế trong hàng đợi (In-Queue).
-  - [ ] **Bảng Món Bán Chạy (Top Sellers Table):** Top 5 món có số lượng gọi nhiều nhất trong ngày.
-  - [ ] **Biểu đồ Doanh thu (Revenue Chart):** Biểu đồ cột/đường doanh thu theo khung giờ trong ngày hoặc theo ngày trong tuần.
+- [x] **Task 7.3: Màn Hình Dashboard Admin (`app/(dashboard)/dashboard/page.tsx`)**
+  - [x] **Các thẻ chỉ số chính (KPI Cards):**
+    - [x] Doanh thu hôm nay (kèm % so với hôm qua).
+    - [x] Tổng số đơn hàng hôm nay.
+    - [x] Giá trị trung bình/đơn hàng (Doanh thu / Số đơn).
+    - [x] Số đơn đang chờ pha chế trong hàng đợi (In-Queue).
+  - [x] **Bảng Món Bán Chạy (Top Sellers Table):** Top 5 món có số lượng gọi nhiều nhất trong ngày.
+  - [x] **Biểu đồ Doanh thu (Revenue Chart):** Biểu đồ cột/đường doanh thu theo khung giờ trong ngày hoặc theo ngày trong tuần.
 
 ---
 
 ## Phase 8: Kiểm Thử, Tối Ưu UX, State & Nghiệm Thu
-- [ ] **Task 8.1: Kiểm Tra Trạng Thái UX Feedback (Loading, Empty, Error)**
-  - [ ] Skeleton loader xuất hiện mượt mà khi fetch dữ liệu.
-  - [ ] Empty state trực quan khi chưa chọn món hoặc hàng đợi pha chế đang trống.
-  - [ ] Toast & Audio notification thông báo đơn mới hoặc đổi trạng thái pha chế.
+- [x] **Task 8.1: Kiểm Tra Trạng Thái UX Feedback (Loading, Empty, Error)**
+  - [x] Skeleton loader xuất hiện mượt mà khi fetch dữ liệu.
+  - [x] Empty state trực quan khi chưa chọn món hoặc hàng đợi pha chế đang trống.
+  - [x] Toast & Audio notification thông báo đơn mới hoặc đổi trạng thái pha chế.
 
-- [ ] **Task 8.2: Kiểm Thử Responsive & Thao Tác Cảm Ứng (Touchscreen UI)**
-  - [ ] Thử nghiệm giao diện trên kích thước màn hình Tablet (1024x768) và Desktop (1920x1080).
-  - [ ] Tất cả các button, tab, card món ăn và nút chuyển trạng thái pha chế có chiều cao tối thiểu 44px, dễ bấm bằng ngón tay.
+- [x] **Task 8.2: Kiểm Thử Responsive & Thao Tác Cảm Ứng (Touchscreen UI)**
+  - [x] Thử nghiệm giao diện trên kích thước màn hình Tablet (1024x768) và Desktop (1920x1080).
+  - [x] Tất cả các button, tab, card món ăn và nút chuyển trạng thái pha chế có chiều cao tối thiểu 44px, dễ bấm bằng ngón tay.
 
-- [ ] **Task 8.3: Kiểm Tra Dữ Liệu Thực & Xóa Dữ Liệu Thử Nghiệm**
-  - [ ] Kiểm tra toàn bộ luồng tạo đơn -> thanh toán -> điều phối pha chế KDS -> gọi nhận nước -> báo cáo doanh thu chạy 100% dữ liệu thực trên Supabase.
-  - [ ] Kiểm thử build production `npm run build` đảm bảo không có lỗi TypeScript hay Linting.
+- [x] **Task 8.3: Kiểm Tra Dữ Liệu Thực & Xóa Dữ Liệu Thử Nghiệm**
+  - [x] Kiểm tra toàn bộ luồng tạo đơn -> thanh toán -> điều phối pha chế KDS -> gọi nhận nước -> báo cáo doanh thu chạy 100% dữ liệu thực trên Supabase.
+  - [x] Kiểm thử build production `npm run build` đảm bảo không có lỗi TypeScript hay Linting.
+
+---
+
+# GIAI ĐOẠN 2: MỞ RỘNG QUẢN TRỊ KHO, CÔNG THỨC MÓN, GIÁ VỐN & NHÂN SỰ (KẾ HOẠCH TRIỂN KHAI)
+
+## Phase 9: Quản Lý Nguyên Liệu & Tồn Kho (Inventory & Raw Materials)
+- [x] **Task 9.1: Migration Database Schema Bảng Nguyên Liệu & Biến Động Kho**
+  - [x] Viết script SQL migration tạo bảng `ingredients` (id, name, sku, unit, cost_price, current_stock, min_stock, is_active).
+  - [x] Viết script SQL migration tạo bảng `inventory_transactions` (id, ingredient_id, transaction_type, quantity, unit_cost, total_cost, reference_id, note, created_by).
+  - [x] Thiết lập RLS policies phân quyền cho Admin & Staff.
+  - [x] Cập nhật TypeScript Database Types (`types/database.types.ts`).
+
+- [x] **Task 9.2: Màn Hình Quản Trị Kho (`app/(dashboard)/inventory/page.tsx`)**
+  - [x] Bảng danh sách nguyên liệu: Mã SKU, Tên nguyên liệu, Đơn vị tính (g, ml, cái, hộp,...), Đơn giá vốn, Tồn kho hiện tại, Ngưỡng cảnh báo, Trạng thái tồn (Còn hàng, Sắp hết, Hết hàng).
+  - [x] Bộ lọc theo trạng thái tồn kho & Ô tìm kiếm nhanh nguyên liệu theo tên/SKU.
+  - [x] Thẻ KPI tóm tắt kho: Tổng số nguyên liệu, Số mặt hàng sắp hết/dưới định mức, Tổng giá trị tồn kho (VND).
+
+- [x] **Task 9.3: Form Thêm / Sửa Nguyên Liệu (`components/inventory/IngredientModal.tsx`)**
+  - [x] Form validate bằng React Hook Form + Zod (`lib/validations/inventory.ts`).
+  - [x] Các trường: Tên nguyên liệu, SKU tự sinh hoặc tự nhập, Đơn vị tính cơ bản, Giá vốn nhập trung bình, Ngưỡng tồn kho tối thiểu.
+  - [x] Server Action thêm/sửa nguyên liệu (`app/actions/inventory.ts`).
+
+- [x] **Task 9.4: Chức Năng Nhập Kho & Điều Chỉnh Tồn Kho (Stock Transactions Modal)**
+  - [x] `components/inventory/StockImportModal.tsx`: Phiếu nhập hàng mới từ nhà cung cấp (chọn nguyên liệu, số lượng nhập, đơn giá nhập, tổng tiền).
+  - [x] `components/inventory/StockAdjustmentModal.tsx`: Phiếu kiểm kê / điều chỉnh số lượng tồn thực tế (ghi nhận lý do: hao hụt, hư hỏng, kiểm kê định kỳ).
+  - [x] Tự động ghi nhận log giao dịch vào `inventory_transactions`.
+
+---
+
+## Phase 10: Quản Lý Công Thức Món & Định Lượng (BOM / Recipe Management)
+- [ ] **Task 10.1: Migration Database Schema Công Thức Món & Topping**
+  - [ ] Viết script SQL migration tạo bảng `product_recipes` (product_id, size_id, ingredient_id, quantity_required).
+  - [ ] Viết script SQL migration tạo bảng `topping_recipes` (topping_id, ingredient_id, quantity_required).
+  - [ ] RLS policies bảo vệ dữ liệu công thức (Chỉ Admin được sửa).
+
+- [ ] **Task 10.2: Giao Diện Thiết Lập Công Thức Món Theo Size (`components/menu/ProductRecipeModal.tsx`)**
+  - [ ] Tích hợp nút "Công thức (BOM)" trong màn hình Quản lý Menu (`/menu`).
+  - [ ] Cho phép cấu hình định lượng nguyên liệu cho từng Size của món (Size S, M, L).
+  - [ ] Chọn nguyên liệu từ danh mục kho, nhập số lượng tiêu hao (Ví dụ: 1 ly Trà sữa Oolong Size M = 150ml nước cốt trà + 30g bột sữa + 20ml đường + 1 ly giấy + 1 nắp + 1 ống hút).
+
+- [ ] **Task 10.3: Giao Diện Thiết Lập Định Lượng Topping (`components/menu/ToppingRecipeModal.tsx`)**
+  - [ ] Cấu hình nguyên liệu tiêu hao cho từng loại Topping (Ví dụ: 1 phần Topping Trân châu đen = 35g trân châu thô).
+
+- [ ] **Task 10.4: Tự Động Tính Giá Vốn Định Mức Tiêu Chuẩn (Standard Food Cost)**
+  - [ ] Tự động tính toán tổng chi phí nguyên liệu cho từng Size và Topping dựa trên đơn giá vốn nguyên liệu hiện tại.
+  - [ ] Hiển thị trực quan: Giá bán niêm yết vs Giá vốn định mức vs Tỷ suất lợi nhuận kỳ vọng (%) ngay trên modal công thức.
+
+---
+
+## Phase 11: Tự Động Khấu Trừ Tồn Kho Khi Bán Hàng & Hoàn Kho (Automated Stock Deduction)
+- [ ] **Task 11.1: Cơ Chế Trừ Tồn Kho Tự Động Theo Đơn Hàng (Inventory Deduction Logic)**
+  - [ ] Xây dựng Database Function / Server Action `deduct_inventory_for_order(order_id)`:
+    - [ ] Lấy danh sách món, size và topping của đơn hàng.
+    - [ ] Tra cứu công thức định lượng `product_recipes` và `topping_recipes`.
+    - [ ] Tính tổng lượng nguyên liệu tiêu hao = `quantity_required * order_item_quantity`.
+    - [ ] Trừ trực tiếp `current_stock` trong bảng `ingredients`.
+    - [ ] Tự động tạo bản ghi `inventory_transactions` với type `sale_deduction` liên kết tới `order_id`.
+
+- [ ] **Task 11.2: Tích Hợp Vào Quy Trình Thanh Toán POS**
+  - [ ] Kết nối hàm trừ kho tự động vào Server Action `completePaymentAction` khi đơn hàng được tạo thành công.
+  - [ ] Xử lý an toàn transaction (PostgreSQL ACID Transaction) đảm bảo dữ liệu đơn hàng và kho luôn đồng bộ.
+
+- [ ] **Task 11.3: Cảnh Báo Hết Hàng & Tự Động Khóa Món Trên POS**
+  - [ ] Kiểm tra tồn kho nguyên liệu realtime: Nếu nguyên liệu chính trong công thức có tồn kho <= 0, hiển thị badge "Tạm hết nguyên liệu" trên màn hình Order POS.
+  - [ ] Cảnh báo thu ngân nếu cố tình thêm món vượt quá lượng nguyên liệu tồn sẵn có.
+
+- [ ] **Task 11.4: Cơ Chế Hoàn Kho Khi Hủy Đơn (Order Cancellation Stock Reversal)**
+  - [ ] Xử lý Server Action `cancelOrderAction`: Tự động hoàn lại số lượng nguyên liệu đã trừ vào bảng `ingredients` và ghi nhận giao dịch `inventory_transactions` với type `order_refund`.
+
+---
+
+## Phase 12: Quản Lý Giá Vốn & Báo Cáo Lợi Nhuận (COGS & Profit Margin Analytics)
+- [ ] **Task 12.1: Tính Toán & Lưu Trữ Giá Vốn Thực Tế Theo Đơn Hàng**
+  - [ ] Migration bổ sung cột `total_cogs` và `gross_profit` vào bảng `orders`.
+  - [ ] Bổ sung `unit_cogs` và `total_cogs` vào bảng `order_items` & `order_item_toppings`.
+  - [ ] Tự động snapshot giá vốn tại thời điểm bán hàng (đảm bảo lịch sử báo cáo tài chính không bị sai lệch khi giá nhập nguyên liệu tương lai thay đổi).
+
+- [ ] **Task 12.2: Bổ Sung Tab Báo Cáo Giá Vốn & Lợi Nhuận Vào Dashboard (`app/(dashboard)/dashboard/page.tsx`)**
+  - [ ] Bổ sung các thẻ KPI tài chính nâng cao:
+    - [ ] Tổng Doanh thu (Gross Revenue).
+    - [ ] Tổng Giá vốn hàng bán (Total COGS).
+    - [ ] Lợi nhuận gộp (Gross Profit = Doanh thu - COGS).
+    - [ ] Biên lợi nhuận gộp trung bình (Gross Profit Margin %).
+  - [ ] Biểu đồ tài chính: So sánh Doanh thu - Giá vốn - Lợi nhuận theo ngày/tuần/tháng.
+
+- [ ] **Task 12.3: Bảng Phân Tích Lợi Nhuận Theo Từng Món Ăn & Danh Mục**
+  - [ ] Bảng xếp hạng món ăn theo Lợi nhuận đóng góp (Món mang lại lợi nhuận cao nhất vs Món có biên lợi nhuận mỏng).
+  - [ ] Hỗ trợ xuất dữ liệu báo cáo ra file Excel / CSV cho Admin quản lý.
+
+---
+
+## Phase 13: Quản Lý Nhân Viên & Phân Quyền Tài Khoản ADMIN (Staff & RBAC)
+- [ ] **Task 13.1: Migration Schema Hồ Sơ Nhân Viên & Phân Quyền Chi Tiết**
+  - [ ] Cập nhật bảng `profiles`: bổ sung `pin_code` (Mã PIN 4-6 số), `is_active` (Duy trì 2 role chính: `admin` & `staff`).
+  - [ ] Thiết lập RLS policies: Chỉ Admin mới có quyền xem, tạo và chỉnh sửa tài khoản nhân viên.
+
+- [ ] **Task 13.2: Màn Hình Quản Trị Nhân Viên (`app/(dashboard)/staff/page.tsx`)**
+  - [ ] Bảng danh sách nhân viên: Họ tên, Email, Số điện thoại, Vai trò (Admin / Staff), Trạng thái (Đang làm việc / Đã khóa), Ngày tham gia, Nút Thao tác (Sửa, Khóa/Mở khóa, Đặt lại mã PIN/Mật khẩu).
+  - [ ] Ô tìm kiếm nhân viên theo tên, email, số điện thoại.
+
+- [ ] **Task 13.3: Form Tạo Mới & Sửa Hồ Sơ Nhân Viên (`components/staff/StaffFormModal.tsx`)**
+  - [ ] Form validate React Hook Form + Zod (`lib/validations/staff.ts`).
+  - [ ] Tạo mới nhân viên tích hợp Supabase Auth Admin API (tạo tài khoản đăng nhập + profile tương ứng).
+  - [ ] Cho phép Admin phân quyền: `Admin` (Toàn quyền quản trị hệ thống, menu, kho, nhân sự, báo cáo) vs `Staff` (Nhân viên thao tác linh hoạt bán hàng POS, pha chế KDS, quản lý đơn hàng).
+  - [ ] Thiết lập Mã PIN đăng nhập nhanh / chấm công cho nhân viên.
+
+---
+
+## Phase 14: Quản Lý Ca Làm Việc, Chấm Công & Bàn Giao Tiền Mặt (Shifts & Cash Drawer)
+- [ ] **Task 14.1: Migration Database Schema Ca Làm Việc & Chấm Công**
+  - [ ] Viết script SQL migration tạo bảng `work_shifts` (id, name, start_time, end_time, is_active).
+  - [ ] Viết script SQL migration tạo bảng `staff_schedules` (id, staff_id, shift_id, work_date, status, note).
+  - [ ] Viết script SQL migration tạo bảng `timekeepings` (id, staff_id, shift_id, check_in_at, check_out_at, total_hours, status, note).
+  - [ ] Viết script SQL migration tạo bảng `cash_drawer_shifts` (id, staff_id, shift_id, opened_at, closed_at, opening_cash, system_cash_sales, system_bank_sales, actual_cash_counted, cash_difference, status, notes).
+
+- [ ] **Task 14.2: Giao Diện Cấu Hình Ca Làm Việc & Lập Lịch Phân Ca (`app/(dashboard)/staff/shifts/page.tsx`)**
+  - [ ] Cấu hình danh mục Ca làm việc (Ca sáng: 06:30 - 12:00, Ca chiều: 12:00 - 17:30, Ca tối: 17:30 - 22:30).
+  - [ ] Bảng lịch phân ca trực quan theo tuần (Weekly Shift Roster) cho nhân viên.
+
+- [ ] **Task 14.3: Chức Năng Chấm Công Nhanh Bằng Mã PIN (Timekeeping Modal)**
+  - [ ] Component `components/layout/TimekeepingModal.tsx` trên thanh Header:
+    - [ ] Nhân viên nhập Mã PIN để Check-in vào ca khi đến quán và Check-out khi kết thúc ca.
+    - [ ] Tự động ghi nhận thời gian thực tế, tính tổng giờ làm việc, phát hiện đi trễ/về sớm.
+  - [ ] Màn hình Báo cáo Bảng công tháng cho Admin (`app/(dashboard)/staff/attendance/page.tsx`).
+
+- [ ] **Task 14.4: Quy Trình Mở/Đóng Ca & Bàn Giao Két Tiền Thu Ngân (Cash Drawer Reconciliation)**
+  - [ ] `components/pos/OpenShiftModal.tsx`: Thu ngân khai báo Tiền mặt đầu ca (Opening Cash Float) khi bắt đầu bán hàng.
+  - [ ] `components/pos/CloseShiftModal.tsx`: Thu ngân kiểm đếm và khai báo Tiền mặt thực tế cuối ca (Actual Cash Counted).
+  - [ ] Hệ thống tự động tính toán đối soát: Doanh thu tiền mặt theo hệ thống vs Tiền mặt thực tế -> Hiển thị số tiền thừa/thiếu (Cash Difference).
+  - [ ] In Phiếu bàn giao kết ca K80 (Shift Handover Receipt).
+
+---
+
+## Phase 15: Kiểm Thử Tích Hợp Toàn Diện Giai Đoạn 2, Tối Ưu UX & Nghiệm Thu
+- [ ] **Task 15.1: Kiểm Thử Luồng Khép Kín Kho & Định Lượng**
+  - [ ] Kiểm thử tạo đơn hàng POS -> Bán nhiều size/topping -> Trừ kho tự động chính xác từng gram/ml nguyên liệu -> Hủy đơn hoàn kho tức thì.
+  - [ ] Kiểm thử cảnh báo nguyên liệu chạm ngưỡng tối thiểu và hết hàng trên POS.
+
+- [ ] **Task 15.2: Kiểm Thử Luồng Tài Chính Giá Vốn COGS & Lợi Nhuận**
+  - [ ] Kiểm tra tính chính xác của công thức tính COGS, Lợi nhuận gộp và Tỷ suất lợi nhuận trên Dashboard.
+  - [ ] Đảm bảo dữ liệu snapshot COGS không bị ảnh hưởng khi giá nhập nguyên liệu thay đổi sau đó.
+
+- [ ] **Task 15.3: Kiểm Thử Luồng Nhân Sự, Phân Quyền, Chấm Công & Đóng Ca**
+  - [ ] Đăng nhập kiểm tra phân quyền tài khoản Admin vs Staff.
+  - [ ] Kiểm thử chấm công Check-in / Check-out và đối soát kết ca tiền mặt bàn giao.
+
+- [ ] **Task 15.4: Kiểm Tra Toàn Diện Hệ Thống (Build & Quality Gate)**
+  - [ ] Kiểm tra hiệu năng giao diện POS, thời gian phản hồi trừ kho < 150ms.
+  - [ ] Chạy kiểm thử build production `npm run build` đảm bảo 0 lỗi TypeScript, 0 lỗi Linting.

@@ -2,7 +2,12 @@
 
 import { useState, useMemo } from "react";
 import Image from "next/image";
-import { Category, Topping, Product, ProductSize } from "@/types/database.types";
+import {
+  Category,
+  Topping,
+  Product,
+  ProductSize,
+} from "@/types/database.types";
 import { ProductItemData } from "./ProductFormModal";
 import ProductFormModal from "./ProductFormModal";
 import CategoryManagerModal from "./CategoryManagerModal";
@@ -20,7 +25,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
-import { deleteProductAction, toggleProductStatusAction } from "@/app/actions/menu";
+import {
+  deleteProductAction,
+  toggleProductStatusAction,
+} from "@/app/actions/menu";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Plus, Search, Coffee, Pencil, Trash2 } from "lucide-react";
@@ -49,7 +57,8 @@ export default function MenuManagementContainer({
 
   // Modals state
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
-  const [selectedProductForEdit, setSelectedProductForEdit] = useState<ProductItemData | null>(null);
+  const [selectedProductForEdit, setSelectedProductForEdit] =
+    useState<ProductItemData | null>(null);
 
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [isToppingModalOpen, setIsToppingModalOpen] = useState(false);
@@ -88,7 +97,10 @@ export default function MenuManagementContainer({
       }
 
       // 2. Category filter
-      if (selectedCategory !== "all" && product.category_id !== selectedCategory) {
+      if (
+        selectedCategory !== "all" &&
+        product.category_id !== selectedCategory
+      ) {
         return false;
       }
 
@@ -120,7 +132,9 @@ export default function MenuManagementContainer({
         return;
       }
       toast.success(
-        newStatus ? `Đã kích hoạt bán "${product.name}"` : `Đã tạm ngưng bán "${product.name}"`
+        newStatus
+          ? `Đã kích hoạt bán "${product.name}"`
+          : `Đã tạm ngưng bán "${product.name}"`,
       );
       router.refresh();
     } catch {
@@ -164,7 +178,8 @@ export default function MenuManagementContainer({
             Quản Lý Thực Đơn
           </h1>
           <p className="text-xs md:text-sm text-stone-500 mt-1">
-            Toàn quyền thêm, sửa, xóa món ăn, thiết lập danh mục, kích thước và toppings
+            Toàn quyền thêm, sửa, xóa món ăn, thiết lập danh mục, kích thước và
+            toppings
           </p>
         </div>
 
@@ -241,7 +256,9 @@ export default function MenuManagementContainer({
             Tất cả danh mục ({combinedProducts.length})
           </button>
           {initialCategories.map((cat) => {
-            const count = combinedProducts.filter((p) => p.category_id === cat.id).length;
+            const count = combinedProducts.filter(
+              (p) => p.category_id === cat.id,
+            ).length;
             const isSelected = selectedCategory === cat.id;
             return (
               <button
@@ -270,7 +287,9 @@ export default function MenuManagementContainer({
               <TableHead className="min-w-[180px]">Tên món</TableHead>
               <TableHead>Danh mục</TableHead>
               <TableHead className="text-right">Giá gốc</TableHead>
-              <TableHead className="hidden md:table-cell">Kích thước (Sizes)</TableHead>
+              <TableHead className="hidden md:table-cell">
+                Kích thước (Sizes)
+              </TableHead>
               <TableHead className="text-center">Trạng thái</TableHead>
               <TableHead className="text-right">Thao tác</TableHead>
             </TableRow>
@@ -292,7 +311,9 @@ export default function MenuManagementContainer({
               </TableRow>
             ) : (
               filteredProducts.map((product) => {
-                const categoryName = categoryMap.get(product.category_id || "") || "Chưa phân loại";
+                const categoryName =
+                  categoryMap.get(product.category_id || "") ||
+                  "Chưa phân loại";
 
                 return (
                   <TableRow key={product.id} className="hover:bg-amber-50/30">
@@ -330,7 +351,10 @@ export default function MenuManagementContainer({
 
                     {/* Category */}
                     <TableCell>
-                      <Badge variant="outline" className="text-xs bg-stone-50 font-medium">
+                      <Badge
+                        variant="outline"
+                        className="text-xs bg-stone-50 font-medium"
+                      >
                         {categoryName}
                       </Badge>
                     </TableCell>
@@ -354,11 +378,14 @@ export default function MenuManagementContainer({
                               }`}
                             >
                               {s.name.replace(/Size\s*/i, "")}
-                              {s.price_adjustment > 0 && ` (+${formatCurrency(s.price_adjustment)})`}
+                              {s.price_adjustment > 0 &&
+                                ` (+${formatCurrency(s.price_adjustment)})`}
                             </span>
                           ))
                         ) : (
-                          <span className="text-[11px] text-stone-400">1 Size chuẩn</span>
+                          <span className="text-[11px] text-stone-400">
+                            1 Size chuẩn
+                          </span>
                         )}
                       </div>
                     </TableCell>

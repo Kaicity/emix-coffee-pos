@@ -12,6 +12,7 @@ Trước khi thực hiện bất kỳ nhiệm vụ nào:
 2. Hiểu mục tiêu dự án.
 3. Hiểu kiến trúc hệ thống.
 4. Hiểu task hiện tại.
+5. Thực hiện task tối ưu mã nguồn cho logic or UI/UX Compopents.
 
 Không được:
 

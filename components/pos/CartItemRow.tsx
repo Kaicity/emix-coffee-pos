@@ -70,21 +70,21 @@ export default function CartItemRow({
         <button
           type="button"
           onClick={() => onRemove(item.cartItemId)}
-          className="p-1.5 rounded-xl text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+          className="p-2 rounded-xl text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
           title="Xóa món"
         >
-          <Trash2 className="size-3.5" />
+          <Trash2 className="size-4" />
         </button>
 
         {/* Stepper (+ / -) */}
-        <div className="flex items-center bg-stone-100/90 rounded-xl p-0.5 border border-stone-200/60">
+        <div className="flex items-center bg-stone-100/90 rounded-xl p-1 border border-stone-200/60">
           <button
             type="button"
             onClick={() => onUpdateQuantity(item.cartItemId, -1)}
-            className="size-7 rounded-lg flex items-center justify-center text-stone-700 hover:bg-white hover:shadow-xs transition-all cursor-pointer"
+            className="size-8 rounded-lg flex items-center justify-center text-stone-700 hover:bg-white hover:shadow-xs transition-all cursor-pointer active:scale-95"
             title="Giảm số lượng"
           >
-            <Minus className="size-3.5 stroke-[2.5]" />
+            <Minus className="size-4 stroke-[2.5]" />
           </button>
           <span className="w-8 text-center font-bold text-xs font-mono text-stone-900">
             {item.quantity}
@@ -92,10 +92,10 @@ export default function CartItemRow({
           <button
             type="button"
             onClick={() => onUpdateQuantity(item.cartItemId, 1)}
-            className="size-7 rounded-lg flex items-center justify-center text-stone-700 hover:bg-white hover:shadow-xs transition-all cursor-pointer"
+            className="size-8 rounded-lg flex items-center justify-center text-stone-700 hover:bg-white hover:shadow-xs transition-all cursor-pointer active:scale-95"
             title="Tăng số lượng"
           >
-            <Plus className="size-3.5 stroke-[2.5]" />
+            <Plus className="size-4 stroke-[2.5]" />
           </button>
         </div>
       </div>

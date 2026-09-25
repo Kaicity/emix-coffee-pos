@@ -102,9 +102,67 @@
 
 ---
 
+### 2.8. Quản Lý Nguyên Liệu & Tồn Kho (Inventory & Ingredients)
+* **Danh mục Nguyên vật liệu (Raw Ingredients):**
+  * Tên nguyên liệu, Mã SKU, Đơn vị tính cơ bản (ml, g, cái, lon, hộp,...).
+  * Đơn giá nhập trung bình (Cost Price), Tồn kho tối thiểu cảnh báo (Min Stock Alert).
+  * Số lượng tồn kho hiện tại (Current Stock).
+* **Nghiệp vụ Nhập kho & Điều chỉnh kho (Stock Transactions):**
+  * Nhập hàng từ nhà cung cấp (Import Stock): ghi nhận số lượng, đơn giá, nhà cung cấp, tổng tiền.
+  * Kiểm kê & Điều chỉnh kho (Stock Audit / Adjustment): ghi nhận hao hụt, hư hỏng, cân chỉnh số liệu thực tế kèm lý do.
+  * Lịch sử biến động kho (Audit Log): Theo dõi chi tiết mọi thao tác nhập/xuất/bán hàng/hủy đơn.
+* **Cảnh báo tồn kho:**
+  * Thông báo visual khi nguyên liệu chạm ngưỡng tối thiểu hoặc sắp hết hàng.
+  * Tự động cảnh báo trên POS nếu món chứa nguyên liệu đã hết.
+
+### 2.9. Công Thức Món & Định Lượng (BOM / Recipe Management)
+* **Thiết lập Công thức (Bill of Materials - BOM):**
+  * Định lượng nguyên liệu chi tiết cho từng Món ăn theo từng Size cụ thể (Ví dụ: Trà Sữa Oolong Size M gồm 150ml nước cốt trà, 30g bột sữa, 20ml đường, 1 ly nhựa, 1 nắp, 1 ống hút).
+  * Định lượng nguyên liệu cho từng Topping (Ví dụ: 1 phần Topping Trân châu = 35g trân châu nấu chín).
+* **Tự động tính Giá vốn tiêu chuẩn (Standard Food Cost):**
+  * Tự động tổng hợp chi phí nguyên liệu theo công thức và giá vốn nguyên liệu hiện tại để đưa ra giá vốn tiêu chuẩn cho từng món/size.
+  * Hỗ trợ cập nhật nhanh tỷ lệ nguyên liệu khi thay đổi công thức pha chế.
+
+### 2.10. Quản Lý Giá Vốn & Lợi Nhuận (COGS & Profit Margin)
+* **Tính toán Giá vốn hàng bán (Cost of Goods Sold - COGS):**
+  * Tự động tính COGS thực tế cho từng đơn hàng ngay khi thanh toán dựa trên công thức món và giá vốn nguyên vật liệu.
+* **Báo cáo Lợi nhuận & Biên lợi nhuận:**
+  * Báo cáo Lợi nhuận gộp (Gross Profit = Doanh thu - COGS).
+  * Phân tích Tỷ suất lợi nhuận (Profit Margin % = Lợi nhuận gộp / Doanh thu) theo từng Món ăn, Danh mục và theo Khoảng thời gian (Ngày/Tuần/Tháng).
+  * Biểu đồ so sánh trực quan giữa Doanh thu - Giá vốn - Lợi nhuận.
+
+### 2.11. Quản Lý Nhân Viên, Phân Quyền, Ca Làm Việc & Chấm Công (Staff & Shift Management)
+* **Quản lý Hồ sơ & Phân quyền Tài khoản (Admin Staff Management):**
+  * Admin tạo mới tài khoản nhân viên (Email, Tên, Số điện thoại, Mã PIN, Ảnh đại diện, Vai trò: Admin, Staff - đảm nhiệm linh hoạt thu ngân, pha chế và phục vụ).
+  * Chỉnh sửa thông tin, đổi mật khẩu/PIN, tạm khóa hoặc xóa quyền truy cập của nhân viên.
+* **Quản lý Ca làm việc (Shifts & Scheduling):**
+  * Thiết lập danh mục ca làm việc (Ca sáng: 06:30 - 12:00, Ca chiều: 12:00 - 17:30, Ca tối: 17:30 - 22:30).
+  * Lập lịch phân ca làm việc cho nhân viên theo tuần/tháng.
+* **Chấm công & Điểm danh (Timekeeping & Attendance):**
+  * Nhân viên Check-in / Check-out vào ca trực tiếp trên hệ thống POS bằng Mã PIN.
+  * Tự động tính toán tổng số giờ làm việc thực tế, cảnh báo đi trễ / về sớm.
+  * Báo cáo bảng công tổng hợp hàng tháng của nhân viên.
+* **Mở/Đóng ca & Bàn giao tiền mặt (Cash Drawer Shift Handover):**
+  * Nhân viên khai báo Tiền đầu ca (Opening Cash Float) khi bắt đầu mở ca bán hàng.
+  * Cuối ca: Khai báo Tiền mặt thực tế kiểm đếm (Actual Cash Counted).
+  * Hệ thống tự động đối soát: Doanh thu tiền mặt hệ thống ghi nhận vs Tiền mặt thực tế -> Tính số tiền thừa/thiếu (Cash Difference) và in Phiếu kết ca bàn giao.
+
+---
+
+## 3. Yêu Cầu Giao Diện & Trải Nghiệm Người Dùng (UI/UX Requirements)
+
+* **Chuẩn POS chuyên nghiệp:** Nút bấm lớn, khoảng cách chuẩn touch-friendly cho màn hình cảm ứng (Tablet/POS All-in-one).
+* **Tốc độ:** Thao tác thêm món vào giỏ hàng và chuyển trạng thái pha chế phải tức thì (< 100ms UI response).
+* **Trạng thái ứng dụng (UX Feedback):**
+  * Loading skeletons cho danh sách món & đơn hàng.
+  * Empty state rõ ràng khi giỏ hàng trống hoặc không có đơn trong hàng đợi Barista.
+  * Toast / Audio notification thân thiện khi có đơn mới hoặc khi gọi khách lấy nước.
+* **Đa thiết bị:** Responsive chuẩn trên Desktop (1920x1080, 1366x768) và Tablet (iPad 10.2", Android Tablet 10").
+
+---
+
 ## 4. Khả Năng Mở Rộng Trong Tương Lai (Future Scalability)
-1. **Quản lý Kho & Nguyên liệu (Inventory & Ingredients):** Trừ tồn kho tự động khi bán món.
-2. **Công thức món (BOM / Recipe Management):** Định lượng nguyên liệu cho từng món/size.
-3. **Quản lý Giá vốn & Lợi nhuận (COGS & Profit Margin).**
-4. **Hệ thống Khách hàng thân thiết (Loyalty & Membership):** Tích điểm qua số điện thoại, voucher.
-5. **Màn hình phụ hiển thị gọi số (Customer Display Screen / TV Pickup Board):** Màn hình treo tường hiển thị danh sách số thứ tự đang chuẩn bị & số thứ tự đã sẵn sàng nhận.
+1. **Hệ thống Khách hàng thân thiết (Loyalty & Membership):** Tích điểm qua số điện thoại, hạng thành viên, voucher & khuyến mãi.
+2. **Màn hình phụ hiển thị gọi số (Customer Display Screen / TV Pickup Board):** Màn hình treo tường hiển thị danh sách số thứ tự đang chuẩn bị & số thứ tự đã sẵn sàng nhận.
+3. **Đặt hàng Online qua mã QR tại bàn (QR Table Ordering) hoặc Web App đặt trước (Pre-order).**
+

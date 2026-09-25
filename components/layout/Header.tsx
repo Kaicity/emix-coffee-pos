@@ -9,6 +9,7 @@ import {
   Coffee,
   Receipt,
   UtensilsCrossed,
+  Package,
   BarChart3,
   LogOut,
   User,
@@ -74,6 +75,12 @@ export default function Header({ userProfile }: HeaderProps) {
       label: "Thực Đơn",
       href: "/menu",
       icon: UtensilsCrossed,
+      show: isAdmin,
+    },
+    {
+      label: "Kho Hàng",
+      href: "/inventory",
+      icon: Package,
       show: isAdmin,
     },
     {

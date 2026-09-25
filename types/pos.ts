@@ -1,4 +1,4 @@
-import { Product, ProductSize, Topping, OrderType, Order, OrderItem, OrderItemTopping, OrderStatus } from './database.types';
+import { Product, ProductSize, Topping, OrderType, Order, OrderItem, OrderItemTopping, OrderStatus, Payment, UserRole } from './database.types';
 
 export type { OrderStatus };
 
@@ -43,11 +43,21 @@ export interface PosState {
   getTotalAmount: () => number;
 }
 
-// Kitchen KDS types
+// Kitchen KDS & History types
 export interface OrderItemWithToppings extends OrderItem {
   toppings: OrderItemTopping[];
 }
 
 export interface OrderWithItems extends Order {
   items: OrderItemWithToppings[];
+}
+
+export interface OrderWithDetails extends Order {
+  items: OrderItemWithToppings[];
+  payment?: Payment | null;
+  staff?: {
+    id: string;
+    full_name: string;
+    role: UserRole;
+  } | null;
 }

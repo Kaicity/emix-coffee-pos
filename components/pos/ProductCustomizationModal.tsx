@@ -14,7 +14,15 @@ import { Input } from "@/components/ui/input";
 import { ProductWithSizeAndTopping } from "@/types/pos";
 import { ProductSize, Topping } from "@/types/database.types";
 import { formatCurrency, cn } from "@/lib/utils";
-import { Plus, Minus, Check, Coffee, Sparkles, MessageSquare } from "lucide-react";
+import {
+  Plus,
+  Minus,
+  Check,
+  Coffee,
+  Sparkles,
+  MessageSquare,
+} from "lucide-react";
+import { Textarea } from "../ui/textarea";
 
 interface ProductCustomizationModalProps {
   product: ProductWithSizeAndTopping | null;
@@ -46,10 +54,18 @@ const QUICK_NOTES = [
  */
 function formatSizeLabel(name: string): string {
   const lower = name.toLowerCase().trim();
-  if (lower.includes("size s") || lower === "s" || (lower.includes("vừa") && !lower.includes("size m") && !lower.includes("m"))) {
+  if (
+    lower.includes("size s") ||
+    lower === "s" ||
+    (lower.includes("vừa") && !lower.includes("size m") && !lower.includes("m"))
+  ) {
     return "S (Nhỏ)";
   }
-  if (lower.includes("size m") || lower === "m" || (lower.includes("lớn") && !lower.includes("size l") && !lower.includes("l"))) {
+  if (
+    lower.includes("size m") ||
+    lower === "m" ||
+    (lower.includes("lớn") && !lower.includes("size l") && !lower.includes("l"))
+  ) {
     return "M (Vừa)";
   }
   if (lower.includes("size l") || lower === "l" || lower.includes("đại")) {
@@ -76,7 +92,8 @@ export default function ProductCustomizationModal({
     if (product) {
       // Default size
       if (product.sizes && product.sizes.length > 0) {
-        const defaultSize = product.sizes.find((s) => s.is_default) || product.sizes[0];
+        const defaultSize =
+          product.sizes.find((s) => s.is_default) || product.sizes[0];
         setSelectedSize(defaultSize);
       } else {
         setSelectedSize(null);
@@ -93,10 +110,12 @@ export default function ProductCustomizationModal({
 
   // Calculate pricing
   const basePrice = Number(product.base_price) || 0;
-  const sizeAdjustment = selectedSize ? Number(selectedSize.price_adjustment) : 0;
+  const sizeAdjustment = selectedSize
+    ? Number(selectedSize.price_adjustment)
+    : 0;
   const toppingsPrice = selectedToppings.reduce(
     (acc, topping) => acc + (Number(topping.price) || 0),
-    0
+    0,
   );
   const unitPrice = basePrice + sizeAdjustment + toppingsPrice;
   const totalPrice = unitPrice * quantity;
@@ -120,7 +139,10 @@ export default function ProductCustomizationModal({
       return;
     }
 
-    const notes = customNote.split(",").map((n) => n.trim()).filter(Boolean);
+    const notes = customNote
+      .split(",")
+      .map((n) => n.trim())
+      .filter(Boolean);
     if (notes.includes(noteTag)) {
       setCustomNote(notes.filter((n) => n !== noteTag).join(", "));
     } else {
@@ -143,7 +165,8 @@ export default function ProductCustomizationModal({
 
   const hasSizes = product.sizes && product.sizes.length > 0;
   // If product belongs to specific cake category or no toppings allowed, check category
-  const isFoodOrBakery = product.category_id === "c1000000-0000-0000-0000-000000000006";
+  const isFoodOrBakery =
+    product.category_id === "c1000000-0000-0000-0000-000000000006";
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -195,7 +218,9 @@ export default function ProductCustomizationModal({
                   Kích cỡ (Size)
                   <span className="text-rose-500 font-normal">*</span>
                 </label>
-                <span className="text-[11px] text-stone-400">Bắt buộc chọn 1</span>
+                <span className="text-[11px] text-stone-400">
+                  Bắt buộc chọn 1
+                </span>
               </div>
 
               <div className="grid grid-cols-3 gap-2">
@@ -212,17 +237,21 @@ export default function ProductCustomizationModal({
                         "flex flex-col items-center justify-center p-2.5 rounded-2xl border text-xs transition-all cursor-pointer select-none",
                         isSelected
                           ? "bg-amber-900 text-amber-50 border-amber-900 shadow-sm font-bold"
-                          : "bg-stone-50/80 text-stone-700 border-stone-200 hover:bg-amber-50 hover:border-amber-200"
+                          : "bg-stone-50/80 text-stone-700 border-stone-200 hover:bg-amber-50 hover:border-amber-200",
                       )}
                     >
-                      <span className="font-bold">{formatSizeLabel(size.name)}</span>
+                      <span className="font-bold">
+                        {formatSizeLabel(size.name)}
+                      </span>
                       <span
                         className={cn(
                           "text-[10px] mt-0.5 font-mono",
-                          isSelected ? "text-amber-200" : "text-stone-500"
+                          isSelected ? "text-amber-200" : "text-stone-500",
                         )}
                       >
-                        {adjustment > 0 ? `+${formatCurrency(adjustment)}` : "Mặc định"}
+                        {adjustment > 0
+                          ? `+${formatCurrency(adjustment)}`
+                          : "Mặc định"}
                       </span>
                     </button>
                   );
@@ -239,12 +268,16 @@ export default function ProductCustomizationModal({
                   <Sparkles className="size-3.5 text-amber-600" />
                   Topping Thêm
                 </label>
-                <span className="text-[11px] text-stone-400">Có thể chọn nhiều</span>
+                <span className="text-[11px] text-stone-400">
+                  Có thể chọn nhiều
+                </span>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 {availableToppings.map((topping) => {
-                  const isSelected = selectedToppings.some((t) => t.id === topping.id);
+                  const isSelected = selectedToppings.some(
+                    (t) => t.id === topping.id,
+                  );
                   const price = Number(topping.price) || 0;
 
                   return (
@@ -256,7 +289,7 @@ export default function ProductCustomizationModal({
                         "flex items-center justify-between px-3 py-2.5 rounded-2xl border text-xs transition-all cursor-pointer select-none",
                         isSelected
                           ? "bg-amber-50 border-amber-600 text-amber-950 font-bold shadow-xs"
-                          : "bg-stone-50/80 text-stone-700 border-stone-200 hover:bg-amber-50/50 hover:border-amber-200"
+                          : "bg-stone-50/80 text-stone-700 border-stone-200 hover:bg-amber-50/50 hover:border-amber-200",
                       )}
                     >
                       <div className="flex items-center gap-2 text-left min-w-0 pr-1">
@@ -265,10 +298,12 @@ export default function ProductCustomizationModal({
                             "size-4 rounded-md border flex items-center justify-center shrink-0 transition-colors",
                             isSelected
                               ? "bg-amber-700 border-amber-700 text-white"
-                              : "border-stone-300 bg-white"
+                              : "border-stone-300 bg-white",
                           )}
                         >
-                          {isSelected && <Check className="size-3 stroke-[3]" />}
+                          {isSelected && (
+                            <Check className="size-3 stroke-[3]" />
+                          )}
                         </div>
                         <span className="truncate text-xs">{topping.name}</span>
                       </div>
@@ -305,7 +340,7 @@ export default function ProductCustomizationModal({
                       "px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer",
                       isSelected
                         ? "bg-amber-800 text-amber-50 border-amber-800"
-                        : "bg-white text-stone-600 border-stone-200 hover:border-amber-300 hover:text-amber-900"
+                        : "bg-white text-stone-600 border-stone-200 hover:border-amber-300 hover:text-amber-900",
                     )}
                   >
                     {noteTag}
@@ -315,12 +350,11 @@ export default function ProductCustomizationModal({
             </div>
 
             {/* Custom note input */}
-            <Input
-              type="text"
+            <Textarea
               value={customNote}
               onChange={(e) => setCustomNote(e.target.value)}
               placeholder="VD: Không lấy đường, nhiều đá, bọc màng..."
-              className="h-9 text-xs rounded-xl bg-stone-50 border-stone-200 focus-visible:ring-amber-600/30"
+              className="h-12 text-xs rounded-xl bg-stone-50 border-stone-200 focus-visible:ring-amber-600/30"
             />
           </div>
         </div>

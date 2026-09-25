@@ -10,6 +10,7 @@ export type UserRole = 'admin' | 'staff';
 export type OrderStatus = 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled';
 export type OrderType = 'dine_in' | 'takeaway';
 export type PaymentMethod = 'cash' | 'bank_transfer';
+export type InventoryTxType = 'import' | 'export' | 'sale_deduction' | 'adjustment' | 'waste' | 'order_refund';
 
 export interface Database {
   public: {
@@ -317,6 +318,99 @@ export interface Database {
         };
         Relationships: [];
       };
+      ingredients: {
+        Row: {
+          id: string;
+          name: string;
+          sku: string | null;
+          unit: string;
+          cost_price: number;
+          current_stock: number;
+          min_stock: number;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          sku?: string | null;
+          unit: string;
+          cost_price?: number;
+          current_stock?: number;
+          min_stock?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          sku?: string | null;
+          unit?: string;
+          cost_price?: number;
+          current_stock?: number;
+          min_stock?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      inventory_transactions: {
+        Row: {
+          id: string;
+          ingredient_id: string;
+          transaction_type: InventoryTxType;
+          quantity: number;
+          unit_cost: number;
+          total_cost: number;
+          reference_id: string | null;
+          note: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          ingredient_id: string;
+          transaction_type: InventoryTxType;
+          quantity: number;
+          unit_cost?: number;
+          total_cost?: number;
+          reference_id?: string | null;
+          note?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          ingredient_id?: string;
+          transaction_type?: InventoryTxType;
+          quantity?: number;
+          unit_cost?: number;
+          total_cost?: number;
+          reference_id?: string | null;
+          note?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inventory_transactions_ingredient_id_fkey";
+            columns: ["ingredient_id"];
+            isOneToOne: false;
+            referencedRelation: "ingredients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inventory_transactions_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -329,6 +423,7 @@ export interface Database {
       order_status: OrderStatus;
       order_type: OrderType;
       payment_method: PaymentMethod;
+      inventory_tx_type: InventoryTxType;
     };
   };
 }
@@ -343,3 +438,5 @@ export type Order = Database['public']['Tables']['orders']['Row'];
 export type OrderItem = Database['public']['Tables']['order_items']['Row'];
 export type OrderItemTopping = Database['public']['Tables']['order_item_toppings']['Row'];
 export type Payment = Database['public']['Tables']['payments']['Row'];
+export type Ingredient = Database['public']['Tables']['ingredients']['Row'];
+export type InventoryTransaction = Database['public']['Tables']['inventory_transactions']['Row'];

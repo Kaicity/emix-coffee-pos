@@ -15,7 +15,12 @@ import {
   type PaginationState,
   type VisibilityState,
 } from "@tanstack/react-table";
-import { Category, Topping, Product, ProductSize } from "@/types/database.types";
+import {
+  Category,
+  Topping,
+  Product,
+  ProductSize,
+} from "@/types/database.types";
 import { ProductItemData } from "@/components/menu/ProductFormModal";
 import ProductFormModal from "@/components/menu/ProductFormModal";
 import DeleteConfirmModal from "@/components/menu/DeleteConfirmModal";
@@ -46,7 +51,10 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/utils";
-import { deleteProductAction, toggleProductStatusAction } from "@/app/actions/menu";
+import {
+  deleteProductAction,
+  toggleProductStatusAction,
+} from "@/app/actions/menu";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import {
@@ -87,8 +95,10 @@ export default function ProductsTableContainer({
 
   // Modals state
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
-  const [selectedProductForEdit, setSelectedProductForEdit] = useState<ProductItemData | null>(null);
-  const [productToDelete, setProductToDelete] = useState<ProductItemData | null>(null);
+  const [selectedProductForEdit, setSelectedProductForEdit] =
+    useState<ProductItemData | null>(null);
+  const [productToDelete, setProductToDelete] =
+    useState<ProductItemData | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Table state
@@ -121,7 +131,11 @@ export default function ProductsTableContainer({
   // Pre-filtered data based on category & status pills
   const filteredData = useMemo(() => {
     return combinedProducts.filter((product) => {
-      if (selectedCategory !== "all" && product.category_id !== selectedCategory) return false;
+      if (
+        selectedCategory !== "all" &&
+        product.category_id !== selectedCategory
+      )
+        return false;
       if (selectedStatus === "active" && !product.is_active) return false;
       if (selectedStatus === "inactive" && product.is_active) return false;
       return true;
@@ -146,22 +160,27 @@ export default function ProductsTableContainer({
     setIsProductModalOpen(true);
   }, []);
 
-  const handleToggleStatus = useCallback(async (product: ProductItemData) => {
-    const newStatus = !product.is_active;
-    try {
-      const res = await toggleProductStatusAction(product.id, newStatus);
-      if (!res.success) {
-        toast.error(res.error || "Không thể đổi trạng thái");
-        return;
+  const handleToggleStatus = useCallback(
+    async (product: ProductItemData) => {
+      const newStatus = !product.is_active;
+      try {
+        const res = await toggleProductStatusAction(product.id, newStatus);
+        if (!res.success) {
+          toast.error(res.error || "Không thể đổi trạng thái");
+          return;
+        }
+        toast.success(
+          newStatus
+            ? `Đã kích hoạt bán "${product.name}"`
+            : `Đã tạm ngưng bán "${product.name}"`,
+        );
+        router.refresh();
+      } catch {
+        toast.error("Có lỗi xảy ra khi đổi trạng thái");
       }
-      toast.success(
-        newStatus ? `Đã kích hoạt bán "${product.name}"` : `Đã tạm ngưng bán "${product.name}"`
-      );
-      router.refresh();
-    } catch {
-      toast.error("Có lỗi xảy ra khi đổi trạng thái");
-    }
-  }, [router]);
+    },
+    [router],
+  );
 
   const handleConfirmDeleteProduct = useCallback(async () => {
     if (!productToDelete) return;
@@ -223,7 +242,9 @@ export default function ProductsTableContainer({
         header: "Tên món",
         cell: ({ row }) => (
           <div>
-            <div className="font-bold text-stone-900 text-sm">{row.original.name}</div>
+            <div className="font-bold text-stone-900 text-sm">
+              {row.original.name}
+            </div>
             {row.original.description && (
               <p className="text-[11px] text-stone-500 line-clamp-1 mt-0.5">
                 {row.original.description}
@@ -239,12 +260,15 @@ export default function ProductsTableContainer({
           id: "category",
           header: "Danh mục",
           cell: ({ getValue }) => (
-            <Badge variant="outline" className="text-xs bg-stone-50 font-medium">
+            <Badge
+              variant="outline"
+              className="text-xs bg-stone-50 font-medium"
+            >
               {getValue()}
             </Badge>
           ),
           enableSorting: true,
-        }
+        },
       ),
       columnHelper.accessor("base_price", {
         id: "base_price",
@@ -275,7 +299,8 @@ export default function ProductsTableContainer({
                     }`}
                   >
                     {s.name.replace(/Size\s*/i, "")}
-                    {s.price_adjustment > 0 && ` (+${formatCurrency(s.price_adjustment)})`}
+                    {s.price_adjustment > 0 &&
+                      ` (+${formatCurrency(s.price_adjustment)})`}
                   </span>
                 ))
               ) : (
@@ -300,7 +325,7 @@ export default function ProductsTableContainer({
               />
               <Badge
                 variant={product.is_active ? "success" : "secondary"}
-                className="text-[10px] font-bold hidden sm:inline-flex"
+                className="text-[10px] font-bold hidden sm:inline-flex w-max py-1"
               >
                 {product.is_active ? "Đang bán" : "Ngừng bán"}
               </Badge>
@@ -344,7 +369,7 @@ export default function ProductsTableContainer({
         },
       }),
     ],
-    [categoryMap, handleToggleStatus, handleOpenEditProduct]
+    [categoryMap, handleToggleStatus, handleOpenEditProduct],
   );
 
   const table = useReactTable({
@@ -388,7 +413,9 @@ export default function ProductsTableContainer({
           </h1>
           <p className="text-xs text-stone-500 mt-0.5">
             {totalRows} sản phẩm{" "}
-            {hasActiveFilters && <span className="text-amber-600 font-semibold">(đang lọc)</span>}
+            {hasActiveFilters && (
+              <span className="text-amber-600 font-semibold">(đang lọc)</span>
+            )}
           </p>
         </div>
         <Button
@@ -483,14 +510,14 @@ export default function ProductsTableContainer({
                     {col.id === "name"
                       ? "Tên món"
                       : col.id === "category"
-                      ? "Danh mục"
-                      : col.id === "base_price"
-                      ? "Giá gốc"
-                      : col.id === "sizes"
-                      ? "Sizes"
-                      : col.id === "is_active"
-                      ? "Trạng thái"
-                      : col.id}
+                        ? "Danh mục"
+                        : col.id === "base_price"
+                          ? "Giá gốc"
+                          : col.id === "sizes"
+                            ? "Sizes"
+                            : col.id === "is_active"
+                              ? "Trạng thái"
+                              : col.id}
                   </DropdownMenuCheckboxItem>
                 ))}
             </DropdownMenuContent>
@@ -527,7 +554,9 @@ export default function ProductsTableContainer({
             Tất cả ({combinedProducts.length})
           </button>
           {initialCategories.map((cat) => {
-            const count = combinedProducts.filter((p) => p.category_id === cat.id).length;
+            const count = combinedProducts.filter(
+              (p) => p.category_id === cat.id,
+            ).length;
             return (
               <button
                 key={cat.id}
@@ -563,23 +592,36 @@ export default function ProductsTableContainer({
                     <TableHead
                       key={header.id}
                       className={`text-xs font-bold text-stone-600 ${
-                        header.column.getCanSort() ? "cursor-pointer select-none" : ""
+                        header.column.getCanSort()
+                          ? "cursor-pointer select-none"
+                          : ""
                       } ${
-                        header.id === "image" ? "w-14 text-center" :
-                        header.id === "actions" ? "text-right" :
-                        header.id === "base_price" ? "text-right" :
-                        header.id === "is_active" ? "text-center" : ""
+                        header.id === "image"
+                          ? "w-14 text-center"
+                          : header.id === "actions"
+                            ? "text-right"
+                            : header.id === "base_price"
+                              ? "text-right"
+                              : header.id === "is_active"
+                                ? "text-center"
+                                : ""
                       }`}
                       onClick={header.column.getToggleSortingHandler()}
                     >
                       {header.isPlaceholder ? null : (
-                        <div className={`flex items-center gap-1 ${
-                          header.id === "base_price" || header.id === "actions" ? "justify-end" :
-                          header.id === "is_active" ? "justify-center" : ""
-                        }`}>
+                        <div
+                          className={`flex items-center gap-1 ${
+                            header.id === "base_price" ||
+                            header.id === "actions"
+                              ? "justify-end"
+                              : header.id === "is_active"
+                                ? "justify-center"
+                                : ""
+                          }`}
+                        >
                           {flexRender(
                             header.column.columnDef.header,
-                            header.getContext()
+                            header.getContext(),
                           )}
                           {header.column.getCanSort() && (
                             <span className="text-stone-400">
@@ -602,7 +644,10 @@ export default function ProductsTableContainer({
             <TableBody>
               {table.getRowModel().rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={columns.length} className="text-center py-16">
+                  <TableCell
+                    colSpan={columns.length}
+                    className="text-center py-16"
+                  >
                     <div className="flex flex-col items-center justify-center text-stone-400 gap-2">
                       <Coffee className="size-10 stroke-[1.2]" />
                       <p className="text-sm font-semibold text-stone-600">
@@ -635,13 +680,21 @@ export default function ProductsTableContainer({
                       <TableCell
                         key={cell.id}
                         className={`py-2.5 ${
-                          cell.column.id === "image" ? "p-2 text-center" :
-                          cell.column.id === "base_price" ? "text-right" :
-                          cell.column.id === "is_active" ? "text-center" :
-                          cell.column.id === "actions" ? "text-right" : ""
+                          cell.column.id === "image"
+                            ? "p-2 text-center"
+                            : cell.column.id === "base_price"
+                              ? "text-right"
+                              : cell.column.id === "is_active"
+                                ? "text-center"
+                                : cell.column.id === "actions"
+                                  ? "text-right"
+                                  : ""
                         }`}
                       >
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
+                        )}
                       </TableCell>
                     ))}
                   </TableRow>
@@ -666,10 +719,11 @@ export default function ProductsTableContainer({
                 {Math.min(
                   (table.getState().pagination.pageIndex + 1) *
                     table.getState().pagination.pageSize,
-                  totalRows
+                  totalRows,
                 )}
               </span>{" "}
-              / <span className="font-bold text-stone-800">{totalRows}</span> sản phẩm
+              / <span className="font-bold text-stone-800">{totalRows}</span>{" "}
+              sản phẩm
             </div>
             <div className="flex items-center gap-1">
               <Button
@@ -697,7 +751,9 @@ export default function ProductsTableContainer({
                 <span className="text-xs font-bold text-stone-800">
                   {table.getState().pagination.pageIndex + 1}
                 </span>
-                <span className="text-xs text-stone-500">/ {table.getPageCount()}</span>
+                <span className="text-xs text-stone-500">
+                  / {table.getPageCount()}
+                </span>
               </div>
               <Button
                 variant="outline"
