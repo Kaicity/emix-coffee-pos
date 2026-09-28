@@ -48,7 +48,7 @@ export default function CartSheet({
       />
 
       {/* 2. Scrollable Cart Items List */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+      <div className="flex-1 overflow-y-auto p-3 space-y-2.5 max-h-96">
         {cartItems.length === 0 ? (
           <div className="h-full min-h-[240px] flex flex-col items-center justify-center text-center p-6 text-stone-400">
             <div className="size-16 rounded-3xl bg-amber-50 text-amber-700/60 border border-amber-200/60 flex items-center justify-center mb-3">

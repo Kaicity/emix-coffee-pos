@@ -182,7 +182,7 @@ export default function PosContainer({
         </div>
 
         {/* Scrollable Products Grid Area */}
-        <div className="flex-1 overflow-y-auto pr-1 pb-16 lg:pb-2">
+        <div className="flex-1 overflow-y-auto pr-1 pb-16 lg:pb-2 max-h-[calc(100vh-14rem)]">
           <ProductGrid
             products={filteredProducts}
             onSelectProduct={handleSelectProduct}

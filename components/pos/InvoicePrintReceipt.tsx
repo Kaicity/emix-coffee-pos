@@ -113,7 +113,7 @@ export default function InvoicePrintReceipt({
       </div>
 
       {/* ── Print-only content ── */}
-      <div className="hidden print:block print-receipt">
+      <div className="print-receipt">
         <ReceiptContent
           orderCode={orderCode}
           queueNumber={queueNumber}
@@ -130,25 +130,37 @@ export default function InvoicePrintReceipt({
       </div>
 
       {/* ── Print styles ── */}
-      <style jsx global>{`
+      <style>{`
+        .print-receipt {
+          display: none;
+        }
         @media print {
-          /* Hide everything except the receipt */
-          body > *:not(.print-receipt) {
-            display: none !important;
+          /* Hide everything on the page */
+          body * {
+            visibility: hidden !important;
+          }
+          /* Show only the receipt and its children */
+          .print-receipt,
+          .print-receipt * {
+            visibility: visible !important;
           }
           .print-receipt {
             display: block !important;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 80mm;
-            margin: 0;
-            padding: 0;
-            font-family: 'Courier New', monospace;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 80mm !important;
+            margin: 0 !important;
+            padding: 4mm 2mm !important;
+            background: #ffffff !important;
+            color: #000000 !important;
+            font-family: 'Courier New', Courier, monospace !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
           @page {
             size: 80mm auto;
-            margin: 4mm 2mm;
+            margin: 0;
           }
         }
       `}</style>

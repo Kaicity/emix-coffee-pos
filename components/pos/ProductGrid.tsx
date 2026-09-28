@@ -53,7 +53,9 @@ export default function ProductGrid({
           )}
         </div>
         <h4 className="text-sm font-bold text-stone-800 mb-1">
-          {searchQuery ? "Không tìm thấy món phù hợp" : "Chưa có món trong danh mục này"}
+          {searchQuery
+            ? "Không tìm thấy món phù hợp"
+            : "Chưa có món trong danh mục này"}
         </h4>
         <p className="text-xs text-stone-500 max-w-xs">
           {searchQuery

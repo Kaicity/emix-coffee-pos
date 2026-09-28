@@ -84,26 +84,37 @@ export default function OrderReceiptReprint({
       </div>
 
       {/* Print-only Container */}
-      <div className="hidden print:block print-reprint-receipt">
+      <div className="print-reprint-receipt">
         <ReprintReceiptContent order={order} printedAt={now} />
       </div>
 
-      <style jsx global>{`
+      <style>{`
+        .print-reprint-receipt {
+          display: none;
+        }
         @media print {
-          body > *:not(.print-reprint-receipt) {
-            display: none !important;
+          /* Hide everything on the page */
+          body * {
+            visibility: hidden !important;
+          }
+          /* Show only the receipt and its children */
+          .print-reprint-receipt,
+          .print-reprint-receipt * {
+            visibility: visible !important;
           }
           .print-reprint-receipt {
             display: block !important;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 80mm;
-            margin: 0;
-            padding: 2mm 3mm;
-            font-family: 'Courier New', Courier, monospace;
-            background: #fff;
-            color: #000;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 80mm !important;
+            margin: 0 !important;
+            padding: 2mm 3mm !important;
+            background: #ffffff !important;
+            color: #000000 !important;
+            font-family: 'Courier New', Courier, monospace !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
           @page {
             size: 80mm auto;
