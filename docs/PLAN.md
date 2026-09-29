@@ -255,22 +255,22 @@
 
 ## Phase 10: Quản Lý Công Thức Món & Định Lượng (BOM / Recipe Management)
 
-- [ ] **Task 10.1: Migration Database Schema Công Thức Món & Topping**
-  - [ ] Viết script SQL migration tạo bảng `product_recipes` (product_id, size_id, ingredient_id, quantity_required).
-  - [ ] Viết script SQL migration tạo bảng `topping_recipes` (topping_id, ingredient_id, quantity_required).
-  - [ ] RLS policies bảo vệ dữ liệu công thức (Chỉ Admin được sửa).
+- [x] **Task 10.1: Migration Database Schema Công Thức Món & Topping**
+  - [x] Viết script SQL migration tạo bảng `product_recipes` (product_id, size_id, ingredient_id, quantity_required).
+  - [x] Viết script SQL migration tạo bảng `topping_recipes` (topping_id, ingredient_id, quantity_required).
+  - [x] RLS policies bảo vệ dữ liệu công thức (Chỉ Admin được sửa).
 
-- [ ] **Task 10.2: Giao Diện Thiết Lập Công Thức Món Theo Size (`components/menu/ProductRecipeModal.tsx`)**
-  - [ ] Tích hợp nút "Công thức (BOM)" trong màn hình Quản lý Menu (`/menu`).
-  - [ ] Cho phép cấu hình định lượng nguyên liệu cho từng Size của món (Size S, M, L).
-  - [ ] Chọn nguyên liệu từ danh mục kho, nhập số lượng tiêu hao (Ví dụ: 1 ly Trà sữa Oolong Size M = 150ml nước cốt trà + 30g bột sữa + 20ml đường + 1 ly giấy + 1 nắp + 1 ống hút).
+- [x] **Task 10.2: Giao Diện Thiết Lập Công Thức Món Theo Size (`components/menu/ProductRecipeModal.tsx`)**
+  - [x] Tích hợp nút "Công thức (BOM)" trong màn hình Quản lý Menu (`/menu`).
+  - [x] Cho phép cấu hình định lượng nguyên liệu cho từng Size của món (Size S, M, L).
+  - [x] Chọn nguyên liệu từ danh mục kho, nhập số lượng tiêu hao (Ví dụ: 1 ly Trà sữa Oolong Size M = 150ml nước cốt trà + 30g bột sữa + 20ml đường + 1 ly giấy + 1 nắp + 1 ống hút).
 
-- [ ] **Task 10.3: Giao Diện Thiết Lập Định Lượng Topping (`components/menu/ToppingRecipeModal.tsx`)**
-  - [ ] Cấu hình nguyên liệu tiêu hao cho từng loại Topping (Ví dụ: 1 phần Topping Trân châu đen = 35g trân châu thô).
+- [x] **Task 10.3: Giao Diện Thiết Lập Định Lượng Topping (`components/menu/ToppingRecipeModal.tsx`)**
+  - [x] Cấu hình nguyên liệu tiêu hao cho từng loại Topping (Ví dụ: 1 phần Topping Trân châu đen = 35g trân châu thô).
 
-- [ ] **Task 10.4: Tự Động Tính Giá Vốn Định Mức Tiêu Chuẩn (Standard Food Cost)**
-  - [ ] Tự động tính toán tổng chi phí nguyên liệu cho từng Size và Topping dựa trên đơn giá vốn nguyên liệu hiện tại.
-  - [ ] Hiển thị trực quan: Giá bán niêm yết vs Giá vốn định mức vs Tỷ suất lợi nhuận kỳ vọng (%) ngay trên modal công thức.
+- [x] **Task 10.4: Tự Động Tính Giá Vốn Định Mức Tiêu Chuẩn (Standard Food Cost)**
+  - [x] Tự động tính toán tổng chi phí nguyên liệu cho từng Size và Topping dựa trên đơn giá vốn nguyên liệu hiện tại.
+  - [x] Hiển thị trực quan: Giá bán niêm yết vs Giá vốn định mức vs Tỷ suất lợi nhuận kỳ vọng (%) ngay trên modal công thức.
 
 ---
 

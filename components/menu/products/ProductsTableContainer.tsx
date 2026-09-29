@@ -20,9 +20,11 @@ import {
   Topping,
   Product,
   ProductSize,
+  Ingredient,
 } from "@/types/database.types";
 import { ProductItemData } from "@/components/menu/ProductFormModal";
 import ProductFormModal from "@/components/menu/ProductFormModal";
+import ProductRecipeModal from "@/components/menu/ProductRecipeModal";
 import DeleteConfirmModal from "@/components/menu/DeleteConfirmModal";
 import {
   Table,
@@ -63,6 +65,7 @@ import {
   Coffee,
   Pencil,
   Trash2,
+  FlaskConical,
   ChevronUp,
   ChevronDown,
   ChevronsUpDown,
@@ -80,6 +83,7 @@ interface ProductsTableContainerProps {
   initialSizes: ProductSize[];
   initialToppings: Topping[];
   initialProductToppings: { product_id: string; topping_id: string }[];
+  initialIngredients: Ingredient[];
 }
 
 const columnHelper = createColumnHelper<ProductItemData>();
@@ -90,6 +94,7 @@ export default function ProductsTableContainer({
   initialSizes,
   initialToppings,
   initialProductToppings,
+  initialIngredients,
 }: ProductsTableContainerProps) {
   const router = useRouter();
 
@@ -100,6 +105,9 @@ export default function ProductsTableContainer({
   const [productToDelete, setProductToDelete] =
     useState<ProductItemData | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Recipe modal state
+  const [recipeProduct, setRecipeProduct] = useState<ProductItemData | null>(null);
 
   // Table state
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -342,6 +350,17 @@ export default function ProductsTableContainer({
           const product = row.original;
           return (
             <div className="flex items-center justify-end gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setRecipeProduct(product)}
+                className="h-8 px-2.5 text-violet-600 hover:text-violet-800 hover:bg-violet-50 text-xs font-semibold"
+                title="Cấu hình công thức (BOM)"
+              >
+                <FlaskConical className="size-3.5 mr-1" />
+                Công thức
+              </Button>
               <Button
                 type="button"
                 variant="ghost"
@@ -798,6 +817,17 @@ export default function ProductsTableContainer({
           isLoading={isDeleting}
           title={`Xác nhận xóa món "${productToDelete.name}"`}
           description="Hành động này sẽ xóa vĩnh viễn món ăn và các cấu hình kích thước của món khỏi hệ thống."
+        />
+      )}
+
+      {/* Product Recipe Modal (Phase 10) */}
+      {recipeProduct && (
+        <ProductRecipeModal
+          isOpen={!!recipeProduct}
+          onClose={() => setRecipeProduct(null)}
+          product={recipeProduct}
+          sizes={initialSizes}
+          ingredients={initialIngredients}
         />
       )}
     </div>

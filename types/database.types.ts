@@ -12,6 +12,24 @@ export type OrderType = 'dine_in' | 'takeaway';
 export type PaymentMethod = 'cash' | 'bank_transfer';
 export type InventoryTxType = 'import' | 'export' | 'sale_deduction' | 'adjustment' | 'waste' | 'order_refund';
 
+// Phase 10: Recipe types
+export interface ProductRecipeRow {
+  id: string;
+  product_id: string;
+  size_id: string;
+  ingredient_id: string;
+  quantity_required: number;
+  created_at: string;
+}
+
+export interface ToppingRecipeRow {
+  id: string;
+  topping_id: string;
+  ingredient_id: string;
+  quantity_required: number;
+  created_at: string;
+}
+
 export interface Database {
   public: {
     Tables: {
@@ -411,6 +429,57 @@ export interface Database {
           }
         ];
       };
+      product_recipes: {
+        Row: {
+          id: string;
+          product_id: string;
+          size_id: string;
+          ingredient_id: string;
+          quantity_required: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          product_id: string;
+          size_id: string;
+          ingredient_id: string;
+          quantity_required: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          product_id?: string;
+          size_id?: string;
+          ingredient_id?: string;
+          quantity_required?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      topping_recipes: {
+        Row: {
+          id: string;
+          topping_id: string;
+          ingredient_id: string;
+          quantity_required: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          topping_id: string;
+          ingredient_id: string;
+          quantity_required: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          topping_id?: string;
+          ingredient_id?: string;
+          quantity_required?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -440,3 +509,16 @@ export type OrderItemTopping = Database['public']['Tables']['order_item_toppings
 export type Payment = Database['public']['Tables']['payments']['Row'];
 export type Ingredient = Database['public']['Tables']['ingredients']['Row'];
 export type InventoryTransaction = Database['public']['Tables']['inventory_transactions']['Row'];
+
+// Phase 10: Recipe / BOM Types
+export type ProductRecipe = ProductRecipeRow;
+export type ToppingRecipe = ToppingRecipeRow;
+
+// Extended recipe type with ingredient details (for UI display)
+export interface ProductRecipeWithIngredient extends ProductRecipeRow {
+  ingredient: Ingredient;
+}
+
+export interface ToppingRecipeWithIngredient extends ToppingRecipeRow {
+  ingredient: Ingredient;
+}

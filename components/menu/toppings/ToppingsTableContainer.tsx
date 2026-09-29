@@ -12,7 +12,7 @@ import {
   type SortingState,
   type PaginationState,
 } from "@tanstack/react-table";
-import { Topping } from "@/types/database.types";
+import { Topping, Ingredient } from "@/types/database.types";
 import {
   Table,
   TableBody,
@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import DeleteConfirmModal from "@/components/menu/DeleteConfirmModal";
+import ToppingRecipeModal from "@/components/menu/ToppingRecipeModal";
 import { saveToppingAction, deleteToppingAction } from "@/app/actions/menu";
 import { formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
@@ -49,6 +50,7 @@ import {
   Search,
   Pencil,
   Trash2,
+  FlaskConical,
   ChevronUp,
   ChevronDown,
   ChevronsUpDown,
@@ -61,12 +63,14 @@ import {
 
 interface ToppingsTableContainerProps {
   initialToppings: Topping[];
+  initialIngredients: Ingredient[];
 }
 
 const columnHelper = createColumnHelper<Topping>();
 
 export default function ToppingsTableContainer({
   initialToppings,
+  initialIngredients,
 }: ToppingsTableContainerProps) {
   const router = useRouter();
 
@@ -83,6 +87,9 @@ export default function ToppingsTableContainer({
   // Delete state
   const [toppingToDelete, setToppingToDelete] = useState<Topping | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Recipe modal state
+  const [recipeTopping, setRecipeTopping] = useState<Topping | null>(null);
 
   // Table state
   const [sorting, setSorting] = useState<SortingState>([
@@ -244,6 +251,16 @@ export default function ToppingsTableContainer({
           const topping = row.original;
           return (
             <div className="flex items-center justify-end gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setRecipeTopping(topping)}
+                className="h-8 px-2.5 text-violet-600 hover:text-violet-800 hover:bg-violet-50 text-xs font-semibold"
+              >
+                <FlaskConical className="size-3.5 mr-1" />
+                Định lượng
+              </Button>
               <Button
                 type="button"
                 variant="ghost"
@@ -608,6 +625,16 @@ export default function ToppingsTableContainer({
           isLoading={isDeleting}
           title={`Xóa topping "${toppingToDelete.name}"`}
           description="Xóa topping sẽ gỡ khỏi tất cả các sản phẩm đang sử dụng."
+        />
+      )}
+
+      {/* Topping Recipe Modal (Phase 10) */}
+      {recipeTopping && (
+        <ToppingRecipeModal
+          isOpen={!!recipeTopping}
+          onClose={() => setRecipeTopping(null)}
+          topping={recipeTopping}
+          ingredients={initialIngredients}
         />
       )}
     </div>

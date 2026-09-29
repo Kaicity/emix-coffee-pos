@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import ProductsTableContainer from "@/components/menu/products/ProductsTableContainer";
-import { Category, Product, ProductSize, Topping } from "@/types/database.types";
+import { Category, Product, ProductSize, Topping, Ingredient } from "@/types/database.types";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ export default async function MenuProductsPage() {
   }
 
   // Fetch full menu data in parallel
-  const [categoriesRes, productsRes, sizesRes, toppingsRes, productToppingsRes] =
+  const [categoriesRes, productsRes, sizesRes, toppingsRes, productToppingsRes, ingredientsRes] =
     await Promise.all([
       supabase
         .from("categories")
@@ -38,6 +38,11 @@ export default async function MenuProductsPage() {
       supabase
         .from("product_toppings")
         .select("product_id, topping_id"),
+      supabase
+        .from("ingredients")
+        .select("*")
+        .eq("is_active", true)
+        .order("name", { ascending: true }),
     ]);
 
   const categories = (categoriesRes.data || []) as Category[];
@@ -48,6 +53,7 @@ export default async function MenuProductsPage() {
     product_id: string;
     topping_id: string;
   }[];
+  const ingredients = (ingredientsRes.data || []) as Ingredient[];
 
   return (
     <ProductsTableContainer
@@ -56,6 +62,7 @@ export default async function MenuProductsPage() {
       initialSizes={sizes}
       initialToppings={toppings}
       initialProductToppings={productToppings}
+      initialIngredients={ingredients}
     />
   );
 }

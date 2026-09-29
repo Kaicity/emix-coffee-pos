@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import ToppingsTableContainer from "@/components/menu/toppings/ToppingsTableContainer";
-import { Topping } from "@/types/database.types";
+import { Topping, Ingredient } from "@/types/database.types";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +16,25 @@ export default async function MenuToppingsPage() {
     redirect("/login");
   }
 
-  const { data } = await supabase
-    .from("toppings")
-    .select("*")
-    .order("name", { ascending: true });
+  const [toppingsRes, ingredientsRes] = await Promise.all([
+    supabase
+      .from("toppings")
+      .select("*")
+      .order("name", { ascending: true }),
+    supabase
+      .from("ingredients")
+      .select("*")
+      .eq("is_active", true)
+      .order("name", { ascending: true }),
+  ]);
 
-  const toppings = (data || []) as Topping[];
+  const toppings = (toppingsRes.data || []) as Topping[];
+  const ingredients = (ingredientsRes.data || []) as Ingredient[];
 
-  return <ToppingsTableContainer initialToppings={toppings} />;
+  return (
+    <ToppingsTableContainer
+      initialToppings={toppings}
+      initialIngredients={ingredients}
+    />
+  );
 }
