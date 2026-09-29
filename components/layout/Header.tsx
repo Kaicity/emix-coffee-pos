@@ -3,23 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
-import {
-  ShoppingBag,
-  Coffee,
-  Receipt,
-  UtensilsCrossed,
-  Package,
-  BarChart3,
-  LogOut,
-  User,
-  Clock,
-} from "lucide-react";
+import { LogOut, User, Clock, Store } from "lucide-react";
 import LogoutModal from "./LogoutModal";
 import { UserRole } from "@/types/database.types";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 
 interface HeaderProps {
   userProfile?: {
@@ -29,7 +19,6 @@ interface HeaderProps {
 }
 
 export default function Header({ userProfile }: HeaderProps) {
-  const pathname = usePathname();
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState<string>("");
 
@@ -41,7 +30,7 @@ export default function Header({ userProfile }: HeaderProps) {
           hour: "2-digit",
           minute: "2-digit",
           second: "2-digit",
-        })
+        }),
       );
     };
 
@@ -52,101 +41,52 @@ export default function Header({ userProfile }: HeaderProps) {
 
   const isAdmin = userProfile?.role === "admin";
 
-  const navItems = [
-    {
-      label: "Bán Hàng",
-      href: "/pos",
-      icon: ShoppingBag,
-      show: true,
-    },
-    {
-      label: "Pha Chế (KDS)",
-      href: "/kitchen",
-      icon: Coffee,
-      show: true,
-    },
-    {
-      label: "Đơn Hàng",
-      href: "/orders",
-      icon: Receipt,
-      show: true,
-    },
-    {
-      label: "Thực Đơn",
-      href: "/menu",
-      icon: UtensilsCrossed,
-      show: isAdmin,
-    },
-    {
-      label: "Kho Hàng",
-      href: "/inventory",
-      icon: Package,
-      show: isAdmin,
-    },
-    {
-      label: "Báo Cáo",
-      href: "/dashboard",
-      icon: BarChart3,
-      show: isAdmin,
-    },
-  ];
-
   return (
     <>
-      <header className="h-16 bg-stone-900 border-b border-stone-800 text-stone-100 px-4 md:px-6 flex items-center justify-between sticky top-0 z-40 select-none shadow-md">
-        {/* Brand Logo & Title */}
+      <header className="h-16 shrink-0 bg-stone-900 border-b border-stone-800 text-stone-100 px-3 md:px-6 flex items-center justify-between z-40 select-none shadow-md">
+        {/* Left Section: Sidebar Trigger & Brand / Store Info */}
         <div className="flex items-center gap-3">
+          <SidebarTrigger
+            className="text-stone-300 hover:text-amber-400 hover:bg-stone-800 size-9 rounded-xl transition-colors cursor-pointer"
+            title="Đóng / Mở Menu Bên Trái"
+          />
+
+          {/* Mobile Brand Display */}
           <Link
             href="/pos"
-            className="flex items-center gap-2.5 group focus:outline-none"
+            className="flex md:hidden items-center gap-2 group focus:outline-none"
           >
-            <div className="relative size-10 rounded-xl overflow-hidden bg-white border border-amber-500/30 flex items-center justify-center p-0.5 group-hover:scale-105 transition-transform duration-200">
+            <div className="relative size-8 rounded-lg overflow-hidden bg-white border border-amber-500/30 flex items-center justify-center p-0.5">
               <Image
                 src="/assets/logo/logo.png"
                 alt="E-MIX Coffee Logo"
-                width={40}
-                height={40}
+                width={32}
+                height={32}
                 className="object-contain"
                 priority
               />
             </div>
-            <div>
-              <span className="font-extrabold font-display text-base tracking-wide text-stone-100 group-hover:text-amber-400 transition-colors">
-                E-MIX COFFEE
-              </span>
-              <span className="text-[10px] block font-semibold text-amber-500 uppercase tracking-wider -mt-0.5">
-                Counter POS System
-              </span>
-            </div>
+            <span className="font-extrabold font-display text-sm tracking-wide text-stone-100">
+              E-MIX
+            </span>
           </Link>
+
+          {/* Desktop Store / Context Badge */}
+          <div className="hidden md:flex items-center gap-2 pl-3 border-l border-stone-800 text-xs text-stone-400">
+            <Store className="size-3.5 text-amber-500" />
+            <span className="font-medium text-stone-300">
+              Quầy Bán Hàng E-MIX
+            </span>
+            <span className="text-stone-600">•</span>
+            <span className="text-emerald-400 font-semibold flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+              Trực Tuyến
+            </span>
+          </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <nav className="hidden md:flex items-center gap-1.5 bg-stone-950/60 p-1 rounded-2xl border border-stone-800/80">
-          {navItems
-            .filter((item) => item.show)
-            .map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname.startsWith(item.href);
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-200 ${isActive
-                    ? "bg-amber-500 text-stone-950 shadow-sm shadow-amber-500/20"
-                    : "text-stone-300 hover:text-stone-100 hover:bg-stone-800/70"
-                    }`}
-                >
-                  <Icon className="size-4" />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-        </nav>
-
         {/* Right Section: Staff Info, Clock & Logout */}
-        <div className="flex items-center gap-3 md:gap-4">
+        <div className="flex items-center gap-2.5 sm:gap-4">
           {/* Realtime Clock */}
           <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-800/60 border border-stone-700/60 text-stone-300 text-xs font-mono font-medium">
             <Clock className="size-3.5 text-amber-400" />
@@ -154,14 +94,14 @@ export default function Header({ userProfile }: HeaderProps) {
           </div>
 
           {/* User Profile Badge */}
-          <div className="flex items-center gap-2.5 pl-2 border-l border-stone-800">
+          <div className="flex items-center gap-2.5 pl-2 sm:pl-3 border-l border-stone-800">
             <Avatar className="size-8 border-stone-700 bg-stone-800">
               <AvatarFallback className="bg-stone-800 text-amber-400 font-bold">
                 <User className="size-4" />
               </AvatarFallback>
             </Avatar>
             <div className="hidden sm:block text-left">
-              <div className="text-xs font-bold text-stone-200 truncate max-w-[120px]">
+              <div className="text-xs font-bold text-stone-200 truncate max-w-[130px]">
                 {userProfile?.full_name || "Nhân viên ca"}
               </div>
               <div className="flex items-center gap-1 mt-0.5">
@@ -181,7 +121,7 @@ export default function Header({ userProfile }: HeaderProps) {
             variant="outline"
             size="sm"
             onClick={() => setIsLogoutModalOpen(true)}
-            className="bg-stone-800 hover:bg-rose-950/60 hover:text-rose-400 border-stone-700 hover:border-rose-800 text-stone-300 text-xs font-bold gap-1.5"
+            className="bg-stone-800 hover:bg-rose-950/60 hover:text-rose-400 border-stone-700 hover:border-rose-800 text-stone-300 text-xs font-bold gap-1.5 px-2.5 sm:px-3"
             title="Đăng xuất ca"
           >
             <LogOut className="size-4" />
@@ -189,30 +129,6 @@ export default function Header({ userProfile }: HeaderProps) {
           </Button>
         </div>
       </header>
-
-      {/* Mobile Sub-Navigation Bar */}
-      <nav className="md:hidden flex items-center justify-around bg-stone-950 border-b border-stone-800 p-1.5 text-xs font-bold">
-        {navItems
-          .filter((item) => item.show)
-          .map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname.startsWith(item.href);
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all ${isActive
-                  ? "text-amber-400 bg-stone-800/80"
-                  : "text-stone-400 hover:text-stone-200"
-                  }`}
-              >
-                <Icon className="size-4" />
-                <span className="text-[10px]">{item.label}</span>
-              </Link>
-            );
-          })}
-      </nav>
 
       {/* Logout Modal */}
       <LogoutModal

@@ -5,6 +5,7 @@
 # GIAI ĐOẠN 1: HỆ THỐNG POS BÁN HÀNG & ĐIỀU PHỐI PHA CHẾ (MVP - ĐÃ HOÀN THÀNH)
 
 ## Phase 1: Khởi Tạo Dự Án, Cấu Hình Tech Stack & Supabase Database
+
 - [x] **Task 1.1: Khởi tạo dự án Next.js App Router & UI Dependencies**
   - [x] Khởi tạo ứng dụng Next.js với TypeScript, Tailwind CSS, App Router (`npx create-next-app@latest`).
   - [x] Cài đặt & cấu hình `shadcn/ui` components (Button, Card, Dialog, Select, Input, Badge, Toast, Tabs, Table, DropdownMenu, Avatar, Skeleton).
@@ -34,13 +35,14 @@
   - [x] Viết RLS policies cho phép Nhân viên/Admin đọc dữ liệu danh mục & món ăn.
   - [x] Viết RLS policies quản lý đơn hàng & thanh toán cho Staff/Admin.
   - [x] Tạo script seed SQL `supabase/seed.sql`:
-    - [x] Seed 6 Danh mục mẫu: *Cà phê, Trà, Matcha, Đá xay, Nước khác, Bánh*.
+    - [x] Seed 6 Danh mục mẫu: _Cà phê, Trà, Matcha, Đá xay, Nước khác, Bánh_.
     - [x] Seed Món ăn mẫu cho từng danh mục kèm Size (S, M, L) và Topping (Trân châu đen, Kem cheese, Thạch củ năng,...).
     - [x] Seed tài khoản Admin & Staff mẫu.
 
 ---
 
 ## Phase 2: Xác Thực & Phân Quyền Người Dùng (Auth & RBAC)
+
 - [x] **Task 2.1: Trang Đăng Nhập (Login Page UI Tiếng Việt)**
   - [x] Xây dựng `app/login/page.tsx` giao diện hiện đại, nút bấm lớn thích hợp chạm cảm ứng.
   - [x] Form đăng nhập với Email / Password, kiểm tra Zod validation (`lib/validations/auth.ts`).
@@ -54,14 +56,16 @@
     - [x] Quản lý (Admin): Được truy cập tất cả routes (`/pos`, `/kitchen`, `/orders`, `/menu`, `/dashboard`, `/staff`).
     - [x] Nhân viên (Staff / Barista): Truy cập `/pos`, `/kitchen`, `/orders`. Tự động chuyển hướng về `/pos` nếu cố vào trang Admin.
 
-- [x] **Task 2.3: Layout Chung & Thanh Header Nhân Viên (App Shell)**
-  - [x] Xây dựng `components/layout/Header.tsx` hiển thị tên nhân viên, vai trò (Admin / Staff), thời gian trực ca.
-  - [x] Nút Chuyển đổi nhanh giữa màn hình POS (Bán hàng), Pha chế (`/kitchen`), Lịch sử đơn hàng, Dashboard.
-  - [x] Nút Đăng xuất (`signOut`) kèm Modal xác nhận (`components/layout/LogoutModal.tsx`).
+- [x] **Task 2.3: Layout Chung, Thanh Header Nhân Viên & Sidebar Navigation (App Shell)**
+  - [x] Xây dựng `components/layout/AppSidebar.tsx` chuẩn shadcn/ui Sidebar (cố định bên trái desktop, collapsible icon, drawer mobile/tablet).
+  - [x] Chuyển đổi navigation items từ Header sang AppSidebar có phân nhóm logic ("Vận Hành Quầy" & "Quản Trị Hệ Thống"), trạng thái active nổi bật tông màu Coffee Amber.
+  - [x] Tích hợp `SidebarProvider`, `AppSidebar`, `SidebarInset` vào `app/(dashboard)/layout.tsx`.
+  - [x] Tối ưu `components/layout/Header.tsx`: Giữ lại thông tin nhân viên, vai trò (Admin / Staff), đồng hồ ca làm việc, nút SidebarTrigger và nút Đăng xuất (`components/layout/LogoutModal.tsx`).
 
 ---
 
 ## Phase 3: Giao Diện POS Order Bán Hàng Trực Quan (Core POS UI)
+
 - [x] **Task 3.1: Layout Màn Hình POS 2 Cột**
   - [x] Xây dựng `app/(dashboard)/pos/page.tsx` bố cục cố định màn hình (no page scrollbar).
   - [x] **Cột trái (65-70% width):** Khu vực Danh mục & Lưới Sản phẩm.
@@ -100,6 +104,7 @@
 ---
 
 ## Phase 4: Màn Hình Pha Chế & Điều Phối Nhận Nước (Barista KDS & Order Queue Management)
+
 - [x] **Task 4.1: Tích Hợp Số Thẻ Rung & Quản Lý Thẻ Tự Động Realtime (Realtime Pager Release)**
   - [x] Thêm ô nhập/chọn nhanh số thẻ rung (`pager_number`) trên `CartHeader.tsx` (quick-select #01–#20).
   - [x] Quản lý trạng thái thẻ rung Realtime: Chỉ hiển thị các số thẻ sẵn sàng trong menu chọn thẻ; các thẻ đang phục vụ đơn hàng (`pending`, `preparing`, `ready`) sẽ tự động ẩn đi. Khi đơn hàng hoàn tất (`completed`), số thẻ sẽ lập tức hiển thị lại trong menu.
@@ -130,6 +135,7 @@
 ---
 
 ## Phase 5: Quy Trình Thanh Toán (Checkout & Payment)
+
 - [x] **Task 5.1: Modal Thanh Toán (Checkout Modal)**
   - [x] `components/pos/CheckoutModal.tsx`: Dialog hiển thị chi tiết hóa đơn trước khi thanh toán.
   - [x] Hiển thị rõ: Loại đơn (`Tại quán` / `Mang đi`), Số Thẻ Rung / Số Gọi Món, danh sách món, tổng tiền.
@@ -160,6 +166,7 @@
 ---
 
 ## Phase 6: Quản Lý Menu & Thực Đơn (Admin Menu Management)
+
 - [x] **Task 6.1: Màn Hình Quản Lý Sản Phẩm & Danh Mục (`app/(dashboard)/menu/page.tsx`)**
   - [x] Bảng danh sách món ăn: Hình ảnh, Tên món, Danh mục, Giá gốc, Trạng thái (Đang bán / Ngừng bán), Nút Thao tác (Sửa/Xóa).
   - [x] Ô tìm kiếm & Bộ lọc món theo Danh mục.
@@ -180,6 +187,7 @@
 ---
 
 ## Phase 7: Lịch Sử Đơn Hàng & Báo Cáo Dashboard (Analytics & History)
+
 - [x] **Task 7.1: Màn Hình Lịch Sử Đơn Hàng (`app/(dashboard)/orders/page.tsx`)**
   - [x] Bảng danh sách tất cả các đơn hàng: Mã đơn (Order Code), Số gọi / Thẻ rung, Thời gian, Nhân viên, Loại đơn, Tổng tiền, Phương thức thanh toán, Trạng thái (`pending`, `preparing`, `ready`, `completed`, `cancelled`).
   - [x] Bộ lọc đơn hàng theo: Khoảng thời gian (Hôm nay, Tuần này, Tháng này), Trạng thái phục vụ, Phương thức thanh toán.
@@ -202,6 +210,7 @@
 ---
 
 ## Phase 8: Kiểm Thử, Tối Ưu UX, State & Nghiệm Thu
+
 - [x] **Task 8.1: Kiểm Tra Trạng Thái UX Feedback (Loading, Empty, Error)**
   - [x] Skeleton loader xuất hiện mượt mà khi fetch dữ liệu.
   - [x] Empty state trực quan khi chưa chọn món hoặc hàng đợi pha chế đang trống.
@@ -220,6 +229,7 @@
 # GIAI ĐOẠN 2: MỞ RỘNG QUẢN TRỊ KHO, CÔNG THỨC MÓN, GIÁ VỐN & NHÂN SỰ (KẾ HOẠCH TRIỂN KHAI)
 
 ## Phase 9: Quản Lý Nguyên Liệu & Tồn Kho (Inventory & Raw Materials)
+
 - [x] **Task 9.1: Migration Database Schema Bảng Nguyên Liệu & Biến Động Kho**
   - [x] Viết script SQL migration tạo bảng `ingredients` (id, name, sku, unit, cost_price, current_stock, min_stock, is_active).
   - [x] Viết script SQL migration tạo bảng `inventory_transactions` (id, ingredient_id, transaction_type, quantity, unit_cost, total_cost, reference_id, note, created_by).
@@ -244,6 +254,7 @@
 ---
 
 ## Phase 10: Quản Lý Công Thức Món & Định Lượng (BOM / Recipe Management)
+
 - [ ] **Task 10.1: Migration Database Schema Công Thức Món & Topping**
   - [ ] Viết script SQL migration tạo bảng `product_recipes` (product_id, size_id, ingredient_id, quantity_required).
   - [ ] Viết script SQL migration tạo bảng `topping_recipes` (topping_id, ingredient_id, quantity_required).
@@ -264,6 +275,7 @@
 ---
 
 ## Phase 11: Tự Động Khấu Trừ Tồn Kho Khi Bán Hàng & Hoàn Kho (Automated Stock Deduction)
+
 - [ ] **Task 11.1: Cơ Chế Trừ Tồn Kho Tự Động Theo Đơn Hàng (Inventory Deduction Logic)**
   - [ ] Xây dựng Database Function / Server Action `deduct_inventory_for_order(order_id)`:
     - [ ] Lấy danh sách món, size và topping của đơn hàng.
@@ -286,6 +298,7 @@
 ---
 
 ## Phase 12: Quản Lý Giá Vốn & Báo Cáo Lợi Nhuận (COGS & Profit Margin Analytics)
+
 - [ ] **Task 12.1: Tính Toán & Lưu Trữ Giá Vốn Thực Tế Theo Đơn Hàng**
   - [ ] Migration bổ sung cột `total_cogs` và `gross_profit` vào bảng `orders`.
   - [ ] Bổ sung `unit_cogs` và `total_cogs` vào bảng `order_items` & `order_item_toppings`.
@@ -306,6 +319,7 @@
 ---
 
 ## Phase 13: Quản Lý Nhân Viên & Phân Quyền Tài Khoản ADMIN (Staff & RBAC)
+
 - [ ] **Task 13.1: Migration Schema Hồ Sơ Nhân Viên & Phân Quyền Chi Tiết**
   - [ ] Cập nhật bảng `profiles`: bổ sung `pin_code` (Mã PIN 4-6 số), `is_active` (Duy trì 2 role chính: `admin` & `staff`).
   - [ ] Thiết lập RLS policies: Chỉ Admin mới có quyền xem, tạo và chỉnh sửa tài khoản nhân viên.
@@ -323,6 +337,7 @@
 ---
 
 ## Phase 14: Quản Lý Ca Làm Việc, Chấm Công & Bàn Giao Tiền Mặt (Shifts & Cash Drawer)
+
 - [ ] **Task 14.1: Migration Database Schema Ca Làm Việc & Chấm Công**
   - [ ] Viết script SQL migration tạo bảng `work_shifts` (id, name, start_time, end_time, is_active).
   - [ ] Viết script SQL migration tạo bảng `staff_schedules` (id, staff_id, shift_id, work_date, status, note).
@@ -348,6 +363,7 @@
 ---
 
 ## Phase 15: Kiểm Thử Tích Hợp Toàn Diện Giai Đoạn 2, Tối Ưu UX & Nghiệm Thu
+
 - [ ] **Task 15.1: Kiểm Thử Luồng Khép Kín Kho & Định Lượng**
   - [ ] Kiểm thử tạo đơn hàng POS -> Bán nhiều size/topping -> Trừ kho tự động chính xác từng gram/ml nguyên liệu -> Hủy đơn hoàn kho tức thì.
   - [ ] Kiểm thử cảnh báo nguyên liệu chạm ngưỡng tối thiểu và hết hàng trên POS.

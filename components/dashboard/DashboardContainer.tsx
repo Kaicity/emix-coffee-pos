@@ -21,7 +21,9 @@ export default function DashboardContainer({
   initialData,
 }: DashboardContainerProps) {
   const [data, setData] = useState<DashboardAnalyticsData>(initialData);
-  const [timeRange, setTimeRange] = useState<"today" | "7days" | "30days">("today");
+  const [timeRange, setTimeRange] = useState<"today" | "7days" | "30days">(
+    "today",
+  );
   const [isPending, startTransition] = useTransition();
 
   const handleTimeRangeChange = (newRange: "today" | "7days" | "30days") => {
@@ -31,7 +33,9 @@ export default function DashboardContainer({
       if (res.success && res.data) {
         setData(res.data);
       } else {
-        toast.error(res.error || "Không thể tải báo cáo cho khoảng thời gian này.");
+        toast.error(
+          res.error || "Không thể tải báo cáo cho khoảng thời gian này.",
+        );
       }
     });
   };

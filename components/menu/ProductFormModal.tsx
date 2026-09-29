@@ -2,7 +2,12 @@
 
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
-import { Category, Topping, Product, ProductSize } from "@/types/database.types";
+import {
+  Category,
+  Topping,
+  Product,
+  ProductSize,
+} from "@/types/database.types";
 import {
   Dialog,
   DialogContent,
@@ -13,11 +18,23 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { saveProductAction, uploadProductImageAction } from "@/app/actions/menu";
+import {
+  saveProductAction,
+  uploadProductImageAction,
+} from "@/app/actions/menu";
 import { formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Coffee, Upload, Plus, Trash2, Check } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
+import { Checkbox } from "../ui/checkbox";
+import { Textarea } from "../ui/textarea";
 
 export interface ProductItemData extends Product {
   sizes: ProductSize[];
@@ -58,7 +75,12 @@ export default function ProductFormModal({
 
   // Sizes State
   const [sizes, setSizes] = useState<
-    { id?: string; name: string; price_adjustment: number; is_default: boolean }[]
+    {
+      id?: string;
+      name: string;
+      price_adjustment: number;
+      is_default: boolean;
+    }[]
   >([]);
 
   // Selected Toppings State
@@ -67,7 +89,9 @@ export default function ProductFormModal({
   // Uploading & Submitting state
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [activeTab, setActiveTab] = useState<"general" | "sizes" | "toppings">("general");
+  const [activeTab, setActiveTab] = useState<"general" | "sizes" | "toppings">(
+    "general",
+  );
 
   // Sync state on product prop change
   useEffect(() => {
@@ -84,7 +108,7 @@ export default function ProductFormModal({
           name: s.name,
           price_adjustment: s.price_adjustment,
           is_default: s.is_default,
-        })) || []
+        })) || [],
       );
       setSelectedToppingIds(product.topping_ids || []);
     } else {
@@ -113,7 +137,10 @@ export default function ProductFormModal({
 
       const res = await uploadProductImageAction(formData);
       if (!res.success || !res.imageUrl) {
-        toast.error(res.error || "Không thể tải ảnh lên. Bạn có thể dán đường link ảnh trực tiếp.");
+        toast.error(
+          res.error ||
+            "Không thể tải ảnh lên. Bạn có thể dán đường link ảnh trực tiếp.",
+        );
         return;
       }
 
@@ -150,7 +177,7 @@ export default function ProductFormModal({
           return s;
         }
         return { ...s, [field]: value };
-      })
+      }),
     );
   };
 
@@ -170,7 +197,7 @@ export default function ProductFormModal({
     setSelectedToppingIds((prev) =>
       prev.includes(toppingId)
         ? prev.filter((id) => id !== toppingId)
-        : [...prev, toppingId]
+        : [...prev, toppingId],
     );
   };
 
@@ -228,7 +255,11 @@ export default function ProductFormModal({
         return;
       }
 
-      toast.success(product?.id ? "Đã cập nhật món ăn thành công!" : "Đã tạo món ăn mới thành công!");
+      toast.success(
+        product?.id
+          ? "Đã cập nhật món ăn thành công!"
+          : "Đã tạo món ăn mới thành công!",
+      );
       onClose();
       router.refresh();
     } catch {
@@ -243,10 +274,13 @@ export default function ProductFormModal({
       <DialogContent className="max-w-2xl p-6 max-h-[90vh] flex flex-col">
         <DialogHeader className="pb-3 border-b border-stone-200">
           <DialogTitle className="text-lg font-bold text-stone-900">
-            {product?.id ? `Chỉnh sửa: ${product.name}` : "Thêm món mới vào thực đơn"}
+            {product?.id
+              ? `Chỉnh sửa: ${product.name}`
+              : "Thêm món mới vào thực đơn"}
           </DialogTitle>
           <p className="text-xs text-stone-500">
-            Cấu hình thông tin món, kích thước (size), toppings và hình ảnh hiển thị
+            Cấu hình thông tin món, kích thước (size), toppings và hình ảnh hiển
+            thị
           </p>
         </DialogHeader>
 
@@ -270,10 +304,16 @@ export default function ProductFormModal({
             </TabsList>
 
             {/* TAB 1: General Info & Image */}
-            <TabsContent value="general" className="flex-1 overflow-y-auto py-3 space-y-4 pr-1">
+            <TabsContent
+              value="general"
+              className="flex-1 overflow-y-auto py-3 space-y-4 pr-1"
+            >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="prod-name" className="text-xs font-semibold text-stone-700">
+                  <Label
+                    htmlFor="prod-name"
+                    className="text-xs font-semibold text-stone-700"
+                  >
                     Tên món <span className="text-rose-500">*</span>
                   </Label>
                   <Input
@@ -287,35 +327,51 @@ export default function ProductFormModal({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="prod-category" className="text-xs font-semibold text-stone-700">
+                  <Label
+                    htmlFor="prod-category"
+                    className="text-xs font-semibold text-stone-700"
+                  >
                     Danh mục <span className="text-rose-500">*</span>
                   </Label>
-                  <select
-                    id="prod-category"
+
+                  <Select
                     value={categoryId}
-                    onChange={(e) => setCategoryId(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl border border-stone-200 bg-white text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+                    onValueChange={setCategoryId}
                     required
                   >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger
+                      id="prod-category"
+                      className="h-10 w-full rounded-xl border-stone-200 bg-white text-sm text-stone-900 focus:ring-amber-500/50"
+                    >
+                      <SelectValue placeholder="Chọn danh mục" />
+                    </SelectTrigger>
+
+                    <SelectContent>
+                      {categories.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          {c.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="prod-price" className="text-xs font-semibold text-stone-700">
+                  <Label
+                    htmlFor="prod-price"
+                    className="text-xs font-semibold text-stone-700"
+                  >
                     Giá bán gốc (VNĐ) <span className="text-rose-500">*</span>
                   </Label>
                   <Input
                     id="prod-price"
                     type="number"
                     value={basePrice}
-                    onChange={(e) => setBasePrice(parseInt(e.target.value) || 0)}
+                    onChange={(e) =>
+                      setBasePrice(parseInt(e.target.value) || 0)
+                    }
                     step={1000}
                     min={0}
                     placeholder="VD: 35000"
@@ -323,22 +379,29 @@ export default function ProductFormModal({
                     required
                   />
                   <p className="text-[11px] text-stone-500">
-                    Hiển thị: <strong className="text-amber-800">{formatCurrency(basePrice || 0)}</strong>
+                    Hiển thị:{" "}
+                    <strong className="text-amber-800">
+                      {formatCurrency(basePrice || 0)}
+                    </strong>
                   </p>
                 </div>
 
                 <div className="flex items-center gap-3 pt-6">
-                  <input
+                  <Checkbox
                     id="prod-active"
-                    type="checkbox"
                     checked={isActive}
-                    onChange={(e) => setIsActive(e.target.checked)}
-                    className="size-4 text-amber-600 rounded border-stone-300 focus:ring-amber-500 cursor-pointer"
+                    onCheckedChange={(checked) => setIsActive(checked === true)}
+                    className="size-4 rounded border-stone-300 data-[state=checked]:border-amber-600 data-[state=checked]:bg-amber-600"
                   />
+
                   <div>
-                    <Label htmlFor="prod-active" className="text-xs font-medium text-stone-800 cursor-pointer select-none">
+                    <Label
+                      htmlFor="prod-active"
+                      className="cursor-pointer select-none text-xs font-medium text-stone-800"
+                    >
                       Đang bán (Hiển thị trên POS)
                     </Label>
+
                     <p className="text-[11px] text-stone-400">
                       Bỏ chọn nếu món tạm ngưng phục vụ
                     </p>
@@ -347,16 +410,19 @@ export default function ProductFormModal({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="prod-desc" className="text-xs font-semibold text-stone-700">
+                <Label
+                  htmlFor="prod-desc"
+                  className="text-xs font-semibold text-stone-700"
+                >
                   Mô tả hương vị / Thành phần
                 </Label>
-                <textarea
+
+                <Textarea
                   id="prod-desc"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="VD: Cà phê phin hòa quyện cùng sữa đặc và lớp foam muối béo ngậy..."
-                  rows={2}
-                  className="w-full p-2.5 rounded-xl border border-stone-200 bg-white text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-500/50 resize-none"
+                  rows={3}
                 />
               </div>
 
@@ -427,14 +493,18 @@ export default function ProductFormModal({
             </TabsContent>
 
             {/* TAB 2: Sizes Management (Task 6.3) */}
-            <TabsContent value="sizes" className="flex-1 overflow-y-auto py-3 space-y-3 pr-1">
+            <TabsContent
+              value="sizes"
+              className="flex-1 overflow-y-auto py-3 space-y-3 pr-1"
+            >
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-xs font-bold text-stone-800">
                     Danh sách kích thước (Size) của món
                   </h4>
                   <p className="text-[11px] text-stone-500">
-                    Cấu hình chênh lệch giá so với giá bán gốc (0đ cho size chuẩn)
+                    Cấu hình chênh lệch giá so với giá bán gốc (0đ cho size
+                    chuẩn)
                   </p>
                 </div>
                 <Button
@@ -451,7 +521,8 @@ export default function ProductFormModal({
 
               {sizes.length === 0 ? (
                 <div className="p-6 text-center border border-dashed border-stone-200 rounded-2xl text-stone-400 text-xs">
-                  Món ăn chưa có size nào. Bấm nút &quot;Thêm Size&quot; ở trên để tạo kích thước.
+                  Món ăn chưa có size nào. Bấm nút &quot;Thêm Size&quot; ở trên
+                  để tạo kích thước.
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -466,7 +537,9 @@ export default function ProductFormModal({
                         </Label>
                         <Input
                           value={size.name}
-                          onChange={(e) => handleUpdateSize(idx, "name", e.target.value)}
+                          onChange={(e) =>
+                            handleUpdateSize(idx, "name", e.target.value)
+                          }
                           placeholder="VD: Size M (Vừa)"
                           className="h-9 text-xs bg-white"
                           required
@@ -481,7 +554,11 @@ export default function ProductFormModal({
                           type="number"
                           value={size.price_adjustment}
                           onChange={(e) =>
-                            handleUpdateSize(idx, "price_adjustment", parseInt(e.target.value) || 0)
+                            handleUpdateSize(
+                              idx,
+                              "price_adjustment",
+                              parseInt(e.target.value) || 0,
+                            )
                           }
                           step={1000}
                           min={0}
@@ -495,7 +572,9 @@ export default function ProductFormModal({
                             type="radio"
                             name="default_size_radio"
                             checked={size.is_default}
-                            onChange={() => handleUpdateSize(idx, "is_default", true)}
+                            onChange={() =>
+                              handleUpdateSize(idx, "is_default", true)
+                            }
                             className="size-4 text-amber-600 focus:ring-amber-500 cursor-pointer"
                           />
                           <span className="text-[11px]">Mặc định</span>
@@ -519,14 +598,18 @@ export default function ProductFormModal({
             </TabsContent>
 
             {/* TAB 3: Toppings Management (Task 6.3) */}
-            <TabsContent value="toppings" className="flex-1 overflow-y-auto py-3 space-y-3 pr-1">
+            <TabsContent
+              value="toppings"
+              className="flex-1 overflow-y-auto py-3 space-y-3 pr-1"
+            >
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-xs font-bold text-stone-800">
                     Toppings áp dụng cho món này
                   </h4>
                   <p className="text-[11px] text-stone-500">
-                    Tích chọn những loại topping khách hàng có thể gọi kèm khi order món
+                    Tích chọn những loại topping khách hàng có thể gọi kèm khi
+                    order món
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -585,10 +668,14 @@ export default function ProductFormModal({
                                 : "border-stone-300 bg-white"
                             }`}
                           >
-                            {isSelected && <Check className="size-3.5 stroke-[3]" />}
+                            {isSelected && (
+                              <Check className="size-3.5 stroke-[3]" />
+                            )}
                           </div>
                           <div>
-                            <span className="text-xs font-bold block">{topping.name}</span>
+                            <span className="text-xs font-bold block">
+                              {topping.name}
+                            </span>
                             <span className="text-[11px] font-mono text-amber-800 font-bold">
                               +{formatCurrency(topping.price)}
                             </span>
@@ -618,7 +705,11 @@ export default function ProductFormModal({
               disabled={isSubmitting}
               className="bg-amber-600 hover:bg-amber-700 text-white font-bold"
             >
-              {isSubmitting ? "Đang lưu..." : product?.id ? "Lưu thay đổi" : "Tạo món mới"}
+              {isSubmitting
+                ? "Đang lưu..."
+                : product?.id
+                  ? "Lưu thay đổi"
+                  : "Tạo món mới"}
             </Button>
           </div>
         </form>

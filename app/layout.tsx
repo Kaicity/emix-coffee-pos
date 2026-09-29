@@ -15,7 +15,8 @@ const outfit = Outfit({
 
 export const metadata: Metadata = {
   title: "E-Mix Coffee POS - Hệ Thống Quản Lý Bán Hàng Trực Quan",
-  description: "Giải pháp POS bán hàng quầy & sơ đồ bàn chuyên nghiệp cho E-Mix Coffee",
+  description:
+    "Giải pháp POS bán hàng quầy & sơ đồ bàn chuyên nghiệp cho E-Mix Coffee",
 };
 
 export default function RootLayout({

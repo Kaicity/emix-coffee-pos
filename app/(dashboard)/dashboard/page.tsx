@@ -1,6 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { getDashboardAnalyticsAction, DashboardAnalyticsData } from "@/app/actions/analytics";
+import {
+  getDashboardAnalyticsAction,
+  DashboardAnalyticsData,
+} from "@/app/actions/analytics";
 import DashboardContainer from "@/components/dashboard/DashboardContainer";
 import { BarChart3 } from "lucide-react";
 
@@ -62,7 +65,7 @@ export default async function AdminDashboardPage() {
   const analyticsData = res.success && res.data ? res.data : DEFAULT_DATA;
 
   return (
-    <div className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto space-y-6">
+    <div className="flex-1 p-4 md:p-8 w-full mx-auto space-y-6">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-stone-200">
         <div>
@@ -73,7 +76,8 @@ export default async function AdminDashboardPage() {
             Báo Cáo & Thống Kê Doanh Thu
           </h1>
           <p className="text-stone-500 text-xs md:text-sm mt-1">
-            Tổng quan hiệu quả kinh doanh, doanh thu theo khung giờ, món bán chạy và cơ cấu thanh toán.
+            Tổng quan hiệu quả kinh doanh, doanh thu theo khung giờ, món bán
+            chạy và cơ cấu thanh toán.
           </p>
         </div>
       </div>
