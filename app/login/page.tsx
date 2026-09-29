@@ -50,11 +50,15 @@ export default function LoginPage() {
 
       if (error) {
         if (error.message.includes("Invalid login credentials")) {
-          setAuthError("Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.");
+          setAuthError(
+            "Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.",
+          );
         } else if (error.message.includes("Email not confirmed")) {
           setAuthError("Email chưa được xác minh. Vui lòng kiểm tra hộp thư.");
         } else {
-          setAuthError(error.message || "Đăng nhập thất bại. Vui lòng thử lại sau.");
+          setAuthError(
+            error.message || "Đăng nhập thất bại. Vui lòng thử lại sau.",
+          );
         }
         setIsLoading(false);
         return;
@@ -77,7 +81,10 @@ export default function LoginPage() {
         }
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Đã xảy ra lỗi không xác định khi kết nối hệ thống.";
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Đã xảy ra lỗi không xác định khi kết nối hệ thống.";
       setAuthError(message);
       setIsLoading(false);
     }
@@ -94,12 +101,12 @@ export default function LoginPage() {
       <div className="w-full max-w-md relative z-10">
         {/* Logo Card Header */}
         <div className="text-center mb-8 flex flex-col items-center">
-          <div className="relative size-20 rounded-3xl overflow-hidden shadow-xl shadow-stone-900/10 mb-4 p-2 flex items-center justify-center">
+          <div className="relative size-20 rounded-3xl overflow-hidden shadow-xl shadow-stone-900/10 mb-4 p-2 flex items-center justify-center bg-white">
             <Image
-              src="/assets/logo/logo.png"
+              src="/assets/logo-v3.png"
               alt="E-MIX Coffee Logo"
-              width={80}
-              height={80}
+              width={160}
+              height={160}
               className="object-contain"
               priority
             />
@@ -125,11 +132,17 @@ export default function LoginPage() {
             {authError && (
               <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200/80 flex items-start gap-3 text-rose-800 animate-in fade-in slide-in-from-top-2 duration-200">
                 <AlertCircle className="size-5 text-rose-600 shrink-0 mt-0.5" />
-                <div className="text-sm font-medium leading-relaxed">{authError}</div>
+                <div className="text-sm font-medium leading-relaxed">
+                  {authError}
+                </div>
               </div>
             )}
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+            <form
+              onSubmit={handleSubmit(onSubmit)}
+              className="space-y-5"
+              noValidate
+            >
               {/* Email Field */}
               <div className="space-y-2">
                 <Label htmlFor="email">Email Nhân Viên / Quản Lý</Label>
@@ -143,8 +156,11 @@ export default function LoginPage() {
                     placeholder="nhanvien@emixcoffee.com"
                     disabled={isLoading}
                     {...register("email")}
-                    className={`pl-11 ${errors.email ? "border-rose-400 focus-visible:ring-rose-200" : ""
-                      }`}
+                    className={`pl-11 ${
+                      errors.email
+                        ? "border-rose-400 focus-visible:ring-rose-200"
+                        : ""
+                    }`}
                   />
                 </div>
                 {errors.email && (
@@ -167,8 +183,11 @@ export default function LoginPage() {
                     placeholder="••••••••"
                     disabled={isLoading}
                     {...register("password")}
-                    className={`pl-11 pr-12 ${errors.password ? "border-rose-400 focus-visible:ring-rose-200" : ""
-                      }`}
+                    className={`pl-11 pr-12 ${
+                      errors.password
+                        ? "border-rose-400 focus-visible:ring-rose-200"
+                        : ""
+                    }`}
                   />
                   <button
                     type="button"

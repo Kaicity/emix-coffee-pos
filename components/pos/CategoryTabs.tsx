@@ -14,7 +14,7 @@ interface CategoryTabsProps {
 }
 
 // Icon mapper based on category slug or name
-function getCategoryIcon(slug: string, name: string) {
+export function getCategoryIcon(slug: string = "", name: string = "") {
   const normalized = (slug || name).toLowerCase();
   if (normalized.includes("ca-phe") || normalized.includes("cà phê") || normalized.includes("coffee")) {
     return Coffee;

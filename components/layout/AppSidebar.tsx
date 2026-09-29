@@ -137,7 +137,7 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
           <div
             className="
         relative size-10 shrink-0
-        rounded-xl overflow-hidden
+        rounded-lg overflow-hidden
         bg-white border border-amber-500/40
         flex items-center justify-center
         p-1 shadow-sm
@@ -146,7 +146,7 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
       "
           >
             <Image
-              src="/assets/logo/logo.png"
+              src="/assets/logo-v3.png"
               alt="E-MIX Coffee Logo"
               width={36}
               height={36}

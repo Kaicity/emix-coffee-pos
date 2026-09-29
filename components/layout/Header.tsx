@@ -58,7 +58,7 @@ export default function Header({ userProfile }: HeaderProps) {
           >
             <div className="relative size-8 rounded-lg overflow-hidden bg-white border border-amber-500/30 flex items-center justify-center p-0.5">
               <Image
-                src="/assets/logo/logo.png"
+                src="/assets/logo-v3.png"
                 alt="E-MIX Coffee Logo"
                 width={32}
                 height={32}

@@ -16,7 +16,7 @@ export default function Home() {
         <div className="flex items-center gap-3">
           <div className="relative size-11 rounded-xl overflow-hidden bg-amber-500/10 border border-amber-500/30 flex items-center justify-center p-1 shadow-xs">
             <Image
-              src="/assets/logo/logo.png"
+              src="/assets/logo-v3.png"
               alt="E-MIX Coffee Logo"
               width={44}
               height={44}

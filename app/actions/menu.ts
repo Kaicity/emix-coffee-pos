@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
 import {
   ProductFormInput,
@@ -410,11 +411,30 @@ export async function uploadProductImageAction(formData: FormData): Promise<{
     const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
     const filePath = `products/${fileName}`;
 
-    // Upload to Supabase Storage bucket 'product-images'
+    // Prefer adminClient for storage operations if service role key is configured
+    const adminClient = createAdminClient();
+    const storageClient = adminClient ? adminClient.storage : supabase.storage;
+
+    // Ensure bucket exists when using adminClient
+    if (adminClient) {
+      try {
+        const { data: bucketData } = await adminClient.storage.getBucket('product-images');
+        if (!bucketData) {
+          await adminClient.storage.createBucket('product-images', {
+            public: true,
+            fileSizeLimit: 5242880,
+            allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+          });
+        }
+      } catch {
+        // Continue if getBucket errors or already exists
+      }
+    }
+
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    const { error: uploadError } = await supabase.storage
+    const { error: uploadError } = await storageClient
       .from('product-images')
       .upload(filePath, buffer, {
         contentType: file.type,
@@ -425,11 +445,11 @@ export async function uploadProductImageAction(formData: FormData): Promise<{
       console.warn('[uploadProductImageAction] Storage upload error:', uploadError.message);
       return {
         success: false,
-        error: `Lỗi tải ảnh lên Storage (${uploadError.message}). Bạn cũng có thể dán đường link ảnh trực tiếp.`,
+        error: `Lỗi tải ảnh lên Storage (${uploadError.message}). Bạn vui lòng kiểm tra bucket 'product-images' trong Supabase Storage hoặc dán link ảnh trực tiếp.`,
       };
     }
 
-    const { data: publicUrlData } = supabase.storage
+    const { data: publicUrlData } = storageClient
       .from('product-images')
       .getPublicUrl(filePath);
 
@@ -442,3 +462,4 @@ export async function uploadProductImageAction(formData: FormData): Promise<{
     return { success: false, error: err?.message || 'Có lỗi khi tải ảnh lên.' };
   }
 }
+

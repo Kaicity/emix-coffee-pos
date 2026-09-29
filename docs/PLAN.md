@@ -85,7 +85,7 @@
   - [x] `components/pos/CategoryTabs.tsx`: Thanh cuộn ngang chọn danh mục (Cà phê, Trà, Matcha, Đá xay, Nước khác, Bánh). Nút active nổi bật.
   - [x] `components/pos/ProductSearch.tsx`: Ô tìm kiếm nhanh món ăn theo tên.
   - [x] `components/pos/ProductCard.tsx`: Card hiển thị hình ảnh sản phẩm, tên món, giá gốc, badge size sẵn có. Click vào mở Modal hoặc thêm thẳng món mặc định.
-  - [x] `components/pos/ProductGrid.tsx`: Hiển thị lưới món ăn responsive (3-4 cột trên Tablet/Desktop), Skeleton loading state và Empty state khi không có món.
+  - [x] `components/pos/ProductGrid.tsx`: Hiển thị lưới món ăn responsive (3-4 cột trên Tablet/Desktop), phân nhóm theo từng loại món với đường kẻ kết hợp nhãn (Divider + Label) khi chọn "Tất Cả Món", Skeleton loading state và Empty state khi không có món.
 
 - [x] **Task 3.4: Modal Tùy Chọn Món (Product Customization Modal)**
   - [x] `components/pos/ProductCustomizationModal.tsx`:

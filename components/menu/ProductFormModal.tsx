@@ -130,6 +130,18 @@ export default function ProductFormModal({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Kích thước ảnh tối đa là 5MB.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      toast.error("Chỉ chấp nhận các tập tin hình ảnh (JPG, PNG, WebP, ...).");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
     try {
       setIsUploadingImage(true);
       const formData = new FormData();
