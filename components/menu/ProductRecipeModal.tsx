@@ -14,6 +14,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/utils";
@@ -395,29 +402,35 @@ export default function ProductRecipeModal({
                             >
                               {/* Ingredient select */}
                               <div className="col-span-5">
-                                <select
+                                <Select
                                   value={line.ingredient_id}
-                                  onChange={(e) =>
+                                  onValueChange={(value) =>
                                     updateRecipeLine(
                                       size.id,
                                       idx,
                                       "ingredient_id",
-                                      e.target.value,
+                                      value,
                                     )
                                   }
-                                  className="w-full h-8 px-2 rounded-lg border border-stone-200 bg-stone-50 text-xs font-medium text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-500/40 cursor-pointer"
                                 >
-                                  <option value="">
-                                    -- Chọn nguyên liệu --
-                                  </option>
-                                  {ingredients
-                                    .filter((ing) => ing.is_active)
-                                    .map((ing) => (
-                                      <option key={ing.id} value={ing.id}>
-                                        {ing.name} ({ing.unit})
-                                      </option>
-                                    ))}
-                                </select>
+                                  <SelectTrigger className="h-8 w-full rounded-lg border-stone-200 bg-stone-50 px-2 text-xs font-medium text-stone-800 focus:ring-2 focus:ring-amber-500/40">
+                                    <SelectValue placeholder="-- Chọn nguyên liệu --" />
+                                  </SelectTrigger>
+
+                                  <SelectContent>
+                                    {ingredients
+                                      .filter((ing) => ing.is_active)
+                                      .map((ing) => (
+                                        <SelectItem
+                                          key={ing.id}
+                                          value={ing.id}
+                                          className="text-xs"
+                                        >
+                                          {ing.name} ({ing.unit})
+                                        </SelectItem>
+                                      ))}
+                                  </SelectContent>
+                                </Select>
                               </div>
 
                               {/* Unit */}
