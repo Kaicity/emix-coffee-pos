@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   getProductFoodCostAction,
@@ -13,6 +13,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -31,6 +39,8 @@ import {
   ProductSize,
 } from "@/types/database.types";
 import {
+  ChevronDown,
+  Copy,
   FlaskConical,
   Minus,
   Plus,
@@ -69,7 +79,7 @@ export default function ProductRecipeModal({
   const [sizeRecipes, setSizeRecipes] = useState<SizeRecipeState>({});
   const [foodCosts, setFoodCosts] = useState<ProductFoodCostResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isSaving, setIsSaving] = useState<string | null>(null); // size_id being saved
+  const [isSaving, setIsSaving] = useState<string | null>(null); // size_id or 'all' being saved
   const [isCostLoading, setIsCostLoading] = useState(false);
 
   const activeSizes = sizes.filter((s) => s.product_id === product.id);
@@ -93,7 +103,7 @@ export default function ProductRecipeModal({
         setSizeRecipes(grouped);
       }
     } catch {
-      toast.error("Khong the tai cong thuc mon.");
+      toast.error("Không thể tải công thức món.");
     } finally {
       setIsLoading(false);
     }
@@ -152,6 +162,66 @@ export default function ProductRecipeModal({
     });
   };
 
+  // Copy recipe lines from source size to target size
+  const copyRecipeFrom = (sourceSizeId: string, targetSizeId: string) => {
+    const sourceLines = sizeRecipes[sourceSizeId] || [];
+    if (sourceLines.length === 0) {
+      toast.warning("Size nguồn chưa có nguyên liệu nào để sao chép.");
+      return;
+    }
+
+    const sourceSize = activeSizes.find((s) => s.id === sourceSizeId);
+    const targetSize = activeSizes.find((s) => s.id === targetSizeId);
+
+    // Deep clone lines
+    const clonedLines: RecipeLine[] = sourceLines.map((line) => ({
+      ingredient_id: line.ingredient_id,
+      quantity_required: line.quantity_required,
+    }));
+
+    setSizeRecipes((prev) => ({
+      ...prev,
+      [targetSizeId]: clonedLines,
+    }));
+
+    toast.success(
+      `Đã sao chép ${clonedLines.length} nguyên liệu từ size "${sourceSize?.name}" sang "${targetSize?.name}"!`
+    );
+  };
+
+  // Copy active size recipe to all other sizes
+  const copyRecipeToAllOtherSizes = (sourceSizeId: string) => {
+    const sourceLines = sizeRecipes[sourceSizeId] || [];
+    if (sourceLines.length === 0) {
+      toast.warning("Size hiện tại chưa có nguyên liệu nào để sao chép.");
+      return;
+    }
+
+    const sourceSize = activeSizes.find((s) => s.id === sourceSizeId);
+    const otherSizes = activeSizes.filter((s) => s.id !== sourceSizeId);
+
+    if (otherSizes.length === 0) {
+      toast.info("Không có size khác để sao chép.");
+      return;
+    }
+
+    setSizeRecipes((prev) => {
+      const updated = { ...prev };
+      otherSizes.forEach((s) => {
+        updated[s.id] = sourceLines.map((line) => ({
+          ingredient_id: line.ingredient_id,
+          quantity_required: line.quantity_required,
+        }));
+      });
+      return updated;
+    });
+
+    const otherNames = otherSizes.map((s) => s.name).join(", ");
+    toast.success(
+      `Đã sao chép công thức từ "${sourceSize?.name}" sang tất cả các size (${otherNames})!`
+    );
+  };
+
   const handleSaveSize = async (sizeId: string) => {
     const recipes = (sizeRecipes[sizeId] || []).filter(
       (r) => r.ingredient_id && r.quantity_required > 0,
@@ -173,6 +243,38 @@ export default function ProductRecipeModal({
       }
     } catch {
       toast.error("Có lỗi xảy ra khi lưu.");
+    } finally {
+      setIsSaving(null);
+    }
+  };
+
+  const handleSaveAllSizes = async () => {
+    setIsSaving("all");
+    try {
+      let failCount = 0;
+      for (const size of activeSizes) {
+        const recipes = (sizeRecipes[size.id] || []).filter(
+          (r) => r.ingredient_id && r.quantity_required > 0
+        );
+        const res = await saveProductRecipeAction({
+          product_id: product.id,
+          size_id: size.id,
+          recipes,
+        });
+        if (!res.success) {
+          failCount++;
+        }
+      }
+
+      if (failCount === 0) {
+        toast.success("Đã lưu công thức cho tất cả các size thành công!");
+        await loadFoodCosts();
+      } else {
+        toast.error(`Có ${failCount} size không thể lưu công thức. Vui lòng kiểm tra lại.`);
+        await loadFoodCosts();
+      }
+    } catch {
+      toast.error("Có lỗi xảy ra khi lưu công thức.");
     } finally {
       setIsSaving(null);
     }
@@ -211,7 +313,7 @@ export default function ProductRecipeModal({
       <Dialog open={isOpen} onOpenChange={onClose}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Công thức- {product.name}</DialogTitle>
+            <DialogTitle>Công thức — {product.name}</DialogTitle>
           </DialogHeader>
           <div className="py-8 text-center text-stone-500 text-sm">
             <FlaskConical className="size-10 mx-auto mb-2 text-stone-300 stroke-[1.2]" />
@@ -226,6 +328,8 @@ export default function ProductRecipeModal({
       </Dialog>
     );
   }
+
+  const currentSizeObj = activeSizes.find((s) => s.id === activeTab) || activeSizes[0];
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -292,27 +396,103 @@ export default function ProductRecipeModal({
           </div>
         )}
 
-        {/* Size Tabs */}
-        <div className="px-6 pt-3 pb-0 flex gap-1 shrink-0 border-b border-stone-100 overflow-x-auto scrollbar-none">
-          {activeSizes.map((size) => (
-            <button
-              key={size.id}
-              type="button"
-              onClick={() => setActiveTab(size.id)}
-              className={`px-4 py-2 text-xs font-bold rounded-t-xl whitespace-nowrap transition-all border-b-2 ${
-                activeTab === size.id
-                  ? "text-amber-700 border-amber-500 bg-amber-50"
-                  : "text-stone-500 border-transparent hover:text-stone-700 hover:bg-stone-50"
-              }`}
-            >
-              {size.name}
-              {(sizeRecipes[size.id] || []).length > 0 && (
-                <span className="ml-1.5 bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full text-[10px]">
-                  {(sizeRecipes[size.id] || []).length}
-                </span>
-              )}
-            </button>
-          ))}
+        {/* Size Tabs & Action Toolbar */}
+        <div className="px-6 pt-3 pb-0 flex items-center justify-between border-b border-stone-100 shrink-0 gap-2">
+          <div className="flex gap-1 overflow-x-auto scrollbar-none">
+            {activeSizes.map((size) => (
+              <button
+                key={size.id}
+                type="button"
+                onClick={() => setActiveTab(size.id)}
+                className={`px-4 py-2 text-xs font-bold rounded-t-xl whitespace-nowrap transition-all border-b-2 ${
+                  activeTab === size.id
+                    ? "text-amber-700 border-amber-500 bg-amber-50"
+                    : "text-stone-500 border-transparent hover:text-stone-700 hover:bg-stone-50"
+                }`}
+              >
+                {size.name}
+                {(sizeRecipes[size.id] || []).length > 0 && (
+                  <span className="ml-1.5 bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full text-[10px]">
+                    {(sizeRecipes[size.id] || []).length}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {/* Quick Copy dropdown when product has 2+ sizes */}
+          {activeSizes.length > 1 && (
+            <div className="pb-1.5">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs font-semibold text-stone-700 border-stone-200 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-300 gap-1.5 rounded-lg px-2.5"
+                  >
+                    <Copy className="size-3.5 text-amber-600" />
+                    <span>Sao chép công thức</span>
+                    <ChevronDown className="size-3 text-stone-400" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-64 p-1.5">
+                  <DropdownMenuLabel className="text-[11px] font-bold text-stone-500 uppercase tracking-wider px-2 py-1">
+                    Từ {currentSizeObj.name}
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem
+                    onClick={() => copyRecipeToAllOtherSizes(activeTab)}
+                    disabled={(sizeRecipes[activeTab] || []).length === 0}
+                    className="text-xs font-semibold text-amber-800 cursor-pointer rounded-lg hover:bg-amber-50 focus:bg-amber-50"
+                  >
+                    <Copy className="size-3.5 mr-2 text-amber-600" />
+                    Sao chép sang TẤT CẢ size khác
+                  </DropdownMenuItem>
+                  {activeSizes
+                    .filter((s) => s.id !== activeTab)
+                    .map((s) => (
+                      <DropdownMenuItem
+                        key={s.id}
+                        onClick={() => copyRecipeFrom(activeTab, s.id)}
+                        disabled={(sizeRecipes[activeTab] || []).length === 0}
+                        className="text-xs text-stone-700 cursor-pointer rounded-lg pl-7"
+                      >
+                        Sao chép sang: <span className="font-bold ml-1">{s.name}</span>
+                      </DropdownMenuItem>
+                    ))}
+
+                  <DropdownMenuSeparator className="my-1" />
+
+                  <DropdownMenuLabel className="text-[11px] font-bold text-stone-500 uppercase tracking-wider px-2 py-1">
+                    Lấy công thức từ size khác
+                  </DropdownMenuLabel>
+                  {activeSizes.filter((s) => s.id !== activeTab).length === 0 ? (
+                    <div className="text-xs text-stone-400 px-2 py-1">Không có size khác</div>
+                  ) : (
+                    activeSizes
+                      .filter((s) => s.id !== activeTab)
+                      .map((s) => {
+                        const count = (sizeRecipes[s.id] || []).length;
+                        return (
+                          <DropdownMenuItem
+                            key={s.id}
+                            onClick={() => copyRecipeFrom(s.id, activeTab)}
+                            disabled={count === 0}
+                            className="text-xs text-stone-700 cursor-pointer rounded-lg flex items-center justify-between"
+                          >
+                            <span>
+                              Lấy từ <span className="font-bold">{s.name}</span>
+                            </span>
+                            <span className="text-[10px] text-stone-400">
+                              {count > 0 ? `${count} nguyên liệu` : "Chưa có"}
+                            </span>
+                          </DropdownMenuItem>
+                        );
+                      })
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
         </div>
 
         {/* Content area */}
@@ -334,6 +514,10 @@ export default function ProductRecipeModal({
                   salePrice > 0
                     ? ((salePrice - totalCost) / salePrice) * 100
                     : 0;
+
+                const hasOtherSizesWithRecipes = activeSizes.some(
+                  (s) => s.id !== size.id && (sizeRecipes[s.id] || []).length > 0
+                );
 
                 return (
                   <div key={size.id} className="space-y-4">
@@ -367,14 +551,44 @@ export default function ProductRecipeModal({
 
                     {/* Recipe lines */}
                     {lines.length === 0 ? (
-                      <div className="py-6 text-center text-stone-400">
-                        <FlaskConical className="size-8 mx-auto mb-2 stroke-[1.2]" />
-                        <p className="text-sm font-medium text-stone-500">
-                          Chưa có nguyên liệu nào cho size này.
+                      <div className="py-8 text-center text-stone-400 bg-stone-50/50 rounded-2xl border border-dashed border-stone-200 p-6">
+                        <FlaskConical className="size-8 mx-auto mb-2 stroke-[1.2] text-stone-300" />
+                        <p className="text-sm font-semibold text-stone-700">
+                          Chưa có nguyên liệu nào cho {size.name}.
                         </p>
-                        <p className="text-xs mt-1">
-                          Ấn "Thêm nguyên liệu" để bắt đầu thiết lập công thức.
+                        <p className="text-xs mt-1 text-stone-400 max-w-sm mx-auto">
+                          Ấn "Thêm nguyên liệu" bên dưới hoặc sao chép nhanh công thức từ size đã nhập để tiết kiệm thời gian.
                         </p>
+
+                        {/* Quick copy buttons if any other size has recipes */}
+                        {hasOtherSizesWithRecipes && (
+                          <div className="mt-4 pt-4 border-t border-stone-200/60 max-w-md mx-auto">
+                            <p className="text-[10px] font-bold text-stone-500 uppercase tracking-wider mb-2">
+                              Sao chép nhanh công thức từ:
+                            </p>
+                            <div className="flex flex-wrap items-center justify-center gap-2">
+                              {activeSizes
+                                .filter(
+                                  (s) =>
+                                    s.id !== size.id &&
+                                    (sizeRecipes[s.id] || []).length > 0
+                                )
+                                .map((s) => (
+                                  <Button
+                                    key={s.id}
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => copyRecipeFrom(s.id, size.id)}
+                                    className="h-8 text-xs font-semibold bg-white border-amber-200 text-amber-800 hover:bg-amber-50 hover:border-amber-400 gap-1.5 shadow-sm rounded-xl"
+                                  >
+                                    <Copy className="size-3 text-amber-600" />
+                                    Sao chép từ {s.name} ({sizeRecipes[s.id].length} nguyên liệu)
+                                  </Button>
+                                ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div className="space-y-2">
@@ -494,12 +708,27 @@ export default function ProductRecipeModal({
                       Thêm nguyên liệu
                     </button>
 
-                    {/* Save button */}
-                    <div className="flex justify-end pt-2">
+                    {/* Action buttons footer */}
+                    <div className="flex items-center justify-between pt-3 border-t border-stone-100">
+                      {activeSizes.length > 1 ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleSaveAllSizes}
+                          disabled={isSaving !== null}
+                          className="border-stone-200 hover:bg-stone-100 text-stone-700 font-semibold text-xs gap-1.5"
+                        >
+                          <Save className="size-3.5 text-stone-500" />
+                          {isSaving === "all" ? "Đang lưu tất cả..." : "Lưu tất cả các size"}
+                        </Button>
+                      ) : (
+                        <div />
+                      )}
+
                       <Button
                         type="button"
                         onClick={() => handleSaveSize(size.id)}
-                        disabled={isSaving === size.id}
+                        disabled={isSaving !== null}
                         className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs gap-1.5 shadow-sm"
                       >
                         <Save className="size-3.5" />

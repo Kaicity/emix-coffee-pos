@@ -264,6 +264,7 @@
   - [x] Tích hợp nút "Công thức (BOM)" trong màn hình Quản lý Menu (`/menu`).
   - [x] Cho phép cấu hình định lượng nguyên liệu cho từng Size của món (Size S, M, L).
   - [x] Chọn nguyên liệu từ danh mục kho, nhập số lượng tiêu hao (Ví dụ: 1 ly Trà sữa Oolong Size M = 150ml nước cốt trà + 30g bột sữa + 20ml đường + 1 ly giấy + 1 nắp + 1 ống hút).
+  - [x] **Tối ưu UX nhập liệu**: Hỗ trợ tính năng sao chép công thức nhanh giữa các size (từ Size S sang Size M, L hoặc sao chép sang tất cả các size) và nút lưu toàn bộ size 1 lần giúp giảm thiểu tối đa thao tác nhập liệu lại từ đầu.
 
 - [x] **Task 10.3: Giao Diện Thiết Lập Định Lượng Topping (`components/menu/ToppingRecipeModal.tsx`)**
   - [x] Cấu hình nguyên liệu tiêu hao cho từng loại Topping (Ví dụ: 1 phần Topping Trân châu đen = 35g trân châu thô).
@@ -304,22 +305,22 @@
 
 ## Phase 12: Quản Lý Giá Vốn & Báo Cáo Lợi Nhuận (COGS & Profit Margin Analytics)
 
-- [ ] **Task 12.1: Tính Toán & Lưu Trữ Giá Vốn Thực Tế Theo Đơn Hàng**
-  - [ ] Migration bổ sung cột `total_cogs` và `gross_profit` vào bảng `orders`.
-  - [ ] Bổ sung `unit_cogs` và `total_cogs` vào bảng `order_items` & `order_item_toppings`.
-  - [ ] Tự động snapshot giá vốn tại thời điểm bán hàng (đảm bảo lịch sử báo cáo tài chính không bị sai lệch khi giá nhập nguyên liệu tương lai thay đổi).
+- [x] **Task 12.1: Tính Toán & Lưu Trữ Giá Vốn Thực Tế Theo Đơn Hàng**
+  - [x] Migration bổ sung cột `total_cogs` và `gross_profit` vào bảng `orders`.
+  - [x] Bổ sung `unit_cogs` và `total_cogs` vào bảng `order_items` & `order_item_toppings`.
+  - [x] Tự động snapshot giá vốn tại thời điểm bán hàng (đảm bảo lịch sử báo cáo tài chính không bị sai lệch khi giá nhập nguyên liệu tương lai thay đổi).
 
-- [ ] **Task 12.2: Bổ Sung Tab Báo Cáo Giá Vốn & Lợi Nhuận Vào Dashboard (`app/(dashboard)/dashboard/page.tsx`)**
-  - [ ] Bổ sung các thẻ KPI tài chính nâng cao:
-    - [ ] Tổng Doanh thu (Gross Revenue).
-    - [ ] Tổng Giá vốn hàng bán (Total COGS).
-    - [ ] Lợi nhuận gộp (Gross Profit = Doanh thu - COGS).
-    - [ ] Biên lợi nhuận gộp trung bình (Gross Profit Margin %).
-  - [ ] Biểu đồ tài chính: So sánh Doanh thu - Giá vốn - Lợi nhuận theo ngày/tuần/tháng.
+- [x] **Task 12.2: Bổ Sung Tab Báo Cáo Giá Vốn & Lợi Nhuận Vào Dashboard (`app/(dashboard)/dashboard/page.tsx`)**
+  - [x] Bổ sung các thẻ KPI tài chính nâng cao:
+    - [x] Tổng Doanh thu (Gross Revenue).
+    - [x] Tổng Giá vốn hàng bán (Total COGS).
+    - [x] Lợi nhuận gộp (Gross Profit = Doanh thu - COGS).
+    - [x] Biên lợi nhuận gộp trung bình (Gross Profit Margin %).
+  - [x] Biểu đồ tài chính: So sánh Doanh thu - Giá vốn - Lợi nhuận theo ngày/tuần/tháng.
 
-- [ ] **Task 12.3: Bảng Phân Tích Lợi Nhuận Theo Từng Món Ăn & Danh Mục**
-  - [ ] Bảng xếp hạng món ăn theo Lợi nhuận đóng góp (Món mang lại lợi nhuận cao nhất vs Món có biên lợi nhuận mỏng).
-  - [ ] Hỗ trợ xuất dữ liệu báo cáo ra file Excel / CSV cho Admin quản lý.
+- [x] **Task 12.3: Bảng Phân Tích Lợi Nhuận Theo Từng Món Ăn & Danh Mục**
+  - [x] Bảng xếp hạng món ăn theo Lợi nhuận đóng góp (Món mang lại lợi nhuận cao nhất vs Món có biên lợi nhuận mỏng).
+  - [x] Hỗ trợ xuất dữ liệu báo cáo ra file Excel / CSV cho Admin quản lý.
 
 ---
 

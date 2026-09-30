@@ -32,7 +32,19 @@ interface IngredientModalProps {
   onSuccess: () => void;
 }
 
-const COMMON_UNITS = ["g", "ml", "kg", "lít", "cái", "lon", "hộp", "chai", "gói", "túi", "quả"];
+const COMMON_UNITS = [
+  "g",
+  "ml",
+  "kg",
+  "lít",
+  "cái",
+  "lon",
+  "hộp",
+  "chai",
+  "gói",
+  "túi",
+  "quả",
+];
 
 export default function IngredientModal({
   isOpen,
@@ -124,7 +136,7 @@ export default function IngredientModal({
           toast.success(
             isEditing
               ? "Cập nhật nguyên liệu thành công!"
-              : "Thêm nguyên liệu mới thành công!"
+              : "Thêm nguyên liệu mới thành công!",
           );
           onSuccess();
           onClose();
@@ -132,7 +144,9 @@ export default function IngredientModal({
           toast.error(res.error || "Có lỗi xảy ra khi lưu nguyên liệu.");
         }
       } catch (err: unknown) {
-        toast.error("Lỗi kết nối máy chủ: " + (err instanceof Error ? err.message : ""));
+        toast.error(
+          "Lỗi kết nối máy chủ: " + (err instanceof Error ? err.message : ""),
+        );
       }
     });
   };
@@ -146,7 +160,10 @@ export default function IngredientModal({
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit((data) => onSubmit(data))} className="space-y-4 py-2">
+        <form
+          onSubmit={handleSubmit((data) => onSubmit(data))}
+          className="space-y-4 py-2"
+        >
           {/* Tên nguyên liệu */}
           <div className="space-y-1.5">
             <Label htmlFor="name" className="text-xs font-bold text-stone-700">
@@ -200,47 +217,63 @@ export default function IngredientModal({
             <Label className="text-xs font-bold text-stone-700">
               Đơn vị tính <span className="text-rose-500">*</span>
             </Label>
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {COMMON_UNITS.map((u) => (
-                <button
-                  key={u}
-                  type="button"
-                  onClick={() => {
-                    setCustomUnit(false);
-                    setValue("unit", u, { shouldValidate: true });
-                  }}
-                  className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition-colors ${
-                    !customUnit && selectedUnit === u
-                      ? "bg-amber-500 text-stone-950 border-amber-500"
-                      : "bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100"
-                  }`}
-                >
-                  {u}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setCustomUnit(true)}
-                className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition-colors ${
-                  customUnit
-                    ? "bg-amber-500 text-stone-950 border-amber-500"
-                    : "bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100"
-                }`}
-              >
-                Khác...
-              </button>
-            </div>
-            {customUnit && (
-              <Input
-                placeholder="Nhập đơn vị tính khác (VD: can, bao, khay...)"
-                className="bg-stone-50 border-stone-200 focus:bg-white text-stone-900 text-sm"
-                {...register("unit")}
-              />
-            )}
-            {errors.unit && (
-              <p className="text-rose-500 text-xs font-medium">
-                {errors.unit.message}
-              </p>
+            {isEditing ? (
+              <div>
+                <Input
+                  disabled
+                  readOnly
+                  value={selectedUnit || ""}
+                  className="bg-stone-100 border-stone-200 text-stone-600 font-semibold cursor-not-allowed"
+                />
+                <p className="text-[11px] text-stone-500 mt-1">
+                  Đơn vị tính không thể thay đổi sau khi tạo để bảo đảm tính nhất quán của định lượng món và lịch sử kho.
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {COMMON_UNITS.map((u) => (
+                    <button
+                      key={u}
+                      type="button"
+                      onClick={() => {
+                        setCustomUnit(false);
+                        setValue("unit", u, { shouldValidate: true });
+                      }}
+                      className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition-colors ${
+                        !customUnit && selectedUnit === u
+                          ? "bg-amber-500 text-stone-950 border-amber-500"
+                          : "bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100"
+                      }`}
+                    >
+                      {u}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setCustomUnit(true)}
+                    className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition-colors ${
+                      customUnit
+                        ? "bg-amber-500 text-stone-950 border-amber-500"
+                        : "bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100"
+                    }`}
+                  >
+                    Khác...
+                  </button>
+                </div>
+                {customUnit && (
+                  <Input
+                    placeholder="Nhập đơn vị tính khác (VD: can, bao, khay...)"
+                    className="bg-stone-50 border-stone-200 focus:bg-white text-stone-900 text-sm"
+                    {...register("unit")}
+                  />
+                )}
+                {errors.unit && (
+                  <p className="text-rose-500 text-xs font-medium">
+                    {errors.unit.message}
+                  </p>
+                )}
+              </>
             )}
           </div>
 
@@ -300,34 +333,52 @@ export default function IngredientModal({
               {isEditing ? "Tồn kho hiện tại" : "Số lượng tồn kho khởi tạo"} (
               {selectedUnit || "đv"})
             </Label>
-            <Input
-              id="current_stock"
-              type="number"
-              min="0"
-              step="any"
-              className="bg-white border-stone-300 text-stone-900 text-sm font-bold"
-              {...register("current_stock")}
-            />
-            {!isEditing && Number(currentStock) > 0 && (
-              <div className="mt-2 space-y-1">
-                <Label
-                  htmlFor="initial_import_note"
-                  className="text-[11px] font-semibold text-stone-600"
-                >
-                  Ghi chú phiếu nhập kho ban đầu
-                </Label>
+            {isEditing ? (
+              <div>
                 <Input
-                  id="initial_import_note"
-                  placeholder="Ghi chú (VD: Kiểm kê khai trương quán, nhập lô đầu...)"
-                  className="bg-white border-stone-200 text-xs text-stone-800"
-                  {...register("initial_import_note")}
+                  id="current_stock"
+                  type="number"
+                  disabled
+                  readOnly
+                  value={currentStock ?? 0}
+                  className="bg-stone-100 border-stone-200 text-stone-600 font-bold cursor-not-allowed"
                 />
+                <p className="text-[11px] text-stone-500 mt-1.5">
+                  Không thể chỉnh sửa trực tiếp tồn kho tại đây. Vui lòng sử dụng chức năng <strong>Nhập hàng</strong> hoặc <strong>Kiểm kho / Điều chỉnh</strong>.
+                </p>
               </div>
-            )}
-            {errors.current_stock && (
-              <p className="text-rose-500 text-xs font-medium">
-                {errors.current_stock.message}
-              </p>
+            ) : (
+              <>
+                <Input
+                  id="current_stock"
+                  type="number"
+                  min="0"
+                  step="any"
+                  className="bg-white border-stone-300 text-stone-900 text-sm font-bold"
+                  {...register("current_stock")}
+                />
+                {Number(currentStock) > 0 && (
+                  <div className="mt-2 space-y-1">
+                    <Label
+                      htmlFor="initial_import_note"
+                      className="text-[11px] font-semibold text-stone-600"
+                    >
+                      Ghi chú phiếu nhập kho ban đầu
+                    </Label>
+                    <Input
+                      id="initial_import_note"
+                      placeholder="Ghi chú (VD: Kiểm kê khai trương quán, nhập lô đầu...)"
+                      className="bg-white border-stone-200 text-xs text-stone-800"
+                      {...register("initial_import_note")}
+                    />
+                  </div>
+                )}
+                {errors.current_stock && (
+                  <p className="text-rose-500 text-xs font-medium">
+                    {errors.current_stock.message}
+                  </p>
+                )}
+              </>
             )}
           </div>
 
@@ -365,8 +416,8 @@ export default function IngredientModal({
               {isPending
                 ? "Đang lưu..."
                 : isEditing
-                ? "Cập Nhật Nguyên Liệu"
-                : "Tạo Nguyên Liệu"}
+                  ? "Cập Nhật Nguyên Liệu"
+                  : "Tạo Nguyên Liệu"}
             </Button>
           </DialogFooter>
         </form>

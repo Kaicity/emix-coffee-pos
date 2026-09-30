@@ -36,6 +36,25 @@ const DEFAULT_DATA: DashboardAnalyticsData = {
     takeawayRevenue: 0,
   },
   recentOrders: [],
+  profitAnalytics: {
+    kpis: {
+      grossRevenue: 0,
+      totalCogs: 0,
+      grossProfit: 0,
+      grossProfitMargin: 0,
+      previousRevenue: 0,
+      revenueDiffPercent: null,
+      previousCogs: 0,
+      cogsDiffPercent: null,
+      previousProfit: 0,
+      profitDiffPercent: null,
+      previousMargin: 0,
+      marginDiff: null,
+    },
+    timeSeries: [],
+    productProfitability: [],
+    categoryProfitability: [],
+  },
 };
 
 export default async function AdminDashboardPage() {

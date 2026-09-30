@@ -285,13 +285,17 @@ export async function saveIngredientAction(payload: IngredientFormInput): Promis
         .eq('id', ingredientId)
         .single();
 
-      // Update existing ingredient
+      if (!existingIng) {
+        return { success: false, error: 'Không tìm thấy nguyên liệu.' };
+      }
+
+      // Update existing ingredient (Preserve existing unit & current_stock)
       const { error: updateError } = await supabase
         .from('ingredients')
         .update({
           name: payload.name.trim(),
           sku,
-          unit: payload.unit.trim(),
+          unit: existingIng.unit, // Giữ nguyên đơn vị tính
           cost_price: payload.cost_price,
           min_stock: payload.min_stock,
           is_active: payload.is_active,
@@ -302,25 +306,6 @@ export async function saveIngredientAction(payload: IngredientFormInput): Promis
       if (updateError) {
         console.error('[saveIngredientAction] update error:', updateError);
         return { success: false, error: 'Không thể cập nhật nguyên liệu: ' + updateError.message };
-      }
-
-      // If user modified current_stock directly in edit form, log adjustment
-      if (existingIng && Number(payload.current_stock) !== Number(existingIng.current_stock)) {
-        const delta = Number(payload.current_stock) - Number(existingIng.current_stock);
-        await supabase
-          .from('ingredients')
-          .update({ current_stock: payload.current_stock })
-          .eq('id', ingredientId);
-
-        await supabase.from('inventory_transactions').insert({
-          ingredient_id: ingredientId,
-          transaction_type: 'adjustment',
-          quantity: delta,
-          unit_cost: payload.cost_price,
-          total_cost: Math.abs(delta) * payload.cost_price,
-          note: `Điều chỉnh thủ công từ form chỉnh sửa (${existingIng.current_stock} -> ${payload.current_stock} ${payload.unit})`,
-          created_by: user?.id || null,
-        });
       }
     } else {
       // Insert new ingredient

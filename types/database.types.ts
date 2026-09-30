@@ -204,6 +204,8 @@ export interface Database {
           subtotal: number;
           discount: number;
           total_amount: number;
+          total_cogs: number;
+          gross_profit: number;
           note: string | null;
           created_at: string;
           updated_at: string;
@@ -219,6 +221,8 @@ export interface Database {
           subtotal?: number;
           discount?: number;
           total_amount?: number;
+          total_cogs?: number;
+          gross_profit?: number;
           note?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -234,6 +238,8 @@ export interface Database {
           subtotal?: number;
           discount?: number;
           total_amount?: number;
+          total_cogs?: number;
+          gross_profit?: number;
           note?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -251,6 +257,8 @@ export interface Database {
           unit_price: number;
           quantity: number;
           total_price: number;
+          unit_cogs: number;
+          total_cogs: number;
           note: string | null;
           created_at: string;
         };
@@ -264,6 +272,8 @@ export interface Database {
           unit_price: number;
           quantity?: number;
           total_price: number;
+          unit_cogs?: number;
+          total_cogs?: number;
           note?: string | null;
           created_at?: string;
         };
@@ -277,6 +287,8 @@ export interface Database {
           unit_price?: number;
           quantity?: number;
           total_price?: number;
+          unit_cogs?: number;
+          total_cogs?: number;
           note?: string | null;
           created_at?: string;
         };
@@ -289,6 +301,7 @@ export interface Database {
           topping_id: string | null;
           topping_name: string;
           topping_price: number;
+          unit_cogs: number;
         };
         Insert: {
           id?: string;
@@ -296,6 +309,7 @@ export interface Database {
           topping_id?: string | null;
           topping_name: string;
           topping_price: number;
+          unit_cogs?: number;
         };
         Update: {
           id?: string;
@@ -303,6 +317,7 @@ export interface Database {
           topping_id?: string | null;
           topping_name?: string;
           topping_price?: number;
+          unit_cogs?: number;
         };
         Relationships: [];
       };
