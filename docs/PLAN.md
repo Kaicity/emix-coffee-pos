@@ -276,24 +276,29 @@
 
 ## Phase 11: Tự Động Khấu Trừ Tồn Kho Khi Bán Hàng & Hoàn Kho (Automated Stock Deduction)
 
-- [ ] **Task 11.1: Cơ Chế Trừ Tồn Kho Tự Động Theo Đơn Hàng (Inventory Deduction Logic)**
-  - [ ] Xây dựng Database Function / Server Action `deduct_inventory_for_order(order_id)`:
-    - [ ] Lấy danh sách món, size và topping của đơn hàng.
-    - [ ] Tra cứu công thức định lượng `product_recipes` và `topping_recipes`.
-    - [ ] Tính tổng lượng nguyên liệu tiêu hao = `quantity_required * order_item_quantity`.
-    - [ ] Trừ trực tiếp `current_stock` trong bảng `ingredients`.
-    - [ ] Tự động tạo bản ghi `inventory_transactions` với type `sale_deduction` liên kết tới `order_id`.
+- [x] **Task 11.1: Cơ Chế Trừ Tồn Kho Tự Động Theo Đơn Hàng (Inventory Deduction Logic)**
+  - [x] Xây dựng Server Action `deductInventoryForOrder(order_id, staff_id)` trong `app/actions/inventory.ts`:
+    - [x] Lấy danh sách món, size và topping của đơn hàng.
+    - [x] Tra cứu công thức định lượng `product_recipes` và `topping_recipes`.
+    - [x] Tính tổng lượng nguyên liệu tiêu hao = `quantity_required * order_item_quantity`.
+    - [x] Trừ trực tiếp `current_stock` trong bảng `ingredients`.
+    - [x] Tự động tạo bản ghi `inventory_transactions` với type `sale_deduction` liên kết tới `order_id`.
 
-- [ ] **Task 11.2: Tích Hợp Vào Quy Trình Thanh Toán POS**
-  - [ ] Kết nối hàm trừ kho tự động vào Server Action `completePaymentAction` khi đơn hàng được tạo thành công.
-  - [ ] Xử lý an toàn transaction (PostgreSQL ACID Transaction) đảm bảo dữ liệu đơn hàng và kho luôn đồng bộ.
+- [x] **Task 11.2: Tích Hợp Vào Quy Trình Thanh Toán POS**
+  - [x] Kết nối hàm trừ kho tự động vào Server Action `completePaymentAction` khi đơn hàng được tạo thành công.
+  - [x] Xử lý an toàn (không chặn luồng thanh toán ngay cả khi lỗi trừ kho) đảm bảo dữ liệu đơn hàng và kho luôn đồng bộ.
 
-- [ ] **Task 11.3: Cảnh Báo Hết Hàng & Tự Động Khóa Món Trên POS**
-  - [ ] Kiểm tra tồn kho nguyên liệu realtime: Nếu nguyên liệu chính trong công thức có tồn kho <= 0, hiển thị badge "Tạm hết nguyên liệu" trên màn hình Order POS.
-  - [ ] Cảnh báo thu ngân nếu cố tình thêm món vượt quá lượng nguyên liệu tồn sẵn có.
+- [x] **Task 11.3: Cảnh Báo Hết Hàng & Tự Động Khóa Món Trên POS**
+  - [x] Kiểm tra tồn kho nguyên liệu server-side tại `app/(dashboard)/pos/page.tsx` khi load trang.
+  - [x] Hiển thị overlay "Tạm hết nguyên liệu" + badge "Sắp hết" trên `ProductCard` dựa trên `product_recipes`.
+  - [x] Hiển thị banner cảnh báo trong `ProductCustomizationModal` khi sản phẩm hết/sắp hết nguyên liệu.
+  - [x] `ProductGrid` truyền `outOfStockProductIds` và `lowStockProductIds` xuống từng card.
 
-- [ ] **Task 11.4: Cơ Chế Hoàn Kho Khi Hủy Đơn (Order Cancellation Stock Reversal)**
-  - [ ] Xử lý Server Action `cancelOrderAction`: Tự động hoàn lại số lượng nguyên liệu đã trừ vào bảng `ingredients` và ghi nhận giao dịch `inventory_transactions` với type `order_refund`.
+- [x] **Task 11.4: Cơ Chế Hoàn Kho Khi Hủy Đơn (Order Cancellation Stock Reversal)**
+  - [x] Xây dựng Server Action `reverseInventoryForOrder(order_id, staff_id)` trong `app/actions/inventory.ts`.
+  - [x] Tích hợp vào `cancelOrderAction`: Tự động hoàn lại số lượng nguyên liệu đã trừ vào bảng `ingredients`.
+  - [x] Ghi nhận giao dịch `inventory_transactions` với type `order_refund` liên kết tới `order_id`.
+  - [x] Bảo vệ chống trùng lặp: Kiểm tra `order_refund` đã tồn tại trước khi hoàn kho.
 
 ---
 

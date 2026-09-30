@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { OrderWithDetails, OrderItemWithToppings } from '@/types/pos';
 import { OrderStatus, PaymentMethod, OrderType, Payment, OrderItemTopping } from '@/types/database.types';
+import { reverseInventoryForOrder } from './inventory';
 
 export interface OrderFilterOptions {
   dateRange?: 'today' | 'yesterday' | 'week' | 'month' | 'all';
@@ -323,10 +324,24 @@ export async function cancelOrderAction(
       return { success: false, error: 'Không thể hủy đơn hàng. Vui lòng thử lại.' };
     }
 
-    // 5. Revalidate paths
+    // 5. Tự động hoàn kho nguyên liệu đã trừ (Phase 11)
+    try {
+      const reverseResult = await reverseInventoryForOrder(orderId, user.id);
+      if (!reverseResult.success) {
+        console.warn('[cancelOrderAction] Hoàn kho không thành công:', reverseResult.error);
+      } else if ((reverseResult.reversedCount ?? 0) > 0) {
+        console.log(`[cancelOrderAction] Đã hoàn ${reverseResult.reversedCount} nguyên liệu cho đơn hàng ${orderId}`);
+      }
+    } catch (reverseErr) {
+      console.error('[cancelOrderAction] Lỗi không mong muốn khi hoàn kho:', reverseErr);
+      // Không chặn luồng — đơn hàng đã bị hủy thành công
+    }
+
+    // 6. Revalidate paths
     revalidatePath('/orders');
     revalidatePath('/kitchen');
     revalidatePath('/dashboard');
+    revalidatePath('/inventory');
 
     return { success: true };
   } catch (err) {

@@ -21,6 +21,8 @@ import {
   Coffee,
   Sparkles,
   MessageSquare,
+  AlertTriangle,
+  PackageX,
 } from "lucide-react";
 import { Textarea } from "../ui/textarea";
 
@@ -37,6 +39,10 @@ interface ProductCustomizationModalProps {
     note: string;
     unitPrice: number;
   }) => void;
+  /** Phase 11: Sản phẩm hết nguyên liệu */
+  isOutOfStock?: boolean;
+  /** Phase 11: Sản phẩm sắp hết nguyên liệu */
+  isLowStock?: boolean;
 }
 
 const QUICK_NOTES = [
@@ -80,6 +86,8 @@ export default function ProductCustomizationModal({
   onClose,
   availableToppings = [],
   onAddToCart,
+  isOutOfStock = false,
+  isLowStock = false,
 }: ProductCustomizationModalProps) {
   const [selectedSize, setSelectedSize] = useState<ProductSize | null>(null);
   const [selectedToppings, setSelectedToppings] = useState<Topping[]>([]);
@@ -163,6 +171,7 @@ export default function ProductCustomizationModal({
     onClose();
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const hasSizes = product.sizes && product.sizes.length > 0;
   // If product belongs to specific cake category or no toppings allowed, check category
   const isFoodOrBakery =
@@ -206,6 +215,30 @@ export default function ProductCustomizationModal({
             </div>
           </div>
         </div>
+
+        {/* Phase 11: Banner cảnh báo tồn kho */}
+        {isOutOfStock && (
+          <div className="mx-4 mt-3 px-4 py-3 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-3">
+            <PackageX className="size-5 text-rose-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-bold text-rose-800">Tạm hết nguyên liệu</p>
+              <p className="text-xs text-rose-600 mt-0.5">
+                Món này đang tạm hết nguyên liệu. Vui lòng kiểm tra kho trước khi thêm vào đơn.
+              </p>
+            </div>
+          </div>
+        )}
+        {isLowStock && !isOutOfStock && (
+          <div className="mx-4 mt-3 px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+            <AlertTriangle className="size-5 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-bold text-amber-800">Nguyên liệu sắp hết</p>
+              <p className="text-xs text-amber-600 mt-0.5">
+                Một số nguyên liệu của món này đang sắp cạn. Vui lòng nhập kho kịp thời.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Scrollable Customization Options Area */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">

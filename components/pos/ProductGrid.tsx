@@ -5,7 +5,7 @@ import ProductCard from "./ProductCard";
 import { ProductWithSizeAndTopping } from "@/types/pos";
 import { Category } from "@/types/database.types";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Coffee, SearchX, Utensils } from "lucide-react";
+import { Coffee, SearchX } from "lucide-react";
 import { getCategoryIcon } from "./CategoryTabs";
 
 interface ProductGridProps {
@@ -15,6 +15,10 @@ interface ProductGridProps {
   isLoading?: boolean;
   onSelectProduct: (product: ProductWithSizeAndTopping) => void;
   searchQuery?: string;
+  /** Phase 11: Danh sách product_id bị hết nguyên liệu */
+  outOfStockProductIds?: string[];
+  /** Phase 11: Danh sách product_id có nguyên liệu sắp hết */
+  lowStockProductIds?: string[];
 }
 
 export default function ProductGrid({
@@ -24,6 +28,8 @@ export default function ProductGrid({
   isLoading = false,
   onSelectProduct,
   searchQuery,
+  outOfStockProductIds = [],
+  lowStockProductIds = [],
 }: ProductGridProps) {
   // Group products by category when in "All Categories" mode
   const categorizedGroups = useMemo(() => {
@@ -144,6 +150,8 @@ export default function ProductGrid({
                     key={product.id}
                     product={product}
                     onSelect={onSelectProduct}
+                    isOutOfStock={outOfStockProductIds.includes(product.id)}
+                    isLowStock={lowStockProductIds.includes(product.id)}
                   />
                 ))}
               </div>
@@ -162,6 +170,8 @@ export default function ProductGrid({
           key={product.id}
           product={product}
           onSelect={onSelectProduct}
+          isOutOfStock={outOfStockProductIds.includes(product.id)}
+          isLowStock={lowStockProductIds.includes(product.id)}
         />
       ))}
     </div>

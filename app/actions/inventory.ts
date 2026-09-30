@@ -9,6 +9,24 @@ import {
 } from '@/lib/validations/inventory';
 import { Ingredient, InventoryTransaction, InventoryTxType } from '@/types/database.types';
 
+// ─── Phase 11 Types ─────────────────────────────────────────────────────────
+
+export interface IngredientDeductionLine {
+  ingredientId: string;
+  ingredientName: string;
+  unit: string;
+  quantityRequired: number; // Tổng số lượng cần trừ
+  currentStock: number;     // Tồn kho hiện tại trước khi trừ
+  costPrice: number;
+}
+
+export interface InventoryDeductionResult {
+  success: boolean;
+  deductedLines?: IngredientDeductionLine[];
+  insufficientIngredients?: IngredientDeductionLine[]; // Nguyên liệu không đủ
+  error?: string;
+}
+
 export interface IngredientWithMeta extends Ingredient {
   stock_status: 'in_stock' | 'low_stock' | 'out_of_stock';
   total_value: number;
@@ -652,5 +670,307 @@ export async function getInventoryTransactionsAction(params?: {
   } catch (err: unknown) {
     console.error('[getInventoryTransactionsAction] unexpected error:', err);
     return { success: false, error: err instanceof Error ? err.message : 'Lỗi hệ thống.' };
+  }
+}
+
+// ─── 3. PHASE 11: AUTO INVENTORY DEDUCTION ──────────────────────────────────
+
+/**
+ * Tự động trừ kho nguyên liệu khi đơn hàng được tạo thành công.
+ * Lấy công thức từ product_recipes và topping_recipes, tổng hợp
+ * lượng nguyên liệu tiêu hao, trừ current_stock và ghi inventory_transactions.
+ *
+ * @param orderId - ID của đơn hàng vừa được tạo
+ * @param staffId - ID của nhân viên thực hiện thanh toán
+ * @returns InventoryDeductionResult
+ */
+export async function deductInventoryForOrder(
+  orderId: string,
+  staffId: string
+): Promise<InventoryDeductionResult> {
+  try {
+    const supabase = await createClient();
+
+    // 1. Lấy tất cả order_items của đơn hàng này
+    const { data: orderItems, error: itemsError } = await supabase
+      .from('order_items')
+      .select('id, product_id, size_name, quantity')
+      .eq('order_id', orderId);
+
+    if (itemsError || !orderItems) {
+      console.error('[deductInventoryForOrder] Lỗi lấy order_items:', itemsError);
+      return { success: false, error: 'Không thể lấy chi tiết đơn hàng để trừ kho.' };
+    }
+
+    // 2. Lấy tất cả order_item_toppings của đơn hàng
+    const orderItemIds = orderItems.map((i) => i.id);
+    let orderItemToppings: { order_item_id: string; topping_id: string | null; quantity?: number }[] = [];
+
+    if (orderItemIds.length > 0) {
+      const { data: toppingsData } = await supabase
+        .from('order_item_toppings')
+        .select('order_item_id, topping_id')
+        .in('order_item_id', orderItemIds);
+      orderItemToppings = toppingsData || [];
+    }
+
+    // 3. Thu thập danh sách product_id + size_name cần tra công thức
+    //    Tổng hợp: Map<ingredientId, totalQuantityNeeded>
+    const ingredientRequiredMap = new Map<string, number>(); // ingredientId -> totalQty
+
+    // 3a. Xử lý từng order_item → tra product_recipes theo size
+    for (const item of orderItems) {
+      if (!item.product_id) continue;
+
+      // Tìm size_id từ tên size (size_name được lưu trong order_item)
+      // Ta cần join qua product_sizes để tìm đúng size_id
+      const { data: matchingSize } = await supabase
+        .from('product_sizes')
+        .select('id')
+        .eq('product_id', item.product_id)
+        .ilike('name', item.size_name || '') // case-insensitive match
+        .maybeSingle();
+
+      if (matchingSize?.id) {
+        // Lấy công thức nguyên liệu cho product + size này
+        const { data: recipes } = await supabase
+          .from('product_recipes')
+          .select('ingredient_id, quantity_required')
+          .eq('product_id', item.product_id)
+          .eq('size_id', matchingSize.id);
+
+        (recipes || []).forEach((recipe) => {
+          const totalNeeded = recipe.quantity_required * item.quantity;
+          ingredientRequiredMap.set(
+            recipe.ingredient_id,
+            (ingredientRequiredMap.get(recipe.ingredient_id) || 0) + totalNeeded
+          );
+        });
+      }
+    }
+
+    // 3b. Xử lý toppings → tra topping_recipes
+    // Group topping_id → count theo số lần xuất hiện trong đơn hàng
+    const toppingCountMap = new Map<string, number>(); // topping_id -> total count
+    for (const oit of orderItemToppings) {
+      if (!oit.topping_id) continue;
+      // Lấy số lượng món từ order_item tương ứng
+      const parentItem = orderItems.find((i) => i.id === oit.order_item_id);
+      const itemQty = parentItem?.quantity || 1;
+      toppingCountMap.set(
+        oit.topping_id,
+        (toppingCountMap.get(oit.topping_id) || 0) + itemQty
+      );
+    }
+
+    // Tra công thức topping
+    const toppingIds = Array.from(toppingCountMap.keys());
+    if (toppingIds.length > 0) {
+      const { data: toppingRecipes } = await supabase
+        .from('topping_recipes')
+        .select('topping_id, ingredient_id, quantity_required')
+        .in('topping_id', toppingIds);
+
+      (toppingRecipes || []).forEach((recipe) => {
+        const toppingCount = toppingCountMap.get(recipe.topping_id) || 1;
+        const totalNeeded = recipe.quantity_required * toppingCount;
+        ingredientRequiredMap.set(
+          recipe.ingredient_id,
+          (ingredientRequiredMap.get(recipe.ingredient_id) || 0) + totalNeeded
+        );
+      });
+    }
+
+    // Nếu không có nguyên liệu nào cần trừ (chưa cấu hình công thức), kết thúc thành công
+    if (ingredientRequiredMap.size === 0) {
+      return { success: true, deductedLines: [] };
+    }
+
+    // 4. Lấy thông tin nguyên liệu hiện tại từ DB
+    const ingredientIds = Array.from(ingredientRequiredMap.keys());
+    const { data: ingredients, error: ingError } = await supabase
+      .from('ingredients')
+      .select('id, name, unit, cost_price, current_stock')
+      .in('id', ingredientIds);
+
+    if (ingError || !ingredients) {
+      console.error('[deductInventoryForOrder] Lỗi lấy ingredients:', ingError);
+      return { success: false, error: 'Không thể lấy thông tin nguyên liệu.' };
+    }
+
+    // 5. Kiểm tra nguyên liệu không đủ (cảnh báo, không chặn)
+    const insufficientIngredients: IngredientDeductionLine[] = [];
+    const deductedLines: IngredientDeductionLine[] = [];
+
+    for (const ing of ingredients) {
+      const required = ingredientRequiredMap.get(ing.id) || 0;
+      const currentStock = Number(ing.current_stock) || 0;
+      const line: IngredientDeductionLine = {
+        ingredientId: ing.id,
+        ingredientName: ing.name,
+        unit: ing.unit,
+        quantityRequired: required,
+        currentStock,
+        costPrice: Number(ing.cost_price) || 0,
+      };
+
+      if (currentStock < required) {
+        insufficientIngredients.push(line);
+      }
+      deductedLines.push(line);
+    }
+
+    // 6. Thực hiện trừ kho cho từng nguyên liệu (kể cả khi âm — log lại)
+    for (const ing of ingredients) {
+      const required = ingredientRequiredMap.get(ing.id) || 0;
+      if (required <= 0) continue;
+
+      const currentStock = Number(ing.current_stock) || 0;
+      const newStock = currentStock - required;
+      const unitCost = Number(ing.cost_price) || 0;
+
+      // Cập nhật tồn kho (cho phép âm để ghi nhận thiếu hụt)
+      const { error: updateErr } = await supabase
+        .from('ingredients')
+        .update({
+          current_stock: newStock,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', ing.id);
+
+      if (updateErr) {
+        console.error(`[deductInventoryForOrder] Lỗi cập nhật tồn kho ${ing.name}:`, updateErr);
+        // Tiếp tục với nguyên liệu khác, không dừng toàn bộ
+        continue;
+      }
+
+      // Ghi nhận giao dịch inventory_transactions với type sale_deduction
+      await supabase.from('inventory_transactions').insert({
+        ingredient_id: ing.id,
+        transaction_type: 'sale_deduction' as InventoryTxType,
+        quantity: -required, // Âm vì là xuất kho
+        unit_cost: unitCost,
+        total_cost: required * unitCost,
+        reference_id: orderId,
+        note: `Trừ kho tự động cho đơn hàng #${orderId.slice(-8).toUpperCase()} (-${required} ${ing.unit})`,
+        created_by: staffId || null,
+      });
+    }
+
+    revalidatePath('/inventory');
+    revalidatePath('/pos');
+
+    return {
+      success: true,
+      deductedLines,
+      insufficientIngredients: insufficientIngredients.length > 0 ? insufficientIngredients : undefined,
+    };
+  } catch (err: unknown) {
+    console.error('[deductInventoryForOrder] Lỗi không mong muốn:', err);
+    return { success: false, error: err instanceof Error ? err.message : 'Lỗi hệ thống khi trừ kho.' };
+  }
+}
+
+/**
+ * Hoàn kho nguyên liệu khi đơn hàng bị hủy.
+ * Tra các giao dịch sale_deduction liên quan đến orderId,
+ * cộng lại current_stock và ghi inventory_transactions với type order_refund.
+ *
+ * @param orderId - ID của đơn hàng bị hủy
+ * @param staffId - ID của nhân viên thực hiện hủy
+ */
+export async function reverseInventoryForOrder(
+  orderId: string,
+  staffId: string
+): Promise<{ success: boolean; error?: string; reversedCount?: number }> {
+  try {
+    const supabase = await createClient();
+
+    // 1. Tìm tất cả giao dịch sale_deduction liên kết với orderId này
+    const { data: deductTxs, error: txError } = await supabase
+      .from('inventory_transactions')
+      .select('id, ingredient_id, quantity, unit_cost, total_cost')
+      .eq('reference_id', orderId)
+      .eq('transaction_type', 'sale_deduction');
+
+    if (txError) {
+      console.error('[reverseInventoryForOrder] Lỗi lấy giao dịch kho:', txError);
+      return { success: false, error: 'Không thể lấy lịch sử trừ kho của đơn hàng này.' };
+    }
+
+    // Nếu không có giao dịch nào (công thức chưa cấu hình hoặc đã hoàn), kết thúc
+    if (!deductTxs || deductTxs.length === 0) {
+      return { success: true, reversedCount: 0 };
+    }
+
+    let reversedCount = 0;
+
+    // 2. Kiểm tra xem đã có giao dịch order_refund cho orderId này chưa
+    const { data: existingRefund } = await supabase
+      .from('inventory_transactions')
+      .select('id')
+      .eq('reference_id', orderId)
+      .eq('transaction_type', 'order_refund')
+      .limit(1)
+      .maybeSingle();
+
+    if (existingRefund) {
+      // Đã hoàn kho rồi, tránh trùng lặp
+      return { success: true, reversedCount: 0 };
+    }
+
+    // 3. Hoàn kho từng nguyên liệu
+    for (const tx of deductTxs) {
+      const quantityToRestore = Math.abs(Number(tx.quantity)); // Lấy giá trị tuyệt đối
+      if (quantityToRestore <= 0) continue;
+
+      // Lấy tồn kho hiện tại
+      const { data: ing } = await supabase
+        .from('ingredients')
+        .select('current_stock, name, unit, cost_price')
+        .eq('id', tx.ingredient_id)
+        .single();
+
+      if (!ing) continue;
+
+      const newStock = Number(ing.current_stock) + quantityToRestore;
+      const unitCost = Number(ing.cost_price) || 0;
+
+      // Cập nhật tồn kho
+      const { error: updateErr } = await supabase
+        .from('ingredients')
+        .update({
+          current_stock: newStock,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', tx.ingredient_id);
+
+      if (updateErr) {
+        console.error(`[reverseInventoryForOrder] Lỗi hoàn kho ${ing.name}:`, updateErr);
+        continue;
+      }
+
+      // Ghi giao dịch order_refund
+      await supabase.from('inventory_transactions').insert({
+        ingredient_id: tx.ingredient_id,
+        transaction_type: 'order_refund' as InventoryTxType,
+        quantity: quantityToRestore, // Dương vì là nhập lại
+        unit_cost: unitCost,
+        total_cost: quantityToRestore * unitCost,
+        reference_id: orderId,
+        note: `Hoàn kho tự động do hủy đơn hàng #${orderId.slice(-8).toUpperCase()} (+${quantityToRestore} ${ing.unit})`,
+        created_by: staffId || null,
+      });
+
+      reversedCount++;
+    }
+
+    revalidatePath('/inventory');
+    revalidatePath('/pos');
+
+    return { success: true, reversedCount };
+  } catch (err: unknown) {
+    console.error('[reverseInventoryForOrder] Lỗi không mong muốn:', err);
+    return { success: false, error: err instanceof Error ? err.message : 'Lỗi hệ thống khi hoàn kho.' };
   }
 }

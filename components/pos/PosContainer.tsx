@@ -20,6 +20,8 @@ interface PosContainerProps {
   products: ProductWithSizeAndTopping[];
   toppings: Topping[];
   initialOccupiedPagers?: string[];
+  outOfStockProductIds?: string[];
+  lowStockProductIds?: string[];
 }
 
 export default function PosContainer({
@@ -27,6 +29,8 @@ export default function PosContainer({
   products = [],
   toppings = [],
   initialOccupiedPagers = [],
+  outOfStockProductIds = [],
+  lowStockProductIds = [],
 }: PosContainerProps) {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
     null,
@@ -189,6 +193,8 @@ export default function PosContainer({
             selectedCategoryId={selectedCategoryId}
             onSelectProduct={handleSelectProduct}
             searchQuery={searchQuery}
+            outOfStockProductIds={outOfStockProductIds}
+            lowStockProductIds={lowStockProductIds}
           />
         </div>
       </div>
@@ -256,6 +262,8 @@ export default function PosContainer({
         }}
         availableToppings={toppings}
         onAddToCart={handleAddToCart}
+        isOutOfStock={customizingProduct ? outOfStockProductIds.includes(customizingProduct.id) : false}
+        isLowStock={customizingProduct ? lowStockProductIds.includes(customizingProduct.id) : false}
       />
 
       {/* CHECKOUT MODAL (Phase 5) */}

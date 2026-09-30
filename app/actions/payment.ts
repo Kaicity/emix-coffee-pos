@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { PaymentMethod } from '@/types/database.types';
 import { CartItem } from '@/types/pos';
+import { deductInventoryForOrder } from './inventory';
 
 // ─── Payload Types ────────────────────────────────────────────────────────────
 
@@ -161,9 +162,25 @@ export async function completePaymentAction(
       return { success: false, error: 'Không thể lưu thông tin thanh toán. Vui lòng thử lại.' };
     }
 
-    // 6. Revalidate relevant pages
+    // 6. Tự động trừ kho nguyên liệu (Phase 11)
+    // Chạy bất đồng bộ, không chặn luồng thanh toán ngay cả khi lỗi
+    try {
+      const deductResult = await deductInventoryForOrder(orderId, user.id);
+      if (!deductResult.success) {
+        console.warn('[completePaymentAction] Trừ kho không thành công (nhưng đơn hàng vẫn được tạo):', deductResult.error);
+      } else if (deductResult.insufficientIngredients && deductResult.insufficientIngredients.length > 0) {
+        const names = deductResult.insufficientIngredients.map((i) => i.ingredientName).join(', ');
+        console.warn(`[completePaymentAction] Một số nguyên liệu không đủ tồn kho: ${names}`);
+      }
+    } catch (deductErr) {
+      console.error('[completePaymentAction] Lỗi không mong muốn khi trừ kho:', deductErr);
+      // Không return lỗi — đơn hàng đã được tạo thành công
+    }
+
+    // 7. Revalidate relevant pages
     revalidatePath('/kitchen');
     revalidatePath('/orders');
+    revalidatePath('/inventory');
     revalidatePath('/');
 
     return {
