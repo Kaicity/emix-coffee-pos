@@ -176,6 +176,39 @@ export default function ToppingsTableContainer({
     }
   }, [toppingToDelete, router]);
 
+  const [togglingToppingIds, setTogglingToppingIds] = useState<Record<string, boolean>>({});
+
+  const handleToggleStatus = useCallback(
+    async (topping: Topping) => {
+      if (togglingToppingIds[topping.id]) return;
+      const newStatus = !topping.is_active;
+      setTogglingToppingIds((prev) => ({ ...prev, [topping.id]: true }));
+      try {
+        const res = await saveToppingAction({
+          id: topping.id,
+          name: topping.name,
+          price: topping.price,
+          is_active: newStatus,
+        });
+        if (res.success) {
+          toast.success(
+            newStatus
+              ? `Đã kích hoạt "${topping.name}"`
+              : `Đã tạm ẩn "${topping.name}"`,
+          );
+          router.refresh();
+        } else {
+          toast.error(res.error || "Lỗi cập nhật trạng thái");
+        }
+      } catch {
+        toast.error("Có lỗi xảy ra khi cập nhật trạng thái");
+      } finally {
+        setTogglingToppingIds((prev) => ({ ...prev, [topping.id]: false }));
+      }
+    },
+    [router, togglingToppingIds],
+  );
+
   // Columns
   const columns = useMemo(
     () => [
@@ -206,30 +239,13 @@ export default function ToppingsTableContainer({
         header: "Trạng thái",
         cell: ({ row }) => {
           const topping = row.original;
+          const isToggling = !!togglingToppingIds[topping.id];
           return (
             <div className="flex items-center gap-2">
               <Switch
                 checked={topping.is_active}
-                onCheckedChange={() => {
-                  // Toggle quick inline
-                  saveToppingAction({
-                    id: topping.id,
-                    name: topping.name,
-                    price: topping.price,
-                    is_active: !topping.is_active,
-                  }).then((res) => {
-                    if (res.success) {
-                      toast.success(
-                        !topping.is_active
-                          ? `Đã kích hoạt "${topping.name}"`
-                          : `Đã tạm ẩn "${topping.name}"`,
-                      );
-                      router.refresh();
-                    } else {
-                      toast.error(res.error || "Lỗi cập nhật trạng thái");
-                    }
-                  });
-                }}
+                disabled={isToggling}
+                onCheckedChange={() => handleToggleStatus(topping)}
                 className="data-[state=checked]:bg-emerald-500"
               />
               <Badge
@@ -286,7 +302,7 @@ export default function ToppingsTableContainer({
         },
       }),
     ],
-    [handleOpenEdit, router],
+    [handleOpenEdit, handleToggleStatus, togglingToppingIds, router],
   );
 
   const table = useReactTable({

@@ -164,7 +164,11 @@ export default function InventoryContainer({
     });
   }, []);
 
+  const [togglingIngredientIds, setTogglingIngredientIds] = useState<Record<string, boolean>>({});
+
   const handleToggleActive = async (ing: IngredientWithMeta) => {
+    if (togglingIngredientIds[ing.id]) return;
+    setTogglingIngredientIds((prev) => ({ ...prev, [ing.id]: true }));
     try {
       const res = await toggleIngredientActiveAction(ing.id, !ing.is_active);
       if (res.success) {
@@ -177,6 +181,8 @@ export default function InventoryContainer({
       }
     } catch {
       toast.error("Lỗi khi kết nối.");
+    } finally {
+      setTogglingIngredientIds((prev) => ({ ...prev, [ing.id]: false }));
     }
   };
 
@@ -405,8 +411,9 @@ export default function InventoryContainer({
                     </DropdownMenuItem>
 
                     <DropdownMenuItem
+                      disabled={!!togglingIngredientIds[ing.id]}
                       onClick={() => handleToggleActive(ing)}
-                      className="text-xs font-medium cursor-pointer gap-2"
+                      className="text-xs font-medium cursor-pointer gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <TrendingDown className="size-3.5" />
                       {ing.is_active ? "Ngừng sử dụng" : "Kích hoạt lại"}

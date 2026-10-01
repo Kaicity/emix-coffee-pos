@@ -123,8 +123,12 @@ export default function MenuManagementContainer({
     setIsProductModalOpen(true);
   };
 
+  const [togglingProductIds, setTogglingProductIds] = useState<Record<string, boolean>>({});
+
   const handleToggleStatus = async (product: ProductItemData) => {
+    if (togglingProductIds[product.id]) return;
     const newStatus = !product.is_active;
+    setTogglingProductIds((prev) => ({ ...prev, [product.id]: true }));
     try {
       const res = await toggleProductStatusAction(product.id, newStatus);
       if (!res.success) {
@@ -139,6 +143,8 @@ export default function MenuManagementContainer({
       router.refresh();
     } catch {
       toast.error("Có lỗi xảy ra khi đổi trạng thái");
+    } finally {
+      setTogglingProductIds((prev) => ({ ...prev, [product.id]: false }));
     }
   };
 
@@ -394,9 +400,10 @@ export default function MenuManagementContainer({
                     <TableCell className="text-center">
                       <button
                         type="button"
+                        disabled={!!togglingProductIds[product.id]}
                         onClick={() => handleToggleStatus(product)}
                         title="Bấm để bật/tắt trạng thái bán"
-                        className="cursor-pointer transition-transform active:scale-95 focus:outline-none"
+                        className="cursor-pointer transition-transform active:scale-95 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <Badge
                           variant={product.is_active ? "success" : "secondary"}

@@ -106,6 +106,13 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
           roles: ["admin"],
           isActive: (path) => path.startsWith("/dashboard"),
         },
+        {
+          title: "Nhân Sự",
+          url: "/staff",
+          icon: UserCheck,
+          roles: ["admin"],
+          isActive: (path) => path.startsWith("/staff"),
+        },
       ],
     },
   ];

@@ -40,6 +40,10 @@ export interface Database {
           role: UserRole;
           phone: string | null;
           avatar_url: string | null;
+          pin_code: string | null;
+          is_active: boolean;
+          email: string | null;
+          role_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -49,6 +53,10 @@ export interface Database {
           role?: UserRole;
           phone?: string | null;
           avatar_url?: string | null;
+          pin_code?: string | null;
+          is_active?: boolean;
+          email?: string | null;
+          role_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -58,6 +66,10 @@ export interface Database {
           role?: UserRole;
           phone?: string | null;
           avatar_url?: string | null;
+          pin_code?: string | null;
+          is_active?: boolean;
+          email?: string | null;
+          role_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -495,6 +507,60 @@ export interface Database {
         };
         Relationships: [];
       };
+      roles: {
+        Row: {
+          id: string;
+          name: string;
+          code: string;
+          description: string | null;
+          is_system: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          code: string;
+          description?: string | null;
+          is_system?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          code?: string;
+          description?: string | null;
+          is_system?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      role_permissions: {
+        Row: {
+          id: string;
+          role_id: string;
+          module: string;
+          action: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          role_id: string;
+          module: string;
+          action: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          role_id?: string;
+          module?: string;
+          action?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -537,3 +603,30 @@ export interface ProductRecipeWithIngredient extends ProductRecipeRow {
 export interface ToppingRecipeWithIngredient extends ToppingRecipeRow {
   ingredient: Ingredient;
 }
+
+// Phase 13: Staff & RBAC Types
+export type Role = Database['public']['Tables']['roles']['Row'];
+export type RolePermission = Database['public']['Tables']['role_permissions']['Row'];
+
+export type ModuleKey =
+  | 'pos'
+  | 'kitchen'
+  | 'orders'
+  | 'menu'
+  | 'inventory'
+  | 'recipes'
+  | 'reports'
+  | 'staff'
+  | 'shifts';
+
+export type ActionKey = 'view' | 'create' | 'edit' | 'delete' | 'approve';
+
+export interface StaffUser extends Profile {
+  role_detail?: Role | null;
+}
+
+export interface RoleWithPermissions extends Role {
+  permissions: RolePermission[];
+  user_count?: number;
+}
+

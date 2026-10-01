@@ -326,19 +326,28 @@
 
 ## Phase 13: Quản Lý Nhân Viên & Phân Quyền Tài Khoản ADMIN (Staff & RBAC)
 
-- [ ] **Task 13.1: Migration Schema Hồ Sơ Nhân Viên & Phân Quyền Chi Tiết**
-  - [ ] Cập nhật bảng `profiles`: bổ sung `pin_code` (Mã PIN 4-6 số), `is_active` (Duy trì 2 role chính: `admin` & `staff`).
-  - [ ] Thiết lập RLS policies: Chỉ Admin mới có quyền xem, tạo và chỉnh sửa tài khoản nhân viên.
+- [x] **Task 13.1: Migration Schema Hồ Sơ Nhân Viên & Phân Quyền Chi Tiết**
+  - [x] Cập nhật bảng `profiles`: bổ sung `pin_code` (Mã PIN 4-6 số), `is_active` (Duy trì 2 role chính: `admin` & `staff`), `email`, `role_id`.
+  - [x] Thiết lập RLS policies: Chỉ Admin mới có quyền xem, tạo và chỉnh sửa tài khoản nhân viên.
 
-- [ ] **Task 13.2: Màn Hình Quản Trị Nhân Viên (`app/(dashboard)/staff/page.tsx`)**
-  - [ ] Bảng danh sách nhân viên: Họ tên, Email, Số điện thoại, Vai trò (Admin / Staff), Trạng thái (Đang làm việc / Đã khóa), Ngày tham gia, Nút Thao tác (Sửa, Khóa/Mở khóa, Đặt lại mã PIN/Mật khẩu).
-  - [ ] Ô tìm kiếm nhân viên theo tên, email, số điện thoại.
+- [x] **Task 13.2: Màn Hình Quản Trị Nhân Viên (`app/(dashboard)/staff/page.tsx`)**
+  - [x] Bảng danh sách nhân viên: Họ tên, Email, Số điện thoại, Vai trò (Admin / Staff), Trạng thái (Đang làm việc / Đã khóa), Ngày tham gia, Nút Thao tác (Sửa, Khóa/Mở khóa, Đặt lại mã PIN/Mật khẩu).
+  - [x] Ô tìm kiếm nhân viên theo tên, email, số điện thoại, lọc vai trò và trạng thái.
 
-- [ ] **Task 13.3: Form Tạo Mới & Sửa Hồ Sơ Nhân Viên (`components/staff/StaffFormModal.tsx`)**
-  - [ ] Form validate React Hook Form + Zod (`lib/validations/staff.ts`).
-  - [ ] Tạo mới nhân viên tích hợp Supabase Auth Admin API (tạo tài khoản đăng nhập + profile tương ứng).
-  - [ ] Cho phép Admin phân quyền: `Admin` (Toàn quyền quản trị hệ thống, menu, kho, nhân sự, báo cáo) vs `Staff` (Nhân viên thao tác linh hoạt bán hàng POS, pha chế KDS, quản lý đơn hàng).
-  - [ ] Thiết lập Mã PIN đăng nhập nhanh / chấm công cho nhân viên.
+- [x] **Task 13.3: Form Tạo Mới & Sửa Hồ Sơ Nhân Viên (`components/staff/StaffFormModal.tsx`)**
+  - [x] Form validate React Hook Form + Zod (`lib/validations/staff.ts`).
+  - [x] Tạo mới nhân viên tích hợp Supabase Auth Admin API (tạo tài khoản đăng nhập + profile tương ứng).
+  - [x] Cho phép Admin phân quyền: `Admin` (Toàn quyền quản trị hệ thống, menu, kho, nhân sự, báo cáo) vs `Staff` (Nhân viên thao tác linh hoạt bán hàng POS, pha chế KDS, quản lý đơn hàng).
+  - [x] Thiết lập Mã PIN đăng nhập nhanh / chấm công cho nhân viên.
+- [x] **Task 13.4: Màn Hình Phân Quyền Role**
+  - [x] Danh sách Role: Admin, Staff, ...
+  - [x] Tạo/Sửa Role
+  - [x] Permission matrix theo Module
+  - [x] Checkbox: Xem / Thêm / Sửa / Xóa / Duyệt
+  - [x] Checkbox "Toàn quyền" cho từng module
+  - [x] Checkbox "Chọn tất cả"
+  - [x] Không cho xóa System Role
+  - [x] Hiển thị số lượng permission đang được cấp
 
 ---
 

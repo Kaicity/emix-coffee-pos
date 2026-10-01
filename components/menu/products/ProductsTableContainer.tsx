@@ -168,9 +168,13 @@ export default function ProductsTableContainer({
     setIsProductModalOpen(true);
   }, []);
 
+  const [togglingProductIds, setTogglingProductIds] = useState<Record<string, boolean>>({});
+
   const handleToggleStatus = useCallback(
     async (product: ProductItemData) => {
+      if (togglingProductIds[product.id]) return;
       const newStatus = !product.is_active;
+      setTogglingProductIds((prev) => ({ ...prev, [product.id]: true }));
       try {
         const res = await toggleProductStatusAction(product.id, newStatus);
         if (!res.success) {
@@ -185,9 +189,11 @@ export default function ProductsTableContainer({
         router.refresh();
       } catch {
         toast.error("Có lỗi xảy ra khi đổi trạng thái");
+      } finally {
+        setTogglingProductIds((prev) => ({ ...prev, [product.id]: false }));
       }
     },
-    [router],
+    [router, togglingProductIds],
   );
 
   const handleConfirmDeleteProduct = useCallback(async () => {
@@ -323,11 +329,13 @@ export default function ProductsTableContainer({
         header: "Trạng thái",
         cell: ({ row }) => {
           const product = row.original;
+          const isToggling = !!togglingProductIds[product.id];
           return (
             <div className="flex items-center justify-center gap-2">
               <Switch
                 id={`status-${product.id}`}
                 checked={product.is_active}
+                disabled={isToggling}
                 onCheckedChange={() => handleToggleStatus(product)}
                 className="data-[state=checked]:bg-emerald-500"
               />
@@ -388,7 +396,7 @@ export default function ProductsTableContainer({
         },
       }),
     ],
-    [categoryMap, handleToggleStatus, handleOpenEditProduct],
+    [categoryMap, handleToggleStatus, togglingProductIds, handleOpenEditProduct],
   );
 
   const table = useReactTable({
