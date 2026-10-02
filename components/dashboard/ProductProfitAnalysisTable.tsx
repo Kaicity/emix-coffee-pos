@@ -1,13 +1,18 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
 import {
-  ProductProfitabilityItem,
   CategoryProfitabilityItem,
+  ProductProfitabilityItem,
 } from "@/app/actions/analytics";
-import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -16,14 +21,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Download,
-  Search,
-  ArrowUpDown,
-  Filter,
-  PieChart,
-  Layers,
-} from "lucide-react";
+import { formatCurrency } from "@/lib/utils";
+import { ArrowUpDown, Download, PieChart, Search } from "lucide-react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 interface ProductProfitAnalysisTableProps {
@@ -40,16 +40,22 @@ export default function ProductProfitAnalysisTable({
   categories,
   timeRangeLabel,
 }: ProductProfitAnalysisTableProps) {
-  const [viewMode, setViewMode] = useState<"products" | "categories">("products");
+  const [viewMode, setViewMode] = useState<"products" | "categories">(
+    "products",
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const [marginFilter, setMarginFilter] = useState<"all" | "high" | "medium" | "low">("all");
+  const [marginFilter, setMarginFilter] = useState<
+    "all" | "high" | "medium" | "low"
+  >("all");
   const [sortField, setSortField] = useState<SortField>("grossProfit");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
 
   // Danh sách danh mục duy nhất để lọc
   const uniqueCategories = useMemo(() => {
-    const list = Array.from(new Set(products.map((p) => p.categoryName))).filter(Boolean);
+    const list = Array.from(
+      new Set(products.map((p) => p.categoryName)),
+    ).filter(Boolean);
     return list.sort();
   }, [products]);
 
@@ -63,7 +69,7 @@ export default function ProductProfitAnalysisTable({
       result = result.filter(
         (p) =>
           p.productName.toLowerCase().includes(q) ||
-          p.categoryName.toLowerCase().includes(q)
+          p.categoryName.toLowerCase().includes(q),
       );
     }
 
@@ -85,7 +91,14 @@ export default function ProductProfitAnalysisTable({
     });
 
     return result;
-  }, [products, searchQuery, categoryFilter, marginFilter, sortField, sortOrder]);
+  }, [
+    products,
+    searchQuery,
+    categoryFilter,
+    marginFilter,
+    sortField,
+    sortOrder,
+  ]);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -109,11 +122,11 @@ export default function ProductProfitAnalysisTable({
       // Bảng Danh mục
       rows.push('"--- TỔNG HỢP HIỆU QUẢ THEO DANH MỤC ---"');
       rows.push(
-        '"Danh Mục","Số Lượng Món","Số Lượng Đã Bán","Doanh Thu (VNĐ)","Giá Vốn COGS (VNĐ)","Lợi Nhuận Gộp (VNĐ)","Biên Lợi Nhuận (%)","Tỷ Trọng Doanh Thu (%)","Tỷ Trọng Lợi Nhuận (%)"'
+        '"Danh Mục","Số Lượng Món","Số Lượng Đã Bán","Doanh Thu (VNĐ)","Giá Vốn COGS (VNĐ)","Lợi Nhuận Gộp (VNĐ)","Biên Lợi Nhuận (%)","Tỷ Trọng Doanh Thu (%)","Tỷ Trọng Lợi Nhuận (%)"',
       );
       categories.forEach((cat) => {
         rows.push(
-          `"${cat.categoryName}",${cat.productCount},${cat.quantitySold},${cat.revenue},${cat.cogs},${cat.grossProfit},${cat.profitMargin}%,${cat.revenuePercent}%,${cat.profitPercent}%`
+          `"${cat.categoryName}",${cat.productCount},${cat.quantitySold},${cat.revenue},${cat.cogs},${cat.grossProfit},${cat.profitMargin}%,${cat.revenuePercent}%,${cat.profitPercent}%`,
         );
       });
 
@@ -121,17 +134,17 @@ export default function ProductProfitAnalysisTable({
       // Bảng Món Ăn
       rows.push('"--- XẾP HẠNG LỢI NHUẬN TỪNG MÓN ĂN ---"');
       rows.push(
-        '"Hạng","Tên Món","Danh Mục","Số Lượng Đã Bán","Doanh Thu (VNĐ)","Giá Vốn COGS (VNĐ)","Lợi Nhuận Gộp (VNĐ)","Biên Lợi Nhuận (%)","Đóng Góp Lợi Nhuận (%)","Phân Loại Biên LN"'
+        '"Hạng","Tên Món","Danh Mục","Số Lượng Đã Bán","Doanh Thu (VNĐ)","Giá Vốn COGS (VNĐ)","Lợi Nhuận Gộp (VNĐ)","Biên Lợi Nhuận (%)","Đóng Góp Lợi Nhuận (%)","Phân Loại Biên LN"',
       );
       products.forEach((p, idx) => {
         const tierLabel =
           p.marginTier === "high"
             ? "Biên cao (>=70%)"
             : p.marginTier === "medium"
-            ? "Trung bình (50-69%)"
-            : "Biên mỏng (<50%)";
+              ? "Trung bình (50-69%)"
+              : "Biên mỏng (<50%)";
         rows.push(
-          `${idx + 1},"${p.productName}","${p.categoryName}",${p.quantitySold},${p.revenue},${p.cogs},${p.grossProfit},${p.profitMargin}%,${p.profitContribution}%,"${tierLabel}"`
+          `${idx + 1},"${p.productName}","${p.categoryName}",${p.quantitySold},${p.revenue},${p.cogs},${p.grossProfit},${p.profitMargin}%,${p.profitContribution}%,"${tierLabel}"`,
         );
       });
 
@@ -168,7 +181,8 @@ export default function ProductProfitAnalysisTable({
             </h3>
           </div>
           <p className="text-xs text-stone-500 mt-0.5">
-            Xếp hạng đóng góp lợi nhuận, đối soát giá vốn và biên lợi nhuận gộp theo từng món
+            Xếp hạng đóng góp lợi nhuận, đối soát giá vốn và biên lợi nhuận gộp
+            theo từng món
           </p>
         </div>
 
@@ -233,30 +247,38 @@ export default function ProductProfitAnalysisTable({
             {/* Filter Dropdowns */}
             <div className="flex items-center gap-2 flex-wrap">
               {/* Category Filter */}
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="h-9 px-3 text-xs font-semibold rounded-xl bg-white border border-stone-200 text-stone-700 cursor-pointer focus:outline-none focus:ring-1 focus:ring-amber-800"
-              >
-                <option value="all">Tất cả danh mục</option>
-                {uniqueCategories.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                <SelectTrigger className="h-9 w-auto min-w-[170px] rounded-xl border-stone-200 bg-white text-xs font-semibold text-stone-700 focus:ring-amber-800">
+                  <SelectValue placeholder="Tất cả danh mục" />
+                </SelectTrigger>
+
+                <SelectContent>
+                  <SelectItem value="all">Tất cả danh mục</SelectItem>
+
+                  {uniqueCategories.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
 
               {/* Margin Tier Filter */}
-              <select
+              <Select
                 value={marginFilter}
-                onChange={(e) => setMarginFilter(e.target.value as any)}
-                className="h-9 px-3 text-xs font-semibold rounded-xl bg-white border border-stone-200 text-stone-700 cursor-pointer focus:outline-none focus:ring-1 focus:ring-amber-800"
+                onValueChange={(value) => setMarginFilter(value as any)}
               >
-                <option value="all">Tất cả biên LN</option>
-                <option value="high">Biên cao (≥70%)</option>
-                <option value="medium">Trung bình (50-69%)</option>
-                <option value="low">Biên mỏng (&lt;50%)</option>
-              </select>
+                <SelectTrigger className="h-9 w-auto min-w-[170px] rounded-xl border-stone-200 bg-white text-xs font-semibold text-stone-700 focus:ring-amber-800">
+                  <SelectValue placeholder="Tất cả biên LN" />
+                </SelectTrigger>
+
+                <SelectContent>
+                  <SelectItem value="all">Tất cả biên LN</SelectItem>
+                  <SelectItem value="high">Biên cao (≥70%)</SelectItem>
+                  <SelectItem value="medium">Trung bình (50–69%)</SelectItem>
+                  <SelectItem value="low">Biên mỏng (&lt;50%)</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
@@ -367,8 +389,8 @@ export default function ProductProfitAnalysisTable({
                                 p.marginTier === "high"
                                   ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                                   : p.marginTier === "medium"
-                                  ? "bg-amber-50 text-amber-800 border-amber-200"
-                                  : "bg-rose-50 text-rose-800 border-rose-200"
+                                    ? "bg-amber-50 text-amber-800 border-amber-200"
+                                    : "bg-rose-50 text-rose-800 border-rose-200"
                               }`}
                             >
                               {p.profitMargin}%
