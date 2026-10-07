@@ -1,4 +1,4 @@
-'use server';
+﻿'use server';
 
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -15,63 +15,17 @@ import {
   RoleWithPermissions,
   Role,
   RolePermission,
+  UserPermission,
   ModuleKey,
   ActionKey,
   UserRole,
 } from '@/types/database.types';
+import { verifyPermission } from '@/lib/action-permissions';
 
-/**
- * Helper to verify authenticated Admin
- */
-async function verifyAdmin() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
 
-  if (authError || !user) {
-    return {
-      authorized: false,
-      error: 'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.',
-      supabase,
-      user: null,
-      profile: null,
-    };
-  }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id, full_name, role, email, is_active')
-    .eq('id', user.id)
-    .single();
-
-  if (!profile || profile.is_active === false) {
-    return {
-      authorized: false,
-      error: 'Tài khoản của bạn đã bị vô hiệu hóa hoặc tạm khóa. Vui lòng liên hệ Quản trị viên.',
-      supabase,
-      user,
-      profile: null,
-    };
-  }
-
-  if (profile.role !== 'admin') {
-    return {
-      authorized: false,
-      error: 'Quyền truy cập bị từ chối: Chỉ tài khoản Quản trị viên (Admin) mới có quyền thực hiện thao tác này.',
-      supabase,
-      user,
-      profile,
-    };
-  }
-
-  return { authorized: true, error: null, supabase, user, profile };
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // 1. STAFF MANAGEMENT ACTIONS
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export interface StaffSummary {
   totalStaff: number;
@@ -94,9 +48,9 @@ export async function getStaffListAction(params?: {
   error?: string;
 }> {
   try {
-    const auth = await verifyAdmin();
+    const auth = await verifyPermission('staff', 'view');
     if (!auth.authorized) {
-      return { success: false, error: auth.error || 'Chưa xác thực' };
+      return { success: false, error: auth.error || 'ChÆ°a xÃ¡c thá»±c' };
     }
 
     const { supabase } = auth;
@@ -171,7 +125,7 @@ export async function getStaffListAction(params?: {
     console.error('getStaffListAction exception:', err);
     return {
       success: false,
-      error: err instanceof Error ? err.message : 'Lỗi hệ thống khi tải danh sách nhân viên',
+      error: err instanceof Error ? err.message : 'Lá»—i há»‡ thá»‘ng khi táº£i danh sÃ¡ch nhÃ¢n viÃªn',
     };
   }
 }
@@ -185,9 +139,9 @@ export async function createStaffAction(data: StaffFormInput): Promise<{
   error?: string;
 }> {
   try {
-    const auth = await verifyAdmin();
+    const auth = await verifyPermission('staff', 'create');
     if (!auth.authorized) {
-      return { success: false, error: auth.error || 'Chưa xác thực' };
+      return { success: false, error: auth.error || 'ChÆ°a xÃ¡c thá»±c' };
     }
 
     const validated = staffFormSchema.parse(data);
@@ -212,7 +166,7 @@ export async function createStaffAction(data: StaffFormInput): Promise<{
         console.error('Error creating auth user via admin API:', authError);
         return {
           success: false,
-          error: `Lỗi tạo tài khoản đăng nhập: ${authError.message}`,
+          error: `Lá»—i táº¡o tÃ i khoáº£n Ä‘Äƒng nháº­p: ${authError.message}`,
         };
       }
 
@@ -246,14 +200,14 @@ export async function createStaffAction(data: StaffFormInput): Promise<{
         console.error('Error creating auth user via signUp fallback:', signUpError);
         return {
           success: false,
-          error: `Lỗi tạo tài khoản đăng nhập: ${signUpError.message}`,
+          error: `Lá»—i táº¡o tÃ i khoáº£n Ä‘Äƒng nháº­p: ${signUpError.message}`,
         };
       }
 
       if (!signUpData.user?.id) {
         return {
           success: false,
-          error: 'Không thể tạo định danh người dùng trong hệ thống xác thực Auth.',
+          error: 'KhÃ´ng thá»ƒ táº¡o Ä‘á»‹nh danh ngÆ°á»i dÃ¹ng trong há»‡ thá»‘ng xÃ¡c thá»±c Auth.',
         };
       }
 
@@ -261,7 +215,7 @@ export async function createStaffAction(data: StaffFormInput): Promise<{
       if (signUpData.user.identities && signUpData.user.identities.length === 0) {
         return {
           success: false,
-          error: 'Email này đã tồn tại trong hệ thống. Vui lòng sử dụng email khác.',
+          error: 'Email nÃ y Ä‘Ã£ tá»“n táº¡i trong há»‡ thá»‘ng. Vui lÃ²ng sá»­ dá»¥ng email khÃ¡c.',
         };
       }
 
@@ -302,7 +256,7 @@ export async function createStaffAction(data: StaffFormInput): Promise<{
 
     if (profileError) {
       console.error('Error creating staff profile:', profileError);
-      return { success: false, error: `Lỗi lưu hồ sơ nhân viên: ${profileError.message}` };
+      return { success: false, error: `Lá»—i lÆ°u há»“ sÆ¡ nhÃ¢n viÃªn: ${profileError.message}` };
     }
 
     revalidatePath('/staff');
@@ -311,7 +265,7 @@ export async function createStaffAction(data: StaffFormInput): Promise<{
     console.error('createStaffAction exception:', err);
     return {
       success: false,
-      error: err instanceof Error ? err.message : 'Lỗi hệ thống khi tạo nhân viên',
+      error: err instanceof Error ? err.message : 'Lá»—i há»‡ thá»‘ng khi táº¡o nhÃ¢n viÃªn',
     };
   }
 }
@@ -328,9 +282,9 @@ export async function updateStaffAction(
   error?: string;
 }> {
   try {
-    const auth = await verifyAdmin();
+    const auth = await verifyPermission('staff', 'edit');
     if (!auth.authorized) {
-      return { success: false, error: auth.error || 'Chưa xác thực' };
+      return { success: false, error: auth.error || 'ChÆ°a xÃ¡c thá»±c' };
     }
 
     const validated = staffFormSchema.parse(data);
@@ -341,7 +295,7 @@ export async function updateStaffAction(
     if (auth.user?.id === id && validated.role !== 'admin') {
       return {
         success: false,
-        error: 'Bạn không thể tự hạ quyền Quản trị viên của chính mình!',
+        error: 'Báº¡n khÃ´ng thá»ƒ tá»± háº¡ quyá»n Quáº£n trá»‹ viÃªn cá»§a chÃ­nh mÃ¬nh!',
       };
     }
 
@@ -402,7 +356,7 @@ export async function updateStaffAction(
     console.error('updateStaffAction exception:', err);
     return {
       success: false,
-      error: err instanceof Error ? err.message : 'Lỗi hệ thống khi cập nhật nhân viên',
+      error: err instanceof Error ? err.message : 'Lá»—i há»‡ thá»‘ng khi cáº­p nháº­t nhÃ¢n viÃªn',
     };
   }
 }
@@ -419,16 +373,16 @@ export async function toggleStaffStatusAction(
   error?: string;
 }> {
   try {
-    const auth = await verifyAdmin();
+    const auth = await verifyPermission('staff', 'edit');
     if (!auth.authorized) {
-      return { success: false, error: auth.error || 'Chưa xác thực' };
+      return { success: false, error: auth.error || 'ChÆ°a xÃ¡c thá»±c' };
     }
 
     // Prevent admin from locking their own account
     if (auth.user?.id === id) {
       return {
         success: false,
-        error: 'Bạn không thể tự khóa tài khoản của chính mình!',
+        error: 'Báº¡n khÃ´ng thá»ƒ tá»± khÃ³a tÃ i khoáº£n cá»§a chÃ­nh mÃ¬nh!',
       };
     }
 
@@ -448,7 +402,7 @@ export async function toggleStaffStatusAction(
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : 'Lỗi hệ thống',
+      error: err instanceof Error ? err.message : 'Lá»—i há»‡ thá»‘ng',
     };
   }
 }
@@ -464,9 +418,9 @@ export async function resetStaffPinAction(
   error?: string;
 }> {
   try {
-    const auth = await verifyAdmin();
+    const auth = await verifyPermission('staff', 'edit');
     if (!auth.authorized) {
-      return { success: false, error: auth.error || 'Chưa xác thực' };
+      return { success: false, error: auth.error || 'ChÆ°a xÃ¡c thá»±c' };
     }
 
     const validated = resetPinSchema.parse({ staff_id: staffId, pin_code: pinCode });
@@ -486,7 +440,7 @@ export async function resetStaffPinAction(
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : 'Lỗi hệ thống khi đổi mã PIN',
+      error: err instanceof Error ? err.message : 'Lá»—i há»‡ thá»‘ng khi Ä‘á»•i mÃ£ PIN',
     };
   }
 }
@@ -499,16 +453,16 @@ export async function deleteStaffAction(id: string): Promise<{
   error?: string;
 }> {
   try {
-    const auth = await verifyAdmin();
+    const auth = await verifyPermission('staff', 'delete');
     if (!auth.authorized) {
-      return { success: false, error: auth.error || 'Chưa xác thực' };
+      return { success: false, error: auth.error || 'ChÆ°a xÃ¡c thá»±c' };
     }
 
     // Prevent deleting self
     if (auth.user?.id === id) {
       return {
         success: false,
-        error: 'Bạn không thể xóa tài khoản của chính mình!',
+        error: 'Báº¡n khÃ´ng thá»ƒ xÃ³a tÃ i khoáº£n cá»§a chÃ­nh mÃ¬nh!',
       };
     }
 
@@ -535,14 +489,14 @@ export async function deleteStaffAction(id: string): Promise<{
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : 'Lỗi hệ thống khi xóa nhân viên',
+      error: err instanceof Error ? err.message : 'Lá»—i há»‡ thá»‘ng khi xÃ³a nhÃ¢n viÃªn',
     };
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // 2. ROLES & PERMISSIONS ACTIONS (Task 13.4)
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 /**
  * Fetch all roles with their assigned permissions & staff counts
@@ -553,9 +507,9 @@ export async function getRolesWithPermissionsAction(): Promise<{
   error?: string;
 }> {
   try {
-    const auth = await verifyAdmin();
+    const auth = await verifyPermission('staff', 'view');
     if (!auth.authorized) {
-      return { success: false, error: auth.error || 'Chưa xác thực' };
+      return { success: false, error: auth.error || 'ChÆ°a xÃ¡c thá»±c' };
     }
 
     const { supabase } = auth;
@@ -613,7 +567,7 @@ export async function getRolesWithPermissionsAction(): Promise<{
     console.error('getRolesWithPermissionsAction exception:', err);
     return {
       success: false,
-      error: err instanceof Error ? err.message : 'Lỗi hệ thống khi tải vai trò',
+      error: err instanceof Error ? err.message : 'Lá»—i há»‡ thá»‘ng khi táº£i vai trÃ²',
     };
   }
 }
@@ -627,9 +581,9 @@ export async function createRoleAction(data: RoleFormInput): Promise<{
   error?: string;
 }> {
   try {
-    const auth = await verifyAdmin();
+    const auth = await verifyPermission('staff', 'create');
     if (!auth.authorized) {
-      return { success: false, error: auth.error || 'Chưa xác thực' };
+      return { success: false, error: auth.error || 'ChÆ°a xÃ¡c thá»±c' };
     }
 
     const validated = roleFormSchema.parse(data);
@@ -643,7 +597,7 @@ export async function createRoleAction(data: RoleFormInput): Promise<{
       .maybeSingle();
 
     if (existing) {
-      return { success: false, error: `Mã vai trò '${validated.code}' đã tồn tại!` };
+      return { success: false, error: `MÃ£ vai trÃ² '${validated.code}' Ä‘Ã£ tá»“n táº¡i!` };
     }
 
     const { data: newRole, error } = await supabase
@@ -666,7 +620,7 @@ export async function createRoleAction(data: RoleFormInput): Promise<{
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : 'Lỗi hệ thống khi tạo vai trò',
+      error: err instanceof Error ? err.message : 'Lá»—i há»‡ thá»‘ng khi táº¡o vai trÃ²',
     };
   }
 }
@@ -683,9 +637,9 @@ export async function updateRoleAction(
   error?: string;
 }> {
   try {
-    const auth = await verifyAdmin();
+    const auth = await verifyPermission('staff', 'edit');
     if (!auth.authorized) {
-      return { success: false, error: auth.error || 'Chưa xác thực' };
+      return { success: false, error: auth.error || 'ChÆ°a xÃ¡c thá»±c' };
     }
 
     const validated = roleFormSchema.parse(data);
@@ -699,7 +653,7 @@ export async function updateRoleAction(
       .single();
 
     if (!existing) {
-      return { success: false, error: 'Không tìm thấy vai trò cần cập nhật' };
+      return { success: false, error: 'KhÃ´ng tÃ¬m tháº¥y vai trÃ² cáº§n cáº­p nháº­t' };
     }
 
     const updatePayload: Partial<Role> = {
@@ -729,7 +683,7 @@ export async function updateRoleAction(
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : 'Lỗi hệ thống khi cập nhật vai trò',
+      error: err instanceof Error ? err.message : 'Lá»—i há»‡ thá»‘ng khi cáº­p nháº­t vai trÃ²',
     };
   }
 }
@@ -742,9 +696,9 @@ export async function deleteRoleAction(id: string): Promise<{
   error?: string;
 }> {
   try {
-    const auth = await verifyAdmin();
+    const auth = await verifyPermission('staff', 'delete');
     if (!auth.authorized) {
-      return { success: false, error: auth.error || 'Chưa xác thực' };
+      return { success: false, error: auth.error || 'ChÆ°a xÃ¡c thá»±c' };
     }
 
     const { supabase } = auth;
@@ -757,13 +711,13 @@ export async function deleteRoleAction(id: string): Promise<{
       .single();
 
     if (!role) {
-      return { success: false, error: 'Không tìm thấy vai trò này!' };
+      return { success: false, error: 'KhÃ´ng tÃ¬m tháº¥y vai trÃ² nÃ y!' };
     }
 
     if (role.is_system) {
       return {
         success: false,
-        error: `Không thể xóa vai trò hệ thống (${role.name})!`,
+        error: `KhÃ´ng thá»ƒ xÃ³a vai trÃ² há»‡ thá»‘ng (${role.name})!`,
       };
     }
 
@@ -776,7 +730,7 @@ export async function deleteRoleAction(id: string): Promise<{
     if (count && count > 0) {
       return {
         success: false,
-        error: `Hiện có ${count} nhân viên đang giữ vai trò này. Vui lòng chuyển vai trò của họ trước khi xóa!`,
+        error: `Hiá»‡n cÃ³ ${count} nhÃ¢n viÃªn Ä‘ang giá»¯ vai trÃ² nÃ y. Vui lÃ²ng chuyá»ƒn vai trÃ² cá»§a há» trÆ°á»›c khi xÃ³a!`,
       };
     }
 
@@ -792,7 +746,7 @@ export async function deleteRoleAction(id: string): Promise<{
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : 'Lỗi hệ thống khi xóa vai trò',
+      error: err instanceof Error ? err.message : 'Lá»—i há»‡ thá»‘ng khi xÃ³a vai trÃ²',
     };
   }
 }
@@ -809,9 +763,9 @@ export async function updateRolePermissionsAction(
   error?: string;
 }> {
   try {
-    const auth = await verifyAdmin();
+    const auth = await verifyPermission('staff', 'edit');
     if (!auth.authorized) {
-      return { success: false, error: auth.error || 'Chưa xác thực' };
+      return { success: false, error: auth.error || 'ChÆ°a xÃ¡c thá»±c' };
     }
 
     const { supabase } = auth;
@@ -824,7 +778,7 @@ export async function updateRolePermissionsAction(
       .single();
 
     if (!role) {
-      return { success: false, error: 'Không tìm thấy vai trò cần phân quyền' };
+      return { success: false, error: 'KhÃ´ng tÃ¬m tháº¥y vai trÃ² cáº§n phÃ¢n quyá»n' };
     }
 
     // 1. Delete existing permissions
@@ -834,7 +788,7 @@ export async function updateRolePermissionsAction(
       .eq('role_id', roleId);
 
     if (delError) {
-      return { success: false, error: `Lỗi xóa quyền cũ: ${delError.message}` };
+      return { success: false, error: `Lá»—i xÃ³a quyá»n cÅ©: ${delError.message}` };
     }
 
     // 2. Insert new permissions if any
@@ -850,17 +804,131 @@ export async function updateRolePermissionsAction(
         .insert(recordsToInsert);
 
       if (insertError) {
-        return { success: false, error: `Lỗi lưu quyền mới: ${insertError.message}` };
+        return { success: false, error: `Lá»—i lÆ°u quyá»n má»›i: ${insertError.message}` };
       }
     }
 
     revalidatePath('/staff');
+    revalidatePath('/', 'layout');
     return { success: true, count: permissions.length };
   } catch (err: unknown) {
     console.error('updateRolePermissionsAction exception:', err);
     return {
       success: false,
-      error: err instanceof Error ? err.message : 'Lỗi hệ thống khi lưu quyền',
+      error: err instanceof Error ? err.message : 'Lá»—i há»‡ thá»‘ng khi lÆ°u quyá»n',
+    };
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 3. USER-LEVEL PERMISSIONS ACTIONS (Task 13.5)
+// -----------------------------------------------------------------------------
+
+/**
+ * Fetch user-specific permissions for a given user ID
+ */
+export async function getUserPermissionsAction(userId: string): Promise<{
+  success: boolean;
+  data?: UserPermission[];
+  error?: string;
+}> {
+  try {
+    const auth = await verifyPermission('staff', 'view');
+    if (!auth.authorized) {
+      return { success: false, error: auth.error || 'Chua xac thuc' };
+    }
+
+    const { supabase } = auth;
+
+    const { data, error } = await supabase
+      .from('user_permissions')
+      .select('*')
+      .eq('user_id', userId)
+      .order('module', { ascending: true });
+
+    if (error) {
+      console.error('Error fetching user permissions:', error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, data: data || [] };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Loi he thong khi tai quyen nguoi dung',
+    };
+  }
+}
+
+/**
+ * Update user-specific permission matrix (replace all permissions for the user)
+ */
+export async function updateUserPermissionsAction(
+  userId: string,
+  permissions: { module: ModuleKey; action: ActionKey }[]
+): Promise<{
+  success: boolean;
+  count?: number;
+  error?: string;
+}> {
+  try {
+    const auth = await verifyPermission('staff', 'edit');
+    if (!auth.authorized) {
+      return { success: false, error: auth.error || 'Chua xac thuc' };
+    }
+
+    const { supabase } = auth;
+
+    const { data: targetUser } = await supabase
+      .from('profiles')
+      .select('id, full_name, role')
+      .eq('id', userId)
+      .single();
+
+    if (!targetUser) {
+      return { success: false, error: 'Khong tim thay nhan vien can phan quyen' };
+    }
+
+    if (targetUser.role === 'admin') {
+      return {
+        success: false,
+        error: 'Tai khoan Quan tri vien (Admin) mac dinh co toan quyen.',
+      };
+    }
+
+    const { error: delError } = await supabase
+      .from('user_permissions')
+      .delete()
+      .eq('user_id', userId);
+
+    if (delError) {
+      return { success: false, error: `Loi xoa quyen cu: ${delError.message}` };
+    }
+
+    if (permissions.length > 0) {
+      const recordsToInsert = permissions.map((p) => ({
+        user_id: userId,
+        module: p.module,
+        action: p.action,
+      }));
+
+      const { error: insertError } = await supabase
+        .from('user_permissions')
+        .insert(recordsToInsert);
+
+      if (insertError) {
+        return { success: false, error: `Loi luu quyen moi: ${insertError.message}` };
+      }
+    }
+
+    revalidatePath('/staff');
+    revalidatePath('/', 'layout');
+    return { success: true, count: permissions.length };
+  } catch (err: unknown) {
+    console.error('updateUserPermissionsAction exception:', err);
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Loi he thong khi luu quyen nguoi dung',
     };
   }
 }

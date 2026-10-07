@@ -135,8 +135,6 @@ export default function InventoryContainer({
   const [selectedIngredientForDelete, setSelectedIngredientForDelete] =
     useState<IngredientWithMeta | null>(null);
 
-  const isAdmin = currentUserRole === "admin";
-
   const refreshData = useCallback(() => {
     startTransition(async () => {
       try {
@@ -158,13 +156,15 @@ export default function InventoryContainer({
       } catch (err: unknown) {
         toast.error(
           "Lỗi khi tải lại dữ liệu: " +
-            (err instanceof Error ? err.message : "")
+            (err instanceof Error ? err.message : ""),
         );
       }
     });
   }, []);
 
-  const [togglingIngredientIds, setTogglingIngredientIds] = useState<Record<string, boolean>>({});
+  const [togglingIngredientIds, setTogglingIngredientIds] = useState<
+    Record<string, boolean>
+  >({});
 
   const handleToggleActive = async (ing: IngredientWithMeta) => {
     if (togglingIngredientIds[ing.id]) return;
@@ -173,7 +173,7 @@ export default function InventoryContainer({
       const res = await toggleIngredientActiveAction(ing.id, !ing.is_active);
       if (res.success) {
         toast.success(
-          `Đã ${!ing.is_active ? "kích hoạt" : "tạm ngưng"} nguyên liệu "${ing.name}"`
+          `Đã ${!ing.is_active ? "kích hoạt" : "tạm ngưng"} nguyên liệu "${ing.name}"`,
         );
         refreshData();
       } else {
@@ -277,8 +277,8 @@ export default function InventoryContainer({
                   isOutOfStock
                     ? "text-rose-600"
                     : isLowStock
-                    ? "text-amber-600"
-                    : "text-stone-900"
+                      ? "text-amber-600"
+                      : "text-stone-900"
                 }`}
               >
                 {val.toLocaleString("vi-VN")}{" "}
@@ -350,99 +350,93 @@ export default function InventoryContainer({
         },
         enableSorting: true,
       }),
-    ];
-
-    if (isAdmin) {
-      cols.push(
-        columnHelper.display({
-          id: "actions",
-          header: "Thao Tác",
-          cell: ({ row }) => {
-            const ing = row.original;
-            return (
-              <div className="text-right">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="size-8 p-0 text-stone-500 hover:text-stone-900"
-                    >
-                      <MoreVertical className="size-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className="bg-white border-stone-200 w-44"
+      columnHelper.display({
+        id: "actions",
+        header: "Thao Tác",
+        cell: ({ row }) => {
+          const ing = row.original;
+          return (
+            <div className="text-right">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="size-8 p-0 text-stone-500 hover:text-stone-900"
                   >
-                    <DropdownMenuItem
-                      onClick={() => {
-                        setImportTargetIngredientId(ing.id);
-                        setIsImportModalOpen(true);
-                      }}
-                      className="text-xs font-bold text-emerald-700 cursor-pointer gap-2"
-                    >
-                      <PlusCircle className="size-3.5" />
-                      Nhập hàng nhanh
-                    </DropdownMenuItem>
+                    <MoreVertical className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="bg-white border-stone-200 w-44"
+                >
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setImportTargetIngredientId(ing.id);
+                      setIsImportModalOpen(true);
+                    }}
+                    className="text-xs font-bold text-emerald-700 cursor-pointer gap-2"
+                  >
+                    <PlusCircle className="size-3.5" />
+                    Nhập hàng nhanh
+                  </DropdownMenuItem>
 
-                    <DropdownMenuItem
-                      onClick={() => {
-                        setAdjustmentTargetIngredientId(ing.id);
-                        setIsAdjustmentModalOpen(true);
-                      }}
-                      className="text-xs font-bold text-amber-700 cursor-pointer gap-2"
-                    >
-                      <SlidersHorizontal className="size-3.5" />
-                      Kiểm kê / Cân chỉnh
-                    </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setAdjustmentTargetIngredientId(ing.id);
+                      setIsAdjustmentModalOpen(true);
+                    }}
+                    className="text-xs font-bold text-amber-700 cursor-pointer gap-2"
+                  >
+                    <SlidersHorizontal className="size-3.5" />
+                    Kiểm kê / Cân chỉnh
+                  </DropdownMenuItem>
 
-                    <DropdownMenuSeparator />
+                  <DropdownMenuSeparator />
 
-                    <DropdownMenuItem
-                      onClick={() => {
-                        setSelectedIngredientForEdit(ing);
-                        setIsIngredientModalOpen(true);
-                      }}
-                      className="text-xs font-medium cursor-pointer gap-2"
-                    >
-                      <Edit2 className="size-3.5" />
-                      Chỉnh sửa thông tin
-                    </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setSelectedIngredientForEdit(ing);
+                      setIsIngredientModalOpen(true);
+                    }}
+                    className="text-xs font-medium cursor-pointer gap-2"
+                  >
+                    <Edit2 className="size-3.5" />
+                    Chỉnh sửa thông tin
+                  </DropdownMenuItem>
 
-                    <DropdownMenuItem
-                      disabled={!!togglingIngredientIds[ing.id]}
-                      onClick={() => handleToggleActive(ing)}
-                      className="text-xs font-medium cursor-pointer gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <TrendingDown className="size-3.5" />
-                      {ing.is_active ? "Ngừng sử dụng" : "Kích hoạt lại"}
-                    </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={!!togglingIngredientIds[ing.id]}
+                    onClick={() => handleToggleActive(ing)}
+                    className="text-xs font-medium cursor-pointer gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <TrendingDown className="size-3.5" />
+                    {ing.is_active ? "Ngừng sử dụng" : "Kích hoạt lại"}
+                  </DropdownMenuItem>
 
-                    <DropdownMenuSeparator />
+                  <DropdownMenuSeparator />
 
-                    <DropdownMenuItem
-                      onClick={() => {
-                        setSelectedIngredientForDelete(ing);
-                        setIsDeleteModalOpen(true);
-                      }}
-                      className="text-xs font-bold text-rose-600 cursor-pointer gap-2"
-                    >
-                      <Trash2 className="size-3.5" />
-                      Xóa nguyên liệu
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            );
-          },
-          enableSorting: false,
-        })
-      );
-    }
-
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setSelectedIngredientForDelete(ing);
+                      setIsDeleteModalOpen(true);
+                    }}
+                    className="text-xs font-bold text-rose-600 cursor-pointer gap-2"
+                  >
+                    <Trash2 className="size-3.5" />
+                    Xóa nguyên liệu
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          );
+        },
+        enableSorting: false,
+      }),
+    ];
     return cols;
-  }, [isAdmin]);
+  }, []);
 
   // TanStack Table Instance
   const table = useReactTable({
@@ -613,49 +607,47 @@ export default function InventoryContainer({
               <span className="hidden sm:inline">Làm mới</span>
             </Button>
 
-            {isAdmin && (
-              <>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    setImportTargetIngredientId(null);
-                    setIsImportModalOpen(true);
-                  }}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-1.5 shadow-xs"
-                >
-                  <PlusCircle className="size-3.5" />
-                  Nhập Hàng
-                </Button>
+            <>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  setImportTargetIngredientId(null);
+                  setIsImportModalOpen(true);
+                }}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-1.5 shadow-xs"
+              >
+                <PlusCircle className="size-3.5" />
+                Nhập Hàng
+              </Button>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setAdjustmentTargetIngredientId(null);
-                    setIsAdjustmentModalOpen(true);
-                  }}
-                  className="border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs gap-1.5 shadow-xs"
-                >
-                  <SlidersHorizontal className="size-3.5" />
-                  Kiểm Kê / Cân Chỉnh
-                </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setAdjustmentTargetIngredientId(null);
+                  setIsAdjustmentModalOpen(true);
+                }}
+                className="border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs gap-1.5 shadow-xs"
+              >
+                <SlidersHorizontal className="size-3.5" />
+                Kiểm Kê / Cân Chỉnh
+              </Button>
 
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    setSelectedIngredientForEdit(null);
-                    setIsIngredientModalOpen(true);
-                  }}
-                  className="bg-amber-500 hover:bg-amber-600 text-stone-950 font-bold text-xs gap-1.5 shadow-xs"
-                >
-                  <Plus className="size-3.5" />
-                  Thêm Nguyên Liệu
-                </Button>
-              </>
-            )}
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  setSelectedIngredientForEdit(null);
+                  setIsIngredientModalOpen(true);
+                }}
+                className="bg-amber-500 hover:bg-amber-600 text-stone-950 font-bold text-xs gap-1.5 shadow-xs"
+              >
+                <Plus className="size-3.5" />
+                Thêm Nguyên Liệu
+              </Button>
+            </>
           </div>
         </div>
 
@@ -728,10 +720,10 @@ export default function InventoryContainer({
                             header.id === "total_value"
                               ? "text-right"
                               : header.id === "status"
-                              ? "text-center"
-                              : header.id === "actions"
-                              ? "text-right"
-                              : ""
+                                ? "text-center"
+                                : header.id === "actions"
+                                  ? "text-right"
+                                  : ""
                           }`}
                           onClick={header.column.getToggleSortingHandler()}
                         >
@@ -743,15 +735,15 @@ export default function InventoryContainer({
                               header.id === "total_value"
                                 ? "justify-end"
                                 : header.id === "status"
-                                ? "justify-center"
-                                : header.id === "actions"
-                                ? "justify-end"
-                                : "justify-start"
+                                  ? "justify-center"
+                                  : header.id === "actions"
+                                    ? "justify-end"
+                                    : "justify-start"
                             }`}
                           >
                             {flexRender(
                               header.column.columnDef.header,
-                              header.getContext()
+                              header.getContext(),
                             )}
                             {canSort && (
                               <span className="text-stone-400">
@@ -800,7 +792,7 @@ export default function InventoryContainer({
                           <TableCell key={cell.id} className="py-2.5">
                             {flexRender(
                               cell.column.columnDef.cell,
-                              cell.getContext()
+                              cell.getContext(),
                             )}
                           </TableCell>
                         ))}

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import OrdersTableContainer from "@/components/orders/OrdersTableContainer";
 import { getOrdersAction } from "@/app/actions/orders";
 import { Receipt } from "lucide-react";
-import { getCachedAuthUser, getCachedUserProfile } from "@/lib/supabase/cached-auth";
+import { getCachedAuthUser, getCachedUserProfile, hasModuleAccess } from "@/lib/supabase/cached-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +15,10 @@ export default async function OrdersPage() {
 
   // Get current user profile for role-based permissions from cache
   const profile = await getCachedUserProfile(user.id);
+
+  if (!hasModuleAccess(profile, "orders", "view")) {
+    redirect("/pos");
+  }
 
   // Fetch initial orders for today
   const res = await getOrdersAction({ dateRange: "today" });

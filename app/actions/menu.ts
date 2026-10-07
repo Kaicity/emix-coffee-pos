@@ -1,6 +1,5 @@
 'use server';
 
-import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
 import {
@@ -8,38 +7,7 @@ import {
   CategoryFormInput,
   ToppingFormInput,
 } from '@/lib/validations/menu';
-
-/**
- * Helper to ensure the current caller is an authenticated Admin
- */
-async function verifyAdmin() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return { authorized: false, error: 'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.', supabase, user: null };
-  }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-
-  if (profile?.role !== 'admin') {
-    return {
-      authorized: false,
-      error: 'Quyền truy cập bị từ chối: Chỉ tài khoản Quản lý (Admin) mới có quyền thao tác thực đơn.',
-      supabase,
-      user,
-    };
-  }
-
-  return { authorized: true, error: null, supabase, user };
-}
+import { verifyPermission } from '@/lib/action-permissions';
 
 // ─── 1. PRODUCT ACTIONS ────────────────────────────────────────────────────────
 
@@ -49,7 +17,7 @@ export async function saveProductAction(payload: ProductFormInput): Promise<{
   error?: string;
 }> {
   try {
-    const { authorized, error: authErr, supabase } = await verifyAdmin();
+    const { authorized, error: authErr, supabase } = await verifyPermission('menu', payload.id ? 'edit' : 'create');
     if (!authorized) {
       return { success: false, error: authErr || 'Không có quyền truy cập.' };
     }
@@ -165,7 +133,7 @@ export async function saveProductAction(payload: ProductFormInput): Promise<{
 
 export async function deleteProductAction(productId: string): Promise<{ success: boolean; error?: string }> {
   try {
-    const { authorized, error: authErr, supabase } = await verifyAdmin();
+    const { authorized, error: authErr, supabase } = await verifyPermission('menu', 'delete');
     if (!authorized) {
       return { success: false, error: authErr || 'Không có quyền truy cập.' };
     }
@@ -190,7 +158,7 @@ export async function toggleProductStatusAction(
   isActive: boolean
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { authorized, error: authErr, supabase } = await verifyAdmin();
+    const { authorized, error: authErr, supabase } = await verifyPermission('menu', 'edit');
     if (!authorized) {
       return { success: false, error: authErr || 'Không có quyền truy cập.' };
     }
@@ -220,7 +188,7 @@ export async function saveCategoryAction(payload: CategoryFormInput): Promise<{
   error?: string;
 }> {
   try {
-    const { authorized, error: authErr, supabase } = await verifyAdmin();
+    const { authorized, error: authErr, supabase } = await verifyPermission('menu', payload.id ? 'edit' : 'create');
     if (!authorized) {
       return { success: false, error: authErr || 'Không có quyền truy cập.' };
     }
@@ -270,7 +238,7 @@ export async function saveCategoryAction(payload: CategoryFormInput): Promise<{
 
 export async function deleteCategoryAction(categoryId: string): Promise<{ success: boolean; error?: string }> {
   try {
-    const { authorized, error: authErr, supabase } = await verifyAdmin();
+    const { authorized, error: authErr, supabase } = await verifyPermission('menu', 'delete');
     if (!authorized) {
       return { success: false, error: authErr || 'Không có quyền truy cập.' };
     }
@@ -313,7 +281,7 @@ export async function saveToppingAction(payload: ToppingFormInput): Promise<{
   error?: string;
 }> {
   try {
-    const { authorized, error: authErr, supabase } = await verifyAdmin();
+    const { authorized, error: authErr, supabase } = await verifyPermission('menu', payload.id ? 'edit' : 'create');
     if (!authorized) {
       return { success: false, error: authErr || 'Không có quyền truy cập.' };
     }
@@ -361,7 +329,7 @@ export async function saveToppingAction(payload: ToppingFormInput): Promise<{
 
 export async function deleteToppingAction(toppingId: string): Promise<{ success: boolean; error?: string }> {
   try {
-    const { authorized, error: authErr, supabase } = await verifyAdmin();
+    const { authorized, error: authErr, supabase } = await verifyPermission('menu', 'delete');
     if (!authorized) {
       return { success: false, error: authErr || 'Không có quyền truy cập.' };
     }
@@ -387,7 +355,7 @@ export async function uploadProductImageAction(formData: FormData): Promise<{
   error?: string;
 }> {
   try {
-    const { authorized, error: authErr, supabase } = await verifyAdmin();
+    const { authorized, error: authErr, supabase } = await verifyPermission('menu', 'create');
     if (!authorized) {
       return { success: false, error: authErr || 'Không có quyền truy cập.' };
     }

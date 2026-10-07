@@ -1,15 +1,19 @@
 import { cache } from "react";
 import { createClient } from "./server";
-import { UserRole } from "@/types/database.types";
 import { User } from "@supabase/supabase-js";
+import {
+  UserProfileSummary,
+  ALL_SYSTEM_MODULES,
+  ALL_SYSTEM_ACTIONS,
+  hasModuleAccess,
+} from "@/lib/auth-permissions";
 
-export interface UserProfileSummary {
-  id: string;
-  full_name: string;
-  role: UserRole;
-  email?: string | null;
-  is_active?: boolean | null;
-}
+export {
+  type UserProfileSummary,
+  ALL_SYSTEM_MODULES,
+  ALL_SYSTEM_ACTIONS,
+  hasModuleAccess,
+};
 
 /**
  * Per-request memoized Supabase user fetching.
@@ -41,8 +45,9 @@ export const getCachedAuthUser = cache(async (): Promise<User | null> => {
 });
 
 /**
- * Per-request memoized Supabase profile fetching.
+ * Per-request memoized Supabase profile fetching with effective permissions.
  * Prevents redundant DB queries for user profile during layout & page rendering.
+ * Combines role permissions and direct user permissions for non-admin accounts.
  */
 export const getCachedUserProfile = cache(
   async (userId?: string): Promise<UserProfileSummary | null> => {
@@ -58,7 +63,7 @@ export const getCachedUserProfile = cache(
       const supabase = await createClient();
       const { data: profile, error } = await supabase
         .from("profiles")
-        .select("id, full_name, role, email, is_active")
+        .select("id, full_name, role, role_id, email, is_active")
         .eq("id", targetId)
         .single();
 
@@ -66,7 +71,60 @@ export const getCachedUserProfile = cache(
         return null;
       }
 
-      return profile as UserProfileSummary;
+      // 1. Admin accounts have full permissions across all modules
+      if (profile.role === "admin") {
+        const adminPerms: string[] = [];
+        ALL_SYSTEM_MODULES.forEach((m) => {
+          ALL_SYSTEM_ACTIONS.forEach((a) => {
+            adminPerms.push(`${m}:${a}`);
+          });
+        });
+        return {
+          ...profile,
+          permissions: adminPerms,
+        } as UserProfileSummary;
+      }
+
+      // 2. Non-admin staff: Resolve role_id and fetch effective permissions
+      let resolvedRoleId = profile.role_id;
+      if (!resolvedRoleId) {
+        const { data: roleData } = await supabase
+          .from("roles")
+          .select("id")
+          .eq("code", profile.role)
+          .maybeSingle();
+        if (roleData) {
+          resolvedRoleId = roleData.id;
+        }
+      }
+
+      // Fetch role_permissions and user_permissions in parallel
+      const [rolePermsRes, userPermsRes] = await Promise.all([
+        resolvedRoleId
+          ? supabase
+              .from("role_permissions")
+              .select("module, action")
+              .eq("role_id", resolvedRoleId)
+          : Promise.resolve({ data: [] }),
+        supabase
+          .from("user_permissions")
+          .select("module, action")
+          .eq("user_id", targetId),
+      ]);
+
+      const permSet = new Set<string>();
+      (rolePermsRes.data || []).forEach((p: { module: string; action: string }) => {
+        permSet.add(`${p.module}:${p.action}`);
+      });
+      (userPermsRes.data || []).forEach((p: { module: string; action: string }) => {
+        permSet.add(`${p.module}:${p.action}`);
+      });
+
+      return {
+        ...profile,
+        role_id: resolvedRoleId,
+        permissions: Array.from(permSet),
+      } as UserProfileSummary;
     } catch (err: unknown) {
       if (
         (err as { digest?: string })?.digest === "DYNAMIC_SERVER_USAGE" ||

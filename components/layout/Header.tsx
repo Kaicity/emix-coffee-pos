@@ -6,16 +6,14 @@ import Image from "next/image";
 import { LogOut, User, Clock, Store } from "lucide-react";
 import LogoutModal from "./LogoutModal";
 import { UserRole } from "@/types/database.types";
+import { UserProfileSummary } from "@/lib/auth-permissions";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
 interface HeaderProps {
-  userProfile?: {
-    full_name: string;
-    role: UserRole;
-  } | null;
+  userProfile?: UserProfileSummary | null;
 }
 
 export default function Header({ userProfile }: HeaderProps) {

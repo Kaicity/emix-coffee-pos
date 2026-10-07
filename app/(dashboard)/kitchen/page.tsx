@@ -1,7 +1,9 @@
+import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { OrderWithItems, OrderItemWithToppings } from '@/types/pos';
 import { OrderStatus } from '@/types/database.types';
 import KitchenDisplay from '@/components/kitchen/KitchenDisplay';
+import { getCachedAuthUser, getCachedUserProfile, hasModuleAccess } from '@/lib/supabase/cached-auth';
 
 const ACTIVE_STATUSES: OrderStatus[] = ['pending', 'preparing', 'ready'];
 
@@ -70,6 +72,16 @@ async function fetchActiveOrders(): Promise<OrderWithItems[]> {
 }
 
 export default async function KitchenPage() {
+  const user = await getCachedAuthUser();
+  if (!user) {
+    redirect("/login");
+  }
+
+  const profile = await getCachedUserProfile(user.id);
+  if (!hasModuleAccess(profile, "kitchen", "view")) {
+    redirect("/pos");
+  }
+
   const initialOrders = await fetchActiveOrders();
 
   return (

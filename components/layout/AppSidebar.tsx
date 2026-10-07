@@ -14,7 +14,8 @@ import {
   ShieldCheck,
   UserCheck,
 } from "lucide-react";
-import { UserRole } from "@/types/database.types";
+import { UserRole, ModuleKey, ActionKey } from "@/types/database.types";
+import { UserProfileSummary, hasModuleAccess } from "@/lib/auth-permissions";
 import {
   Sidebar,
   SidebarContent,
@@ -35,6 +36,8 @@ interface NavItem {
   title: string;
   url: string;
   icon: React.ElementType;
+  module?: ModuleKey;
+  action?: ActionKey;
   roles?: UserRole[];
   badge?: string;
   isActive?: (pathname: string) => boolean;
@@ -46,10 +49,7 @@ interface NavGroup {
 }
 
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
-  userProfile?: {
-    full_name: string;
-    role: UserRole;
-  } | null;
+  userProfile?: UserProfileSummary | null;
 }
 
 export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
@@ -72,18 +72,21 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
           title: "Bán Hàng",
           url: "/pos",
           icon: ShoppingBag,
+          module: "pos",
           isActive: (path) => path.startsWith("/pos"),
         },
         {
           title: "Pha Chế (KDS)",
           url: "/kitchen",
           icon: Coffee,
+          module: "kitchen",
           isActive: (path) => path.startsWith("/kitchen"),
         },
         {
           title: "Đơn Hàng",
           url: "/orders",
           icon: Receipt,
+          module: "orders",
           isActive: (path) => path.startsWith("/orders"),
         },
       ],
@@ -95,28 +98,28 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
           title: "Thực Đơn",
           url: "/menu/products",
           icon: UtensilsCrossed,
-          roles: ["admin"],
+          module: "menu",
           isActive: (path) => path.startsWith("/menu"),
         },
         {
           title: "Kho Hàng",
           url: "/inventory",
           icon: Package,
-          roles: ["admin"],
+          module: "inventory",
           isActive: (path) => path.startsWith("/inventory"),
         },
         {
           title: "Báo Cáo",
           url: "/dashboard",
           icon: BarChart3,
-          roles: ["admin"],
+          module: "reports",
           isActive: (path) => path.startsWith("/dashboard"),
         },
         {
           title: "Nhân Sự",
           url: "/staff",
           icon: UserCheck,
-          roles: ["admin"],
+          module: "staff",
           isActive: (path) => path.startsWith("/staff"),
         },
       ],
@@ -187,10 +190,17 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
       {/* Navigation Groups */}
       <SidebarContent className="py-2 gap-4">
         {navGroups.map((group) => {
-          // Filter items based on user role
-          const visibleItems = group.items.filter(
-            (item) => !item.roles || item.roles.includes(userRole),
-          );
+          // Filter items based on user permissions or roles
+          const visibleItems = group.items.filter((item) => {
+            if (isAdmin) return true;
+            if (item.module) {
+              return hasModuleAccess(userProfile, item.module, item.action || "view");
+            }
+            if (item.roles) {
+              return item.roles.includes(userRole);
+            }
+            return true;
+          });
 
           if (visibleItems.length === 0) return null;
 

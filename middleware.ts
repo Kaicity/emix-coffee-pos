@@ -64,7 +64,7 @@ export async function middleware(request: NextRequest) {
   if (user) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("role, is_active")
+      .select("role, role_id, is_active")
       .eq("id", user.id)
       .single();
 
@@ -76,7 +76,6 @@ export async function middleware(request: NextRequest) {
         url.searchParams.set("error", "account_locked");
         return NextResponse.redirect(url);
       }
-      // If on /login, let them stay on login page to see error
       return response;
     }
 
@@ -87,11 +86,60 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    // Staff trying to access admin routes -> Redirect to /pos
-    if (isAdminRoute && profile?.role === "staff") {
-      const url = request.nextUrl.clone();
-      url.pathname = "/pos";
-      return NextResponse.redirect(url);
+    // 3. For non-admin staff accessing admin routes: check module permissions
+    if (isAdminRoute && profile && profile.role !== "admin") {
+      // Map route prefix to module key
+      const moduleMap: Record<string, string> = {
+        "/menu": "menu",
+        "/dashboard": "reports",
+        "/staff": "staff",
+        "/inventory": "inventory",
+      };
+
+      const matchedModule = Object.entries(moduleMap).find(([route]) =>
+        pathname.startsWith(route)
+      )?.[1];
+
+      if (matchedModule) {
+        // Resolve role_id if not already stored on profile
+        let resolvedRoleId = profile.role_id ?? null;
+        if (!resolvedRoleId) {
+          const { data: roleData } = await supabase
+            .from("roles")
+            .select("id")
+            .eq("code", profile.role)
+            .maybeSingle();
+          resolvedRoleId = roleData?.id ?? null;
+        }
+
+        // Check role_permissions and user_permissions in parallel
+        const [rolePermRes, userPermRes] = await Promise.all([
+          resolvedRoleId
+            ? supabase
+                .from("role_permissions")
+                .select("module")
+                .eq("role_id", resolvedRoleId)
+                .eq("module", matchedModule)
+                .eq("action", "view")
+                .maybeSingle()
+            : Promise.resolve({ data: null }),
+          supabase
+            .from("user_permissions")
+            .select("module")
+            .eq("user_id", user.id)
+            .eq("module", matchedModule)
+            .eq("action", "view")
+            .maybeSingle(),
+        ]);
+
+        const hasAccess = !!(rolePermRes.data || userPermRes.data);
+
+        if (!hasAccess) {
+          const url = request.nextUrl.clone();
+          url.pathname = "/pos";
+          return NextResponse.redirect(url);
+        }
+      }
     }
   }
 

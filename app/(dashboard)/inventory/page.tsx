@@ -6,7 +6,7 @@ import {
 } from "@/app/actions/inventory";
 import InventoryContainer from "@/components/inventory/InventoryContainer";
 import { Package } from "lucide-react";
-import { getCachedAuthUser, getCachedUserProfile } from "@/lib/supabase/cached-auth";
+import { getCachedAuthUser, getCachedUserProfile, hasModuleAccess } from "@/lib/supabase/cached-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,7 @@ export default async function InventoryPage() {
   // Get current user profile for role-based permissions from cache
   const profile = await getCachedUserProfile(user.id);
 
-  if (profile?.role !== "admin") {
+  if (!hasModuleAccess(profile, "inventory", "view")) {
     redirect("/pos");
   }
 

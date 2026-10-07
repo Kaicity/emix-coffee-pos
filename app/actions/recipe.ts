@@ -1,40 +1,9 @@
-﻿'use server';
+'use server';
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { ProductRecipeRow, ToppingRecipeRow } from '@/types/database.types';
-
-/**
- * Helper to ensure the current caller is an authenticated Admin
- */
-async function verifyAdmin() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return { authorized: false, error: 'Phien lam viec da het han. Vui long dang nhap lai.', supabase, user: null };
-  }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-
-  if (profile?.role !== 'admin') {
-    return {
-      authorized: false,
-      error: 'Quyen truy cap bi tu choi: Chi tai khoan Quan ly (Admin) moi co quyen thao tac cong thuc.',
-      supabase,
-      user,
-    };
-  }
-
-  return { authorized: true, error: null, supabase, user };
-}
+import { verifyPermission } from '@/lib/action-permissions';
 
 // ─── PRODUCT RECIPE ACTIONS ──────────────────────────────────────────────────
 
@@ -78,7 +47,7 @@ export async function saveProductRecipeAction(payload: SaveProductRecipePayload)
   error?: string;
 }> {
   try {
-    const { authorized, error: authErr, supabase } = await verifyAdmin();
+    const { authorized, error: authErr, supabase } = await verifyPermission('recipes', 'edit');
     if (!authorized) {
       return { success: false, error: authErr || 'Khong co quyen truy cap.' };
     }
@@ -131,7 +100,7 @@ export async function deleteProductRecipesBySizeAction(
   size_id: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { authorized, error: authErr, supabase } = await verifyAdmin();
+    const { authorized, error: authErr, supabase } = await verifyPermission('recipes', 'edit');
     if (!authorized) {
       return { success: false, error: authErr || 'Khong co quyen truy cap.' };
     }
@@ -193,7 +162,7 @@ export async function saveToppingRecipeAction(payload: SaveToppingRecipePayload)
   error?: string;
 }> {
   try {
-    const { authorized, error: authErr, supabase } = await verifyAdmin();
+    const { authorized, error: authErr, supabase } = await verifyPermission('recipes', 'edit');
     if (!authorized) {
       return { success: false, error: authErr || 'Khong co quyen truy cap.' };
     }

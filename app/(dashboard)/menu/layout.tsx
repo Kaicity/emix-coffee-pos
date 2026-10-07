@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import MenuNavLinkClient from "@/components/menu/MenuNavLinkClient";
-import { getCachedAuthUser, getCachedUserProfile } from "@/lib/supabase/cached-auth";
+import { getCachedAuthUser, getCachedUserProfile, hasModuleAccess } from "@/lib/supabase/cached-auth";
 
 export default async function MenuLayout({
   children,
@@ -15,7 +15,7 @@ export default async function MenuLayout({
 
   const profile = await getCachedUserProfile(user.id);
 
-  if (profile?.role !== "admin") {
+  if (!hasModuleAccess(profile, "menu", "view")) {
     redirect("/pos");
   }
 

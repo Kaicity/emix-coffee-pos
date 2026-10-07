@@ -8,6 +8,7 @@ import {
   StockAdjustmentInput,
 } from '@/lib/validations/inventory';
 import { Ingredient, InventoryTransaction, InventoryTxType } from '@/types/database.types';
+import { verifyPermission } from '@/lib/action-permissions';
 
 // ─── Phase 11 Types ─────────────────────────────────────────────────────────
 
@@ -76,25 +77,6 @@ async function getAuthUser() {
   return { authorized: true, error: null, supabase, user, profile };
 }
 
-/**
- * Helper to verify Admin privileges
- */
-async function verifyAdmin() {
-  const auth = await getAuthUser();
-  if (!auth.authorized) {
-    return auth;
-  }
-
-  if (auth.profile?.role !== 'admin') {
-    return {
-      ...auth,
-      authorized: false,
-      error: 'Quyền truy cập bị từ chối: Chỉ tài khoản Quản lý (Admin) mới có quyền thực hiện thao tác này.',
-    };
-  }
-
-  return auth;
-}
 
 // ─── 1. INGREDIENT ACTIONS ──────────────────────────────────────────────────
 
@@ -257,7 +239,7 @@ export async function saveIngredientAction(payload: IngredientFormInput): Promis
   error?: string;
 }> {
   try {
-    const { authorized, error: authErr, supabase, user } = await verifyAdmin();
+    const { authorized, error: authErr, supabase, user } = await verifyPermission('inventory', payload.id ? 'edit' : 'create');
     if (!authorized) {
       return { success: false, error: authErr || 'Không có quyền thao tác.' };
     }
@@ -363,7 +345,7 @@ export async function deleteIngredientAction(id: string): Promise<{
   error?: string;
 }> {
   try {
-    const { authorized, error: authErr, supabase } = await verifyAdmin();
+    const { authorized, error: authErr, supabase } = await verifyPermission('inventory', 'delete');
     if (!authorized) {
       return { success: false, error: authErr || 'Không có quyền thao tác.' };
     }
@@ -403,7 +385,7 @@ export async function toggleIngredientActiveAction(
   error?: string;
 }> {
   try {
-    const { authorized, error: authErr, supabase } = await verifyAdmin();
+    const { authorized, error: authErr, supabase } = await verifyPermission('inventory', 'edit');
     if (!authorized) {
       return { success: false, error: authErr || 'Không có quyền thao tác.' };
     }

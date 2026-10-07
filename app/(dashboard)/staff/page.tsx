@@ -8,7 +8,7 @@ import StaffContainer from "@/components/staff/StaffContainer";
 import { ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { getCachedAuthUser, getCachedUserProfile } from "@/lib/supabase/cached-auth";
+import { getCachedAuthUser, getCachedUserProfile, hasModuleAccess } from "@/lib/supabase/cached-auth";
 
 export const metadata: Metadata = {
   title: "Quản Lý Nhân Viên & Phân Quyền | E-Mix Coffee POS",
@@ -26,10 +26,10 @@ export default async function StaffPage() {
     redirect("/login");
   }
 
-  // 2. Fetch profile to verify Admin role from memoized cache
+  // 2. Fetch profile to verify staff module permission from memoized cache
   const profile = await getCachedUserProfile(user.id);
 
-  if (profile?.role !== "admin") {
+  if (!hasModuleAccess(profile, "staff", "view")) {
     return (
       <div className="flex h-full min-h-[500px] flex-col items-center justify-center p-6 text-center">
         <div className="size-16 rounded-2xl bg-amber-100 flex items-center justify-center text-amber-700 mb-4">
@@ -39,8 +39,7 @@ export default async function StaffPage() {
           Quyền Truy Cập Bị Giới Hạn
         </h2>
         <p className="mt-2 text-sm text-stone-500 max-w-md">
-          Chỉ tài khoản Quản trị viên (Admin) mới có quyền truy cập màn hình
-          Quản lý nhân sự và Phân quyền hệ thống.
+          Tài khoản của bạn chưa được cấp quyền truy cập phân hệ Quản lý nhân sự và Phân quyền hệ thống.
         </p>
         <div className="mt-6">
           <Button

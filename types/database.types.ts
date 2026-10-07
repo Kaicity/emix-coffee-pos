@@ -561,6 +561,30 @@ export interface Database {
         };
         Relationships: [];
       };
+      user_permissions: {
+        Row: {
+          id: string;
+          user_id: string;
+          module: string;
+          action: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          module: string;
+          action: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          module?: string;
+          action?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -607,6 +631,7 @@ export interface ToppingRecipeWithIngredient extends ToppingRecipeRow {
 // Phase 13: Staff & RBAC Types
 export type Role = Database['public']['Tables']['roles']['Row'];
 export type RolePermission = Database['public']['Tables']['role_permissions']['Row'];
+export type UserPermission = Database['public']['Tables']['user_permissions']['Row'];
 
 export type ModuleKey =
   | 'pos'
@@ -619,7 +644,7 @@ export type ModuleKey =
   | 'staff'
   | 'shifts';
 
-export type ActionKey = 'view' | 'create' | 'edit' | 'delete' | 'approve';
+export type ActionKey = 'view' | 'create' | 'edit' | 'delete';
 
 export interface StaffUser extends Profile {
   role_detail?: Role | null;
@@ -628,5 +653,9 @@ export interface StaffUser extends Profile {
 export interface RoleWithPermissions extends Role {
   permissions: RolePermission[];
   user_count?: number;
+}
+
+export interface StaffUserWithPermissions extends StaffUser {
+  user_permissions: UserPermission[];
 }
 

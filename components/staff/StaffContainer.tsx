@@ -27,12 +27,14 @@ import {
   RefreshCw,
   Shield,
   Filter,
+  UserCog,
 } from "lucide-react";
 import StaffTable from "./StaffTable";
 import StaffFormModal from "./StaffFormModal";
 import ResetPinModal from "./ResetPinModal";
 import DeleteStaffModal from "./DeleteStaffModal";
 import RolePermissionMatrix from "./RolePermissionMatrix";
+import UserPermissionPanel from "./UserPermissionPanel";
 import { toast } from "sonner";
 
 interface StaffContainerProps {
@@ -276,6 +278,13 @@ export default function StaffContainer({
             <Shield className="size-3.5" />
             Phân Quyền Vai Trò (Roles & RBAC)
           </TabsTrigger>
+          <TabsTrigger
+            value="user_permissions"
+            className="data-[state=active]:bg-white data-[state=active]:text-amber-800 data-[state=active]:shadow-sm text-xs font-semibold gap-1.5 py-1.5 px-4"
+          >
+            <UserCog className="size-3.5" />
+            Phân Quyền Người Dùng
+          </TabsTrigger>
         </TabsList>
 
         {/* TAB 1: DANH SÁCH NHÂN VIÊN */}
@@ -356,6 +365,27 @@ export default function StaffContainer({
         {/* TAB 2: PHÂN QUYỀN VAI TRÒ */}
         <TabsContent value="roles_rbac" className="space-y-4">
           <RolePermissionMatrix
+            roles={roles}
+            onRefresh={handleRefresh}
+          />
+        </TabsContent>
+
+        {/* TAB 3: PHÂN QUYỀN NGƯỜI DÙNG */}
+        <TabsContent value="user_permissions" className="space-y-4">
+          <div className="bg-amber-50/50 border border-amber-200/70 rounded-xl px-4 py-3">
+            <div className="flex items-start gap-2.5">
+              <UserCog className="size-4 text-amber-700 mt-0.5 shrink-0" />
+              <div>
+                <div className="text-xs font-bold text-amber-900">Phân Quyền Trực Tiếp Cho Nhân Viên</div>
+                <div className="text-xs text-amber-700 mt-0.5">
+                  Cấu hình quyền truy cập từng chức năng (Xem / Thêm / Sửa / Xóa) riêng biệt cho từng nhân viên,
+                  độc lập với quyền của vai trò (Role) được gán. Quyền người dùng sẽ ghi đè quyền vai trò khi được thiết lập.
+                </div>
+              </div>
+            </div>
+          </div>
+          <UserPermissionPanel
+            staffList={staffList}
             roles={roles}
             onRefresh={handleRefresh}
           />

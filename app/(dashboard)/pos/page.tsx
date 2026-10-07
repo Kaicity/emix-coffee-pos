@@ -1,11 +1,35 @@
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import PosContainer from "@/components/pos/PosContainer";
 import { ProductWithSizeAndTopping } from "@/types/pos";
 import { Category, Topping, Product, ProductSize } from "@/types/database.types";
+import { getCachedAuthUser, getCachedUserProfile, hasModuleAccess } from "@/lib/supabase/cached-auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function PosPage() {
+  const user = await getCachedAuthUser();
+  if (!user) {
+    redirect("/login");
+  }
+
+  const profile = await getCachedUserProfile(user.id);
+  if (!hasModuleAccess(profile, "pos", "view")) {
+    if (hasModuleAccess(profile, "kitchen", "view")) {
+      redirect("/kitchen");
+    } else if (hasModuleAccess(profile, "orders", "view")) {
+      redirect("/orders");
+    } else if (hasModuleAccess(profile, "menu", "view")) {
+      redirect("/menu/products");
+    } else if (hasModuleAccess(profile, "inventory", "view")) {
+      redirect("/inventory");
+    } else if (hasModuleAccess(profile, "reports", "view")) {
+      redirect("/dashboard");
+    } else {
+      redirect("/staff");
+    }
+  }
+
   const supabase = await createClient();
 
   // Fetch initial POS data in parallel (Categories, Products, Sizes, Toppings, Active Orders, Recipes, Ingredients)

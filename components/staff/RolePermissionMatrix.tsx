@@ -124,10 +124,9 @@ const ACTIONS: { key: ActionKey; label: string }[] = [
   { key: "create", label: "Thêm" },
   { key: "edit", label: "Sửa" },
   { key: "delete", label: "Xóa" },
-  { key: "approve", label: "Duyệt" },
 ];
 
-const TOTAL_POSSIBLE_PERMISSIONS = MODULES.length * ACTIONS.length; // 45
+const TOTAL_POSSIBLE_PERMISSIONS = MODULES.length * ACTIONS.length; // 36
 
 export default function RolePermissionMatrix({
   roles,

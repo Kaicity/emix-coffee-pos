@@ -5,7 +5,7 @@ import {
 } from "@/app/actions/analytics";
 import DashboardContainer from "@/components/dashboard/DashboardContainer";
 import { BarChart3 } from "lucide-react";
-import { getCachedAuthUser, getCachedUserProfile } from "@/lib/supabase/cached-auth";
+import { getCachedAuthUser, getCachedUserProfile, hasModuleAccess } from "@/lib/supabase/cached-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -64,10 +64,10 @@ export default async function AdminDashboardPage() {
     redirect("/login");
   }
 
-  // Verify Admin role using cached profile
+  // Verify access using cached profile
   const profile = await getCachedUserProfile(user.id);
 
-  if (profile?.role !== "admin") {
+  if (!hasModuleAccess(profile, "reports", "view")) {
     redirect("/pos");
   }
 

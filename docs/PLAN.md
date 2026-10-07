@@ -349,13 +349,41 @@
   - [x] Danh sách Role: Admin, Staff, ...
   - [x] Tạo/Sửa Role
   - [x] Permission matrix theo Module
-  - [x] Checkbox: Xem / Thêm / Sửa / Xóa / Duyệt
+  - [x] Checkbox: Xem / Thêm / Sửa / Xóa (Bỏ quyền Duyệt)
   - [x] Checkbox "Toàn quyền" cho từng module
   - [x] Checkbox "Chọn tất cả"
   - [x] Không cho xóa System Role
   - [x] Hiển thị số lượng permission đang được cấp
 
----
+- [x] **Task 13.5: Phân Quyền Module Trực Tiếp Cho Từng User**
+  - [x] Migration bảng `user_permissions` (user_id, module, action) với RLS chỉ Admin quản lý.
+  - [x] Bỏ action `approve` khỏi hệ thống, chỉ giữ 4 actions: `view` / `create` / `edit` / `delete` (36 quyền tổng = 9 module × 4 action).
+  - [x] Server Actions: `getUserPermissionsAction` & `updateUserPermissionsAction` trong `app/actions/staff.ts`.
+  - [x] Component `components/staff/UserPermissionPanel.tsx`:
+    - [x] Panel 2 cột: Danh sách nhân viên (Staff) bên trái + Ma trận quyền bên phải.
+    - [x] Tìm kiếm nhân viên theo tên/email/SĐT.
+    - [x] Ma trận Checkbox: Xem / Thêm / Sửa / Xóa theo từng Module.
+    - [x] Checkbox "Toàn quyền" từng module & Checkbox "Chọn tất cả".
+    - [x] Hiển thị nhãn "role" nhỏ để tham khảo quyền từ Role được gán.
+    - [x] Nút Lưu Quyền với trạng thái animate khi có thay đổi chưa lưu.
+    - [x] Không cho phân quyền user với tài khoản Admin (Admin luôn toàn quyền).
+  - [x] Tab mới "Phân Quyền Người Dùng" trong `StaffContainer.tsx` (Tab thứ 3).
+
+- [x] **Task 13.6: Tích Hợp Quyền Thực Thi & Điều Hướng Động Vào Sidebar & Route Guards**
+  - [x] Tạo helper client-safe `lib/auth-permissions.ts` và hàm `hasModuleAccess()`.
+  - [x] Mở rộng `getCachedUserProfile()` trong `lib/supabase/cached-auth.ts` để nạp danh sách permissions hiệu dụng (kết hợp `role_permissions` của vai trò và `user_permissions` riêng của người dùng).
+  - [x] Tối ưu `components/layout/AppSidebar.tsx`: Lọc hiển thị động toàn bộ menu Vận Hành Quầy & Quản Trị Hệ Thống theo quyền hạn module của tài khoản thay vì chỉ dựa vào role `admin` cứng.
+  - [x] Cập nhật `middleware.ts` và các route guards (`/menu`, `/inventory`, `/dashboard`, `/staff`, `/kitchen`, `/orders`, `/pos`) cho phép nhân viên đã được phân quyền truy cập và thao tác đúng module.
+  - [x] Tự động nạp quyền vai trò mặc định vào ma trận checkbox `UserPermissionPanel.tsx` khi nhân viên chưa có phân quyền riêng, hiển thị trực quan và tránh mất quyền cũ khi thêm quyền mới.
+  - [x] Tự động revalidate layout khi admin lưu quyền vai trò hoặc quyền người dùng (`revalidatePath('/', 'layout')`).
+
+- [x] **Bugfix 13.6.1: Sửa lỗi phân quyền không hoạt động đúng (10/2026)**
+  - [x] **Middleware**: Sửa `middleware.ts` từ chỗ chỉ block toàn bộ staff khỏi admin routes → kiểm tra `role_permissions` + `user_permissions` trong DB, cho phép nhân viên có quyền `view` trên module tương ứng truy cập.
+  - [x] **Server Actions**: Tạo helper dùng chung `lib/action-permissions.ts` với hàm `verifyPermission(module, action)` thay thế `verifyAdmin()` cứng nhắc. Hàm mới kiểm tra cả role và user permissions.
+  - [x] **`app/actions/menu.ts`**: Thay tất cả `verifyAdmin()` → `verifyPermission('menu', action)` với action phù hợp (create/edit/delete).
+  - [x] **`app/actions/recipe.ts`**: Thay `verifyAdmin()` → `verifyPermission('recipes', 'edit')`.
+  - [x] **`app/actions/inventory.ts`**: Thay `verifyAdmin()` → `verifyPermission('inventory', action)`.
+  - [x] **`app/actions/staff.ts`**: Thay `verifyAdmin()` → `verifyPermission('staff', action)` theo từng operation (view/create/edit/delete).
 
 ## Phase 14: Quản Lý Ca Làm Việc, Chấm Công & Bàn Giao Tiền Mặt (Shifts & Cash Drawer)
 
