@@ -1,38 +1,33 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedAuthUser, getCachedUserProfile } from "@/lib/supabase/cached-auth";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import AppSidebar from "@/components/layout/AppSidebar";
 import Header from "@/components/layout/Header";
+import RouteProgressBar from "@/components/layout/RouteProgressBar";
+
+export const dynamic = "force-dynamic";
 
 export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-
-  // Get logged in user from session
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Get logged in user and profile from memoized cache
+  const user = await getCachedAuthUser();
 
   if (!user) {
     redirect("/login");
   }
 
-  // Fetch profile for role & full name
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, role")
-    .eq("id", user.id)
-    .single();
+  const profile = await getCachedUserProfile(user.id);
 
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false";
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
+      <RouteProgressBar />
       <div className="flex h-screen w-full overflow-hidden bg-[#faf7f5] text-stone-900">
         <AppSidebar userProfile={profile} />
 

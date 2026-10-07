@@ -1,6 +1,5 @@
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import {
   getStaffListAction,
   getRolesWithPermissionsAction,
@@ -9,6 +8,7 @@ import StaffContainer from "@/components/staff/StaffContainer";
 import { ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { getCachedAuthUser, getCachedUserProfile } from "@/lib/supabase/cached-auth";
 
 export const metadata: Metadata = {
   title: "Quản Lý Nhân Viên & Phân Quyền | E-Mix Coffee POS",
@@ -16,24 +16,18 @@ export const metadata: Metadata = {
     "Quản lý danh sách nhân viên, tài khoản và ma trận phân quyền vai trò",
 };
 
-export default async function StaffPage() {
-  const supabase = await createClient();
+export const dynamic = "force-dynamic";
 
-  // 1. Check current authenticated user
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+export default async function StaffPage() {
+  // 1. Check current authenticated user from memoized cache
+  const user = await getCachedAuthUser();
 
   if (!user) {
     redirect("/login");
   }
 
-  // 2. Fetch profile to verify Admin role
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, role, full_name")
-    .eq("id", user.id)
-    .single();
+  // 2. Fetch profile to verify Admin role from memoized cache
+  const profile = await getCachedUserProfile(user.id);
 
   if (profile?.role !== "admin") {
     return (

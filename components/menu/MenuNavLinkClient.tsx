@@ -16,6 +16,7 @@ export default function MenuNavLinkClient({ href, label }: MenuNavLinkClientProp
   return (
     <Link
       href={href}
+      prefetch={true}
       className={cn(
         "relative px-4 py-3 text-sm font-semibold transition-colors duration-200 border-b-2 -mb-px",
         isActive

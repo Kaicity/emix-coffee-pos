@@ -58,6 +58,12 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
   const userRole: UserRole = userProfile?.role || "staff";
   const isAdmin = userRole === "admin";
 
+  const [pendingUrl, setPendingUrl] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    setPendingUrl(null);
+  }, [pathname]);
+
   const navGroups: NavGroup[] = [
     {
       label: "Vận Hành Quầy",
@@ -87,7 +93,7 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
       items: [
         {
           title: "Thực Đơn",
-          url: "/menu",
+          url: "/menu/products",
           icon: UtensilsCrossed,
           roles: ["admin"],
           isActive: (path) => path.startsWith("/menu"),
@@ -117,9 +123,12 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
     },
   ];
 
-  const handleLinkClick = () => {
+  const handleLinkClick = (url: string) => {
     if (isMobile) {
       setOpenMobile(false);
+    }
+    if (url !== pathname) {
+      setPendingUrl(url);
     }
   };
 
@@ -133,7 +142,8 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
       <SidebarHeader className="border-b border-stone-800/80 p-3">
         <Link
           href="/pos"
-          onClick={handleLinkClick}
+          prefetch={true}
+          onClick={() => handleLinkClick("/pos")}
           className="
       flex items-center gap-3 rounded-xl p-1
       transition-colors hover:bg-stone-800/60
@@ -195,6 +205,7 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
                     const active = item.isActive
                       ? item.isActive(pathname)
                       : pathname === item.url;
+                    const isPending = pendingUrl === item.url && !active;
                     const Icon = item.icon;
 
                     return (
@@ -206,18 +217,23 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
                           className={`h-10 rounded-xl text-sm font-semibold transition-all ${
                             active
                               ? "bg-amber-500 text-stone-950 font-bold hover:bg-amber-400 hover:text-stone-950 shadow-sm shadow-amber-500/20 data-[active=true]:bg-amber-500 data-[active=true]:text-stone-950"
+                              : isPending
+                              ? "bg-stone-800 text-amber-300 ring-1 ring-amber-500/50 animate-pulse"
                               : "text-stone-300 hover:text-stone-100 hover:bg-stone-800/80 active:bg-stone-800"
                           }`}
                         >
                           <Link
                             href={item.url}
-                            onClick={handleLinkClick}
+                            prefetch={true}
+                            onClick={() => handleLinkClick(item.url)}
                             className="flex items-center gap-3 w-full"
                           >
                             <Icon
                               className={`size-5 shrink-0 transition-colors ${
                                 active
                                   ? "text-stone-950"
+                                  : isPending
+                                  ? "text-amber-400 animate-spin-slow"
                                   : "text-amber-400/90 group-hover/menu-button:text-amber-300"
                               }`}
                             />

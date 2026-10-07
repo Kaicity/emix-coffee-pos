@@ -2,19 +2,18 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import CategoriesTableContainer from "@/components/menu/categories/CategoriesTableContainer";
 import { Category, Product } from "@/types/database.types";
+import { getCachedAuthUser } from "@/lib/supabase/cached-auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function MenuCategoriesPage() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCachedAuthUser();
 
   if (!user) {
     redirect("/login");
   }
+
+  const supabase = await createClient();
 
   const [categoriesRes, productsRes] = await Promise.all([
     supabase

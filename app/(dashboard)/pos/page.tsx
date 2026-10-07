@@ -8,34 +8,48 @@ export const dynamic = "force-dynamic";
 export default async function PosPage() {
   const supabase = await createClient();
 
-  // Fetch initial POS data in parallel (Categories, Products, Sizes, Toppings, Active Orders/Pagers)
-  const [categoriesRes, productsRes, sizesRes, toppingsRes, activeOrdersRes] =
-    await Promise.all([
-      supabase
-        .from("categories")
-        .select("*")
-        .eq("is_active", true)
-        .order("display_order", { ascending: true }),
-      supabase
-        .from("products")
-        .select("*")
-        .eq("is_active", true)
-        .order("name", { ascending: true }),
-      supabase
-        .from("product_sizes")
-        .select("*")
-        .order("price_adjustment", { ascending: true }),
-      supabase
-        .from("toppings")
-        .select("*")
-        .eq("is_active", true)
-        .order("name", { ascending: true }),
-      supabase
-        .from("orders")
-        .select("pager_number")
-        .in("status", ["pending", "preparing", "ready"])
-        .not("pager_number", "is", null),
-    ]);
+  // Fetch initial POS data in parallel (Categories, Products, Sizes, Toppings, Active Orders, Recipes, Ingredients)
+  const [
+    categoriesRes,
+    productsRes,
+    sizesRes,
+    toppingsRes,
+    activeOrdersRes,
+    recipesRes,
+    ingredientsRes,
+  ] = await Promise.all([
+    supabase
+      .from("categories")
+      .select("*")
+      .eq("is_active", true)
+      .order("display_order", { ascending: true }),
+    supabase
+      .from("products")
+      .select("*")
+      .eq("is_active", true)
+      .order("name", { ascending: true }),
+    supabase
+      .from("product_sizes")
+      .select("*")
+      .order("price_adjustment", { ascending: true }),
+    supabase
+      .from("toppings")
+      .select("*")
+      .eq("is_active", true)
+      .order("name", { ascending: true }),
+    supabase
+      .from("orders")
+      .select("pager_number")
+      .in("status", ["pending", "preparing", "ready"])
+      .not("pager_number", "is", null),
+    supabase
+      .from("product_recipes")
+      .select("product_id, size_id, ingredient_id"),
+    supabase
+      .from("ingredients")
+      .select("id, current_stock, min_stock")
+      .eq("is_active", true),
+  ]);
 
   const categories = (categoriesRes.data || []) as Category[];
   const rawProducts = (productsRes.data || []) as Product[];
@@ -56,16 +70,6 @@ export default async function PosPage() {
   const lowStockProductIds: string[] = [];
 
   try {
-    const [recipesRes, ingredientsRes] = await Promise.all([
-      supabase
-        .from("product_recipes")
-        .select("product_id, size_id, ingredient_id"),
-      supabase
-        .from("ingredients")
-        .select("id, current_stock, min_stock")
-        .eq("is_active", true),
-    ]);
-
     if (recipesRes.data && ingredientsRes.data) {
       const recipes = recipesRes.data;
       const ingMap = new Map<string, { current_stock: number; min_stock: number }>();

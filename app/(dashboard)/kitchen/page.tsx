@@ -5,6 +5,8 @@ import KitchenDisplay from '@/components/kitchen/KitchenDisplay';
 
 const ACTIVE_STATUSES: OrderStatus[] = ['pending', 'preparing', 'ready'];
 
+export const dynamic = 'force-dynamic';
+
 async function fetchActiveOrders(): Promise<OrderWithItems[]> {
   const supabase = await createClient();
 

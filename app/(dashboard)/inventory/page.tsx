@@ -1,4 +1,3 @@
-import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import {
   getIngredientsAction,
@@ -7,26 +6,19 @@ import {
 } from "@/app/actions/inventory";
 import InventoryContainer from "@/components/inventory/InventoryContainer";
 import { Package } from "lucide-react";
+import { getCachedAuthUser, getCachedUserProfile } from "@/lib/supabase/cached-auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function InventoryPage() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCachedAuthUser();
 
   if (!user) {
     redirect("/login");
   }
 
-  // Get current user profile for role-based permissions
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role, full_name")
-    .eq("id", user.id)
-    .single();
+  // Get current user profile for role-based permissions from cache
+  const profile = await getCachedUserProfile(user.id);
 
   if (profile?.role !== "admin") {
     redirect("/pos");

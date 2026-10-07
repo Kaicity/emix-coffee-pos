@@ -1,4 +1,3 @@
-import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import {
   getDashboardAnalyticsAction,
@@ -6,6 +5,7 @@ import {
 } from "@/app/actions/analytics";
 import DashboardContainer from "@/components/dashboard/DashboardContainer";
 import { BarChart3 } from "lucide-react";
+import { getCachedAuthUser, getCachedUserProfile } from "@/lib/supabase/cached-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -58,22 +58,14 @@ const DEFAULT_DATA: DashboardAnalyticsData = {
 };
 
 export default async function AdminDashboardPage() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCachedAuthUser();
 
   if (!user) {
     redirect("/login");
   }
 
-  // Verify Admin role
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
+  // Verify Admin role using cached profile
+  const profile = await getCachedUserProfile(user.id);
 
   if (profile?.role !== "admin") {
     redirect("/pos");

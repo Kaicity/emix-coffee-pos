@@ -2,19 +2,18 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import ProductsTableContainer from "@/components/menu/products/ProductsTableContainer";
 import { Category, Product, ProductSize, Topping, Ingredient } from "@/types/database.types";
+import { getCachedAuthUser } from "@/lib/supabase/cached-auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function MenuProductsPage() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCachedAuthUser();
 
   if (!user) {
     redirect("/login");
   }
+
+  const supabase = await createClient();
 
   // Fetch full menu data in parallel
   const [categoriesRes, productsRes, sizesRes, toppingsRes, productToppingsRes, ingredientsRes] =

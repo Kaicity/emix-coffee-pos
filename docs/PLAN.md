@@ -215,6 +215,11 @@
   - [x] Skeleton loader xuất hiện mượt mà khi fetch dữ liệu.
   - [x] Empty state trực quan khi chưa chọn món hoặc hàng đợi pha chế đang trống.
   - [x] Toast & Audio notification thông báo đơn mới hoặc đổi trạng thái pha chế.
+  - [x] Tối ưu hóa hiệu năng và UX chuyển route:
+    - [x] Thêm `loading.tsx` skeleton chuyên biệt cho từng page (`pos`, `kitchen`, `orders`, `dashboard`, `inventory`, `staff`, `menu/*`).
+    - [x] Tích hợp thanh tiến trình điều hướng `RouteProgressBar` và phản hồi pending state lập tức trên `AppSidebar`.
+    - [x] Khử trùng lặp truy vấn Auth & User Profile per-request qua React `cache()`.
+    - [x] Song song hóa toàn bộ queries khởi tạo trong `PosPage` (7 queries đồng thời) giúp tải trang tức thì.
 
 - [x] **Task 8.2: Kiểm Thử Responsive & Thao Tác Cảm Ứng (Touchscreen UI)**
   - [x] Thử nghiệm giao diện trên kích thước màn hình Tablet (1024x768) và Desktop (1920x1080).
