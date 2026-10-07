@@ -44,7 +44,8 @@ export async function middleware(request: NextRequest) {
   const isAdminRoute =
     pathname.startsWith("/menu") ||
     pathname.startsWith("/dashboard") ||
-    pathname.startsWith("/staff");
+    pathname.startsWith("/staff") ||
+    pathname.startsWith("/inventory");
   const isProtectedRoute =
     pathname.startsWith("/pos") ||
     pathname.startsWith("/kitchen") ||
@@ -59,22 +60,35 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // 2. Authenticated user visiting /login -> Redirect to /pos
-  if (user && isLoginPage) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/pos";
-    return NextResponse.redirect(url);
-  }
-
-  // 3. Authenticated staff trying to access admin routes -> Check role in profiles
-  if (user && isAdminRoute) {
+  // 2. Authenticated user checks (Account status & RBAC)
+  if (user) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("role")
+      .select("role, is_active")
       .eq("id", user.id)
       .single();
 
-    if (profile?.role === "staff") {
+    // Check if account is locked / inactive
+    if (profile && profile.is_active === false) {
+      if (isProtectedRoute) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/login";
+        url.searchParams.set("error", "account_locked");
+        return NextResponse.redirect(url);
+      }
+      // If on /login, let them stay on login page to see error
+      return response;
+    }
+
+    // Active user visiting /login -> Redirect to dashboard (Admin) or POS (Staff)
+    if (isLoginPage) {
+      const url = request.nextUrl.clone();
+      url.pathname = profile?.role === "admin" ? "/dashboard" : "/pos";
+      return NextResponse.redirect(url);
+    }
+
+    // Staff trying to access admin routes -> Redirect to /pos
+    if (isAdminRoute && profile?.role === "staff") {
       const url = request.nextUrl.clone();
       url.pathname = "/pos";
       return NextResponse.redirect(url);

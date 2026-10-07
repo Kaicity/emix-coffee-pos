@@ -25,6 +25,7 @@ import { formatCurrency } from "@/lib/utils";
 import { ArrowUpDown, Download, PieChart, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import * as XLSX from "xlsx";
 
 interface ProductProfitAnalysisTableProps {
   products: ProductProfitabilityItem[];
@@ -109,7 +110,194 @@ export default function ProductProfitAnalysisTable({
     }
   };
 
-  // Xuất file CSV / Excel hỗ trợ tiếng Việt chuẩn UTF-8 BOM
+  // Xuất file Excel (.xlsx) chuẩn định dạng nhiều Sheet kèm độ rộng cột và tính tổng
+  const handleExportExcel = () => {
+    try {
+      const wb = XLSX.utils.book_new();
+
+      // 1. TÍNH TOÁN DỮ LIỆU TỔNG CỘNG
+      const totalProductQty = products.reduce((acc, p) => acc + p.quantitySold, 0);
+      const totalProductRevenue = products.reduce((acc, p) => acc + p.revenue, 0);
+      const totalProductCogs = products.reduce((acc, p) => acc + p.cogs, 0);
+      const totalProductProfit = products.reduce((acc, p) => acc + p.grossProfit, 0);
+      const avgMargin = totalProductRevenue > 0 ? ((totalProductProfit / totalProductRevenue) * 100).toFixed(1) : "0.0";
+
+      // 2. SHEET 1: XẾP HẠNG MÓN ĂN
+      const productSheetData: (string | number)[][] = [
+        ["BÁO CÁO PHÂN TÍCH LỢI NHUẬN TỪNG MÓN ĂN - E-MIX COFFEE POS"],
+        [`Kỳ báo cáo: ${timeRangeLabel}`, "", "", `Thời gian xuất: ${new Date().toLocaleString("vi-VN")}`],
+        [],
+        [
+          "Hạng",
+          "Tên Món Ăn",
+          "Danh Mục",
+          "Số Lượng Bán (Ly)",
+          "Doanh Thu (VNĐ)",
+          "Giá Vốn COGS (VNĐ)",
+          "Lợi Nhuận Gộp (VNĐ)",
+          "Biên Lợi Nhuận (%)",
+          "Tỷ Trọng Đóng Góp LN (%)",
+          "Phân Loại Biên LN",
+        ],
+      ];
+
+      products.forEach((p, idx) => {
+        const tierLabel =
+          p.marginTier === "high"
+            ? "Biên cao (>=70%)"
+            : p.marginTier === "medium"
+              ? "Trung bình (50-69%)"
+              : "Biên mỏng (<50%)";
+
+        productSheetData.push([
+          idx + 1,
+          p.productName,
+          p.categoryName,
+          p.quantitySold,
+          p.revenue,
+          p.cogs,
+          p.grossProfit,
+          `${p.profitMargin}%`,
+          `${p.profitContribution}%`,
+          tierLabel,
+        ]);
+      });
+
+      // Thêm dòng tổng cộng
+      productSheetData.push([]);
+      productSheetData.push([
+        "TỔNG CỘNG",
+        `${products.length} món`,
+        "-",
+        totalProductQty,
+        totalProductRevenue,
+        totalProductCogs,
+        totalProductProfit,
+        `${avgMargin}%`,
+        "100%",
+        "-",
+      ]);
+
+      const wsProducts = XLSX.utils.aoa_to_sheet(productSheetData);
+      wsProducts["!cols"] = [
+        { wch: 8 },  // Hạng
+        { wch: 32 }, // Tên món
+        { wch: 20 }, // Danh mục
+        { wch: 18 }, // Số lượng
+        { wch: 22 }, // Doanh thu
+        { wch: 22 }, // Giá vốn
+        { wch: 22 }, // Lợi nhuận
+        { wch: 18 }, // Biên LN %
+        { wch: 24 }, // Tỷ trọng
+        { wch: 22 }, // Phân loại
+      ];
+      XLSX.utils.book_append_sheet(wb, wsProducts, "Xếp Hạng Món Ăn");
+
+      // 3. SHEET 2: TỔNG HỢP DANH MỤC
+      const categorySheetData: (string | number)[][] = [
+        ["TỔNG HỢP HIỆU QUẢ KINH DOANH THEO DANH MỤC - E-MIX COFFEE POS"],
+        [`Kỳ báo cáo: ${timeRangeLabel}`, "", "", `Thời gian xuất: ${new Date().toLocaleString("vi-VN")}`],
+        [],
+        [
+          "STT",
+          "Tên Danh Mục",
+          "Số Lượng Món",
+          "Tổng Ly Đã Bán",
+          "Tổng Doanh Thu (VNĐ)",
+          "Tổng Giá Vốn COGS (VNĐ)",
+          "Tổng Lợi Nhuận Gộp (VNĐ)",
+          "Biên Lợi Nhuận (%)",
+          "Tỷ Trọng Doanh Thu (%)",
+          "Tỷ Trọng Lợi Nhuận (%)",
+        ],
+      ];
+
+      const totalCatProducts = categories.reduce((acc, c) => acc + c.productCount, 0);
+      const totalCatQty = categories.reduce((acc, c) => acc + c.quantitySold, 0);
+      const totalCatRevenue = categories.reduce((acc, c) => acc + c.revenue, 0);
+      const totalCatCogs = categories.reduce((acc, c) => acc + c.cogs, 0);
+      const totalCatProfit = categories.reduce((acc, c) => acc + c.grossProfit, 0);
+
+      categories.forEach((cat, idx) => {
+        categorySheetData.push([
+          idx + 1,
+          cat.categoryName,
+          cat.productCount,
+          cat.quantitySold,
+          cat.revenue,
+          cat.cogs,
+          cat.grossProfit,
+          `${cat.profitMargin}%`,
+          `${cat.revenuePercent}%`,
+          `${cat.profitPercent}%`,
+        ]);
+      });
+
+      categorySheetData.push([]);
+      categorySheetData.push([
+        "TỔNG CỘNG",
+        `${categories.length} danh mục`,
+        totalCatProducts,
+        totalCatQty,
+        totalCatRevenue,
+        totalCatCogs,
+        totalCatProfit,
+        `${avgMargin}%`,
+        "100%",
+        "100%",
+      ]);
+
+      const wsCategories = XLSX.utils.aoa_to_sheet(categorySheetData);
+      wsCategories["!cols"] = [
+        { wch: 8 },  // STT
+        { wch: 24 }, // Tên danh mục
+        { wch: 16 }, // Số món
+        { wch: 18 }, // Tổng ly
+        { wch: 24 }, // Doanh thu
+        { wch: 24 }, // Giá vốn
+        { wch: 24 }, // Lợi nhuận
+        { wch: 18 }, // Biên LN
+        { wch: 22 }, // Tỷ trọng DT
+        { wch: 22 }, // Tỷ trọng LN
+      ];
+      XLSX.utils.book_append_sheet(wb, wsCategories, "Tổng Hợp Danh Mục");
+
+      // 4. SHEET 3: THÔNG TIN BÁO CÁO
+      const summarySheetData: (string | number)[][] = [
+        ["THÔNG TIN TỔNG HỢP BÁO CÁO TÀI CHÍNH"],
+        [],
+        ["Chỉ Số", "Giá Trị", "Ghi Chú"],
+        ["Đơn Vị Báo Cáo", "E-Mix Coffee POS", "Hệ thống quản lý bán hàng & pha chế"],
+        ["Kỳ Báo Cáo", timeRangeLabel, "Thời gian trích xuất số liệu"],
+        ["Thời Gian Xuất File", new Date().toLocaleString("vi-VN"), "Giờ hệ thống"],
+        ["Tổng Số Món Đã Bán", `${products.length} món`, "Món có doanh thu trong kỳ"],
+        ["Tổng Số Ly Đã Bán", `${totalProductQty.toLocaleString("vi-VN")} ly`, "Tổng sản lượng tiêu thụ"],
+        ["Tổng Doanh Thu", `${totalProductRevenue.toLocaleString("vi-VN")} VNĐ`, "Doanh thu sau chiết khấu"],
+        ["Tổng Giá Vốn Hàng Bán (COGS)", `${totalProductCogs.toLocaleString("vi-VN")} VNĐ`, "Chi phí nguyên vật liệu định lượng"],
+        ["Tổng Lợi Nhuận Gộp", `${totalProductProfit.toLocaleString("vi-VN")} VNĐ`, "Doanh thu - Giá vốn COGS"],
+        ["Biên Lợi Nhuận Gộp Trung Bình", `${avgMargin}%`, "Lợi nhuận gộp / Doanh thu"],
+      ];
+
+      const wsSummary = XLSX.utils.aoa_to_sheet(summarySheetData);
+      wsSummary["!cols"] = [
+        { wch: 32 },
+        { wch: 28 },
+        { wch: 40 },
+      ];
+      XLSX.utils.book_append_sheet(wb, wsSummary, "Thông Tin Báo Cáo");
+
+      // 5. GHI RA FILE .XLSX
+      const dateStr = new Date().toISOString().split("T")[0];
+      XLSX.writeFile(wb, `bao_cao_loi_nhuan_emix_${dateStr}.xlsx`);
+
+      toast.success("Đã xuất file báo cáo Excel (.xlsx) thành công!");
+    } catch (err) {
+      console.error("Export Excel error:", err);
+      toast.error("Không thể xuất file Excel. Vui lòng thử lại.");
+    }
+  };
+
+  // Xuất file CSV dự phòng nếu cần
   const handleExportCsv = () => {
     try {
       const rows: string[] = [];
@@ -160,10 +348,10 @@ export default function ProductProfitAnalysisTable({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      toast.success("Đã xuất file báo cáo Excel/CSV thành công!");
+      toast.success("Đã xuất file báo cáo CSV thành công!");
     } catch (err) {
-      console.error("Export error:", err);
-      toast.error("Không thể xuất file báo cáo.");
+      console.error("Export CSV error:", err);
+      toast.error("Không thể xuất file CSV.");
     }
   };
 
@@ -214,17 +402,28 @@ export default function ProductProfitAnalysisTable({
             </button>
           </div>
 
-          {/* Export Button */}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleExportCsv}
-            className="rounded-xl h-9 text-xs font-bold border-stone-200 hover:bg-stone-50 cursor-pointer gap-1.5"
-          >
-            <Download className="size-3.5" />
-            Xuất Excel / CSV
-          </Button>
+          {/* Export Actions: Main Excel (.xlsx) + CSV */}
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleExportExcel}
+              className="rounded-xl h-9 text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs cursor-pointer gap-1.5"
+            >
+              <Download className="size-3.5" />
+              Xuất Excel (.xlsx)
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleExportCsv}
+              className="rounded-xl h-9 text-xs font-bold border-stone-200 hover:bg-stone-50 text-stone-700 cursor-pointer"
+              title="Xuất file CSV thuần"
+            >
+              CSV
+            </Button>
+          </div>
         </div>
       </div>
 

@@ -325,7 +325,7 @@
 
 - [x] **Task 12.3: Bảng Phân Tích Lợi Nhuận Theo Từng Món Ăn & Danh Mục**
   - [x] Bảng xếp hạng món ăn theo Lợi nhuận đóng góp (Món mang lại lợi nhuận cao nhất vs Món có biên lợi nhuận mỏng).
-  - [x] Hỗ trợ xuất dữ liệu báo cáo ra file Excel / CSV cho Admin quản lý.
+  - [x] Hỗ trợ xuất dữ liệu báo cáo ra file Excel `.xlsx` chuyên nghiệp đa Sheet (Xếp hạng món, Tổng hợp danh mục, Thông tin báo cáo) kèm định dạng độ rộng cột và tính tổng dòng cuối, cùng tùy chọn xuất CSV.
 
 ---
 
@@ -334,6 +334,7 @@
 - [x] **Task 13.1: Migration Schema Hồ Sơ Nhân Viên & Phân Quyền Chi Tiết**
   - [x] Cập nhật bảng `profiles`: bổ sung `pin_code` (Mã PIN 4-6 số), `is_active` (Duy trì 2 role chính: `admin` & `staff`), `email`, `role_id`.
   - [x] Thiết lập RLS policies: Chỉ Admin mới có quyền xem, tạo và chỉnh sửa tài khoản nhân viên.
+  - [x] Tối ưu hóa kiểm soát trạng thái hoạt động (`is_active`): Chặn triệt để tài khoản bị khóa ở Middleware, Dashboard Layout, Trang đăng nhập (`/login`) và các Server Actions.
 
 - [x] **Task 13.2: Màn Hình Quản Trị Nhân Viên (`app/(dashboard)/staff/page.tsx`)**
   - [x] Bảng danh sách nhân viên: Họ tên, Email, Số điện thoại, Vai trò (Admin / Staff), Trạng thái (Đang làm việc / Đã khóa), Ngày tham gia, Nút Thao tác (Sửa, Khóa/Mở khóa, Đặt lại mã PIN/Mật khẩu).
@@ -341,7 +342,7 @@
 
 - [x] **Task 13.3: Form Tạo Mới & Sửa Hồ Sơ Nhân Viên (`components/staff/StaffFormModal.tsx`)**
   - [x] Form validate React Hook Form + Zod (`lib/validations/staff.ts`).
-  - [x] Tạo mới nhân viên tích hợp Supabase Auth Admin API (tạo tài khoản đăng nhập + profile tương ứng).
+  - [x] Tạo mới nhân viên tích hợp Supabase Auth (hỗ trợ cả Auth Admin API lẫn Fallback client-safe SignUp tạo user xác thực trong `auth.users`, đảm bảo toàn vẹn ràng buộc khóa ngoại `profiles_id_fkey`).
   - [x] Cho phép Admin phân quyền: `Admin` (Toàn quyền quản trị hệ thống, menu, kho, nhân sự, báo cáo) vs `Staff` (Nhân viên thao tác linh hoạt bán hàng POS, pha chế KDS, quản lý đơn hàng).
   - [x] Thiết lập Mã PIN đăng nhập nhanh / chấm công cho nhân viên.
 - [x] **Task 13.4: Màn Hình Phân Quyền Role**

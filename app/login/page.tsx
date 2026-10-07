@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -19,11 +19,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    const errorParam = searchParams.get("error");
+    if (errorParam === "account_locked") {
+      setAuthError(
+        "Tài khoản của bạn đã bị vô hiệu hóa hoặc tạm khóa. Vui lòng liên hệ Quản trị viên để được hỗ trợ mở khóa."
+      );
+    }
+  }, [searchParams]);
 
   const {
     register,
@@ -65,12 +75,22 @@ export default function LoginPage() {
       }
 
       if (authData?.user) {
-        // Fetch user profile role to determine redirect route
+        // Fetch user profile role and active status
         const { data: profile } = await supabase
           .from("profiles")
-          .select("role")
+          .select("role, is_active")
           .eq("id", authData.user.id)
           .single();
+
+        // Check if account is locked / inactive
+        if (profile && profile.is_active === false) {
+          await supabase.auth.signOut();
+          setAuthError(
+            "Tài khoản của bạn đã bị vô hiệu hóa hoặc tạm khóa. Vui lòng liên hệ Quản trị viên để mở khóa."
+          );
+          setIsLoading(false);
+          return;
+        }
 
         // Refresh router & navigate
         router.refresh();
@@ -237,5 +257,17 @@ export default function LoginPage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="size-8 animate-spin text-amber-800" />
+      </div>
+    }>
+      <LoginForm />
+    </Suspense>
   );
 }

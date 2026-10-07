@@ -22,6 +22,10 @@ export default async function DashboardLayout({
 
   const profile = await getCachedUserProfile(user.id);
 
+  if (!profile || profile.is_active === false) {
+    redirect("/login?error=account_locked");
+  }
+
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false";
 

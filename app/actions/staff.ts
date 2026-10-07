@@ -42,11 +42,21 @@ async function verifyAdmin() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, full_name, role, email')
+    .select('id, full_name, role, email, is_active')
     .eq('id', user.id)
     .single();
 
-  if (profile?.role !== 'admin') {
+  if (!profile || profile.is_active === false) {
+    return {
+      authorized: false,
+      error: 'Tài khoản của bạn đã bị vô hiệu hóa hoặc tạm khóa. Vui lòng liên hệ Quản trị viên.',
+      supabase,
+      user,
+      profile: null,
+    };
+  }
+
+  if (profile.role !== 'admin') {
     return {
       authorized: false,
       error: 'Quyền truy cập bị từ chối: Chỉ tài khoản Quản trị viên (Admin) mới có quyền thực hiện thao tác này.',
@@ -199,7 +209,7 @@ export async function createStaffAction(data: StaffFormInput): Promise<{
       });
 
       if (authError) {
-        console.error('Error creating auth user:', authError);
+        console.error('Error creating auth user via admin API:', authError);
         return {
           success: false,
           error: `Lỗi tạo tài khoản đăng nhập: ${authError.message}`,
@@ -208,8 +218,54 @@ export async function createStaffAction(data: StaffFormInput): Promise<{
 
       userId = authData.user.id;
     } else {
-      // Fallback: Generate UUID if admin service role key is not configured locally
-      userId = crypto.randomUUID();
+      // Fallback: Use standard Auth SignUp if admin service role key is not configured
+      const { createClient: createSupabaseClient } = await import('@supabase/supabase-js');
+      const tempAuthClient = createSupabaseClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+          },
+        }
+      );
+
+      const { data: signUpData, error: signUpError } = await tempAuthClient.auth.signUp({
+        email: validated.email,
+        password: validated.password && validated.password.length >= 6 ? validated.password : '123456',
+        options: {
+          data: {
+            full_name: validated.full_name,
+            phone: validated.phone || null,
+          },
+        },
+      });
+
+      if (signUpError) {
+        console.error('Error creating auth user via signUp fallback:', signUpError);
+        return {
+          success: false,
+          error: `Lỗi tạo tài khoản đăng nhập: ${signUpError.message}`,
+        };
+      }
+
+      if (!signUpData.user?.id) {
+        return {
+          success: false,
+          error: 'Không thể tạo định danh người dùng trong hệ thống xác thực Auth.',
+        };
+      }
+
+      // Check if user was already existing (identities empty in Supabase)
+      if (signUpData.user.identities && signUpData.user.identities.length === 0) {
+        return {
+          success: false,
+          error: 'Email này đã tồn tại trong hệ thống. Vui lòng sử dụng email khác.',
+        };
+      }
+
+      userId = signUpData.user.id;
     }
 
     // Determine role_id if not explicitly provided
