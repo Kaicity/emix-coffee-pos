@@ -30,7 +30,7 @@ function LoginForm() {
     const errorParam = searchParams.get("error");
     if (errorParam === "account_locked") {
       setAuthError(
-        "Tài khoản của bạn đã bị vô hiệu hóa hoặc tạm khóa. Vui lòng liên hệ Quản trị viên để được hỗ trợ mở khóa."
+        "Tài khoản của bạn đã bị vô hiệu hóa hoặc tạm khóa. Vui lòng liên hệ Quản trị viên để được hỗ trợ mở khóa.",
       );
     }
   }, [searchParams]);
@@ -42,8 +42,8 @@ function LoginForm() {
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: "admin@emixcoffee.com",
-      password: "12345678",
+      email: "",
+      password: "",
     },
   });
 
@@ -86,7 +86,7 @@ function LoginForm() {
         if (profile && profile.is_active === false) {
           await supabase.auth.signOut();
           setAuthError(
-            "Tài khoản của bạn đã bị vô hiệu hóa hoặc tạm khóa. Vui lòng liên hệ Quản trị viên để mở khóa."
+            "Tài khoản của bạn đã bị vô hiệu hóa hoặc tạm khóa. Vui lòng liên hệ Quản trị viên để mở khóa.",
           );
           setIsLoading(false);
           return;
@@ -262,11 +262,13 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="size-8 animate-spin text-amber-800" />
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <Loader2 className="size-8 animate-spin text-amber-800" />
+        </div>
+      }
+    >
       <LoginForm />
     </Suspense>
   );
