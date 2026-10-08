@@ -90,6 +90,8 @@ export async function middleware(request: NextRequest) {
     if (isAdminRoute && profile && profile.role !== "admin") {
       // Map route prefix to module key
       const moduleMap: Record<string, string> = {
+        "/staff/shifts": "shifts",
+        "/staff/attendance": "shifts",
         "/menu": "menu",
         "/dashboard": "reports",
         "/staff": "staff",

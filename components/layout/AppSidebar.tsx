@@ -13,6 +13,8 @@ import {
   BarChart3,
   ShieldCheck,
   UserCheck,
+  CalendarDays,
+  Clock,
 } from "lucide-react";
 import { UserRole, ModuleKey, ActionKey } from "@/types/database.types";
 import { UserProfileSummary, hasModuleAccess } from "@/lib/auth-permissions";
@@ -120,7 +122,21 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
           url: "/staff",
           icon: UserCheck,
           module: "staff",
-          isActive: (path) => path.startsWith("/staff"),
+          isActive: (path) => path === "/staff",
+        },
+        {
+          title: "Ca & Lịch Làm",
+          url: "/staff/shifts",
+          icon: CalendarDays,
+          module: "shifts",
+          isActive: (path) => path.startsWith("/staff/shifts"),
+        },
+        {
+          title: "Chấm Công",
+          url: "/staff/attendance",
+          icon: Clock,
+          module: "shifts",
+          isActive: (path) => path.startsWith("/staff/attendance"),
         },
       ],
     },

@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { LogOut, User, Clock, Store } from "lucide-react";
+import { LogOut, User, Clock, Store, CalendarCheck } from "lucide-react";
 import LogoutModal from "./LogoutModal";
+import TimekeepingModal from "./TimekeepingModal";
 import { UserRole } from "@/types/database.types";
 import { UserProfileSummary } from "@/lib/auth-permissions";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ interface HeaderProps {
 
 export default function Header({ userProfile }: HeaderProps) {
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [isTimekeepingModalOpen, setIsTimekeepingModalOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState<string>("");
 
   useEffect(() => {
@@ -91,6 +93,19 @@ export default function Header({ userProfile }: HeaderProps) {
             <span>{currentTime || "00:00:00"}</span>
           </div>
 
+          {/* Timekeeping Quick Trigger */}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setIsTimekeepingModalOpen(true)}
+            className="bg-amber-500/10 hover:bg-amber-500 hover:text-stone-950 text-amber-400 border-amber-500/30 text-xs font-bold gap-1.5 px-2.5 sm:px-3 rounded-xl transition-all shadow-sm shadow-amber-500/10"
+            title="Chấm công nhanh bằng mã PIN"
+          >
+            <CalendarCheck className="size-4" />
+            <span className="hidden sm:inline">Chấm Công</span>
+          </Button>
+
           {/* User Profile Badge */}
           <div className="flex items-center gap-2.5 pl-2 sm:pl-3 border-l border-stone-800">
             <Avatar className="size-8 border-stone-700 bg-stone-800">
@@ -127,6 +142,12 @@ export default function Header({ userProfile }: HeaderProps) {
           </Button>
         </div>
       </header>
+
+      {/* Timekeeping Modal */}
+      <TimekeepingModal
+        isOpen={isTimekeepingModalOpen}
+        onClose={() => setIsTimekeepingModalOpen(false)}
+      />
 
       {/* Logout Modal */}
       <LogoutModal

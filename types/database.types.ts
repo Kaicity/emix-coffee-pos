@@ -12,6 +12,10 @@ export type OrderType = 'dine_in' | 'takeaway';
 export type PaymentMethod = 'cash' | 'bank_transfer';
 export type InventoryTxType = 'import' | 'export' | 'sale_deduction' | 'adjustment' | 'waste' | 'order_refund';
 
+// Phase 14: Shifts & Timekeeping types
+export type ScheduleStatus = 'scheduled' | 'attended' | 'absent' | 'leave' | 'cancelled';
+export type AttendanceStatus = 'on_time' | 'late' | 'early_leave' | 'late_and_early' | 'no_checkout' | 'overtime';
+
 // Phase 10: Recipe types
 export interface ProductRecipeRow {
   id: string;
@@ -585,6 +589,138 @@ export interface Database {
         };
         Relationships: [];
       };
+      work_shifts: {
+        Row: {
+          id: string;
+          name: string;
+          start_time: string;
+          end_time: string;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          start_time: string;
+          end_time: string;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          start_time?: string;
+          end_time?: string;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      staff_schedules: {
+        Row: {
+          id: string;
+          staff_id: string;
+          shift_id: string;
+          work_date: string;
+          status: ScheduleStatus;
+          note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          staff_id: string;
+          shift_id: string;
+          work_date: string;
+          status?: ScheduleStatus;
+          note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          staff_id?: string;
+          shift_id?: string;
+          work_date?: string;
+          status?: ScheduleStatus;
+          note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_schedules_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "staff_schedules_shift_id_fkey";
+            columns: ["shift_id"];
+            isOneToOne: false;
+            referencedRelation: "work_shifts";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
+      timekeepings: {
+        Row: {
+          id: string;
+          staff_id: string;
+          shift_id: string | null;
+          check_in_at: string;
+          check_out_at: string | null;
+          total_hours: number;
+          status: AttendanceStatus;
+          note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          staff_id: string;
+          shift_id?: string | null;
+          check_in_at: string;
+          check_out_at?: string | null;
+          total_hours?: number;
+          status?: AttendanceStatus;
+          note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          staff_id?: string;
+          shift_id?: string | null;
+          check_in_at?: string;
+          check_out_at?: string | null;
+          total_hours?: number;
+          status?: AttendanceStatus;
+          note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "timekeepings_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "timekeepings_shift_id_fkey";
+            columns: ["shift_id"];
+            isOneToOne: false;
+            referencedRelation: "work_shifts";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -598,6 +734,8 @@ export interface Database {
       order_type: OrderType;
       payment_method: PaymentMethod;
       inventory_tx_type: InventoryTxType;
+      schedule_status: ScheduleStatus;
+      attendance_status: AttendanceStatus;
     };
   };
 }
@@ -657,5 +795,30 @@ export interface RoleWithPermissions extends Role {
 
 export interface StaffUserWithPermissions extends StaffUser {
   user_permissions: UserPermission[];
+}
+
+// Phase 14: Shifts & Timekeeping Type Aliases
+export type WorkShift = Database['public']['Tables']['work_shifts']['Row'];
+export type StaffSchedule = Database['public']['Tables']['staff_schedules']['Row'];
+export type Timekeeping = Database['public']['Tables']['timekeepings']['Row'];
+
+export interface StaffScheduleWithDetails extends StaffSchedule {
+  staff?: Profile;
+  shift?: WorkShift;
+}
+
+export interface TimekeepingWithDetails extends Timekeeping {
+  staff?: Profile;
+  shift?: WorkShift | null;
+}
+
+export interface AttendanceSummary {
+  totalRecords: number;
+  totalHours: number;
+  onTimeCount: number;
+  lateCount: number;
+  earlyLeaveCount: number;
+  lateAndEarlyCount: number;
+  noCheckoutCount: number;
 }
 

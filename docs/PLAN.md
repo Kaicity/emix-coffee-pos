@@ -385,29 +385,171 @@
   - [x] **`app/actions/inventory.ts`**: Thay `verifyAdmin()` → `verifyPermission('inventory', action)`.
   - [x] **`app/actions/staff.ts`**: Thay `verifyAdmin()` → `verifyPermission('staff', action)` theo từng operation (view/create/edit/delete).
 
-## Phase 14: Quản Lý Ca Làm Việc, Chấm Công & Bàn Giao Tiền Mặt (Shifts & Cash Drawer)
+## Phase 14: Quản Lý Ca Làm Việc, Phân Ca & Chấm Công (Work Shifts, Scheduling & Timekeeping)
 
-- [ ] **Task 14.1: Migration Database Schema Ca Làm Việc & Chấm Công**
-  - [ ] Viết script SQL migration tạo bảng `work_shifts` (id, name, start_time, end_time, is_active).
-  - [ ] Viết script SQL migration tạo bảng `staff_schedules` (id, staff_id, shift_id, work_date, status, note).
-  - [ ] Viết script SQL migration tạo bảng `timekeepings` (id, staff_id, shift_id, check_in_at, check_out_at, total_hours, status, note).
-  - [ ] Viết script SQL migration tạo bảng `cash_drawer_shifts` (id, staff_id, shift_id, opened_at, closed_at, opening_cash, system_cash_sales, system_bank_sales, actual_cash_counted, cash_difference, status, notes).
+- [x] **Task 14.1: Migration Database Schema Ca Làm Việc & Chấm Công**
+  - [x] Viết script SQL migration tạo bảng `work_shifts`:
+    - `id`
+    - `name`
+    - `start_time`
+    - `end_time`
+    - `is_active`
+    - `created_at`
+    - `updated_at`
 
-- [ ] **Task 14.2: Giao Diện Cấu Hình Ca Làm Việc & Lập Lịch Phân Ca (`app/(dashboard)/staff/shifts/page.tsx`)**
-  - [ ] Cấu hình danh mục Ca làm việc (Ca sáng: 06:30 - 12:00, Ca chiều: 12:00 - 17:30, Ca tối: 17:30 - 22:30).
-  - [ ] Bảng lịch phân ca trực quan theo tuần (Weekly Shift Roster) cho nhân viên.
+  - [x] Viết script SQL migration tạo bảng `staff_schedules`:
+    - `id`
+    - `staff_id`
+    - `shift_id`
+    - `work_date`
+    - `status`
+    - `note`
+    - `created_at`
+    - `updated_at`
 
-- [ ] **Task 14.3: Chức Năng Chấm Công Nhanh Bằng Mã PIN (Timekeeping Modal)**
-  - [ ] Component `components/layout/TimekeepingModal.tsx` trên thanh Header:
-    - [ ] Nhân viên nhập Mã PIN để Check-in vào ca khi đến quán và Check-out khi kết thúc ca.
-    - [ ] Tự động ghi nhận thời gian thực tế, tính tổng giờ làm việc, phát hiện đi trễ/về sớm.
-  - [ ] Màn hình Báo cáo Bảng công tháng cho Admin (`app/(dashboard)/staff/attendance/page.tsx`).
+  - [x] Viết script SQL migration tạo bảng `timekeepings`:
+    - `id`
+    - `staff_id`
+    - `shift_id`
+    - `check_in_at`
+    - `check_out_at`
+    - `total_hours`
+    - `status`
+    - `note`
+    - `created_at`
+    - `updated_at`
 
-- [ ] **Task 14.4: Quy Trình Mở/Đóng Ca & Bàn Giao Két Tiền Thu Ngân (Cash Drawer Reconciliation)**
-  - [ ] `components/pos/OpenShiftModal.tsx`: Thu ngân khai báo Tiền mặt đầu ca (Opening Cash Float) khi bắt đầu bán hàng.
-  - [ ] `components/pos/CloseShiftModal.tsx`: Thu ngân kiểm đếm và khai báo Tiền mặt thực tế cuối ca (Actual Cash Counted).
-  - [ ] Hệ thống tự động tính toán đối soát: Doanh thu tiền mặt theo hệ thống vs Tiền mặt thực tế -> Hiển thị số tiền thừa/thiếu (Cash Difference).
-  - [ ] In Phiếu bàn giao kết ca K80 (Shift Handover Receipt).
+  - [x] Thiết lập Foreign Key giữa các bảng.
+  - [x] Thiết lập Index cho các trường thường xuyên truy vấn:
+    - `staff_id`
+    - `shift_id`
+    - `work_date`
+    - `check_in_at`
+  - [x] Thiết lập Unique/Constraint để tránh phân trùng ca không hợp lệ.
+  - [x] Thiết lập RLS phù hợp với hệ thống hiện tại.
+  - [x] Không làm ảnh hưởng đến schema và dữ liệu hiện tại.
+
+- [x] **Task 14.2: Cấu Hình Danh Mục Ca Làm Việc**
+  - [x] Tạo giao diện tại:
+    - `app/(dashboard)/staff/shifts/page.tsx`
+
+  - [x] Cấu hình các ca mặc định:
+    - [x] Ca sáng: `06:00 - 14:00`
+    - [x] Ca chiều: `14:00 - 18:00`
+    - [x] Ca tối: `18:00 - 22:00`
+
+  - [x] Cho phép Admin:
+    - [x] Tạo ca làm việc.
+    - [x] Chỉnh sửa ca làm việc.
+    - [x] Bật/tắt ca làm việc.
+    - [x] Xóa ca chưa được sử dụng.
+    - [x] Xem danh sách ca.
+
+  - [x] Không cho phép xóa ca đã có dữ liệu lịch làm việc/chấm công nếu việc xóa gây mất tính toàn vẹn dữ liệu.
+  - [x] Sử dụng Time Input phù hợp thay vì nhập thời gian dạng text tự do.
+
+- [x] **Task 14.3: Lập Lịch & Phân Ca Cho Nhân Viên**
+  - [x] Xây dựng Weekly Shift Roster.
+  - [x] Hiển thị lịch theo:
+    - [x] Nhân viên.
+    - [x] Ngày.
+    - [x] Ca.
+  - [x] Cho phép Admin:
+    - [x] Phân ca cho nhân viên.
+    - [x] Thay đổi ca.
+    - [x] Hủy lịch.
+    - [x] Thêm ghi chú.
+  - [x] Hiển thị trạng thái lịch:
+    - [x] Đã phân ca.
+    - [x] Nghỉ.
+    - [x] Hủy.
+    - [x] Vắng.
+  - [x] Không cho phép một nhân viên có các ca bị trùng thời gian.
+  - [x] Hỗ trợ xem lịch theo tuần.
+  - [x] Sử dụng timezone `Asia/Ho_Chi_Minh`.
+
+- [x] **Task 14.4: Chấm Công Nhanh Bằng Mã PIN**
+  - [x] Tạo component:
+    - `components/layout/TimekeepingModal.tsx`
+
+  - [x] Đặt chức năng chấm công trên Header.
+  - [x] Nhân viên nhập PIN để xác thực.
+  - [x] Check-in khi bắt đầu ca.
+  - [x] Check-out khi kết thúc ca.
+  - [x] Tự động lấy thời gian thực tế từ hệ thống.
+  - [x] Sử dụng timezone `Asia/Ho_Chi_Minh`.
+  - [x] Tự động xác định ca làm việc tương ứng.
+  - [x] Tự động tính `total_hours`.
+  - [x] Tự động phát hiện:
+    - [x] Đúng giờ.
+    - [x] Đi trễ.
+    - [x] Về sớm.
+    - [x] Đi trễ và về sớm.
+    - [x] Không check-out.
+
+  - [x] Không cho phép một nhân viên có nhiều phiên Check-in chưa Check-out.
+  - [x] Xử lý PIN không hợp lệ.
+  - [x] Không hiển thị PIN dạng plain text.
+  - [x] Không lưu PIN dạng plain text nếu hệ thống cần lưu PIN trong database.
+  - [x] Chỉ Staff/Admin có quyền sử dụng chức năng phù hợp.
+
+- [x] **Task 14.5: Báo Cáo Chấm Công Tháng**
+  - [x] Tạo màn hình:
+    - `app/(dashboard)/staff/attendance/page.tsx`
+
+  - [x] Hiển thị:
+    - [x] Nhân viên.
+    - [x] Ngày làm.
+    - [x] Ca làm.
+    - [x] Check-in.
+    - [x] Check-out.
+    - [x] Tổng giờ làm.
+    - [x] Trạng thái.
+    - [x] Ghi chú.
+
+  - [x] Bộ lọc:
+    - [x] Tháng.
+    - [x] Nhân viên.
+    - [x] Ca.
+    - [x] Trạng thái.
+
+  - [x] Hiển thị tổng hợp:
+    - [x] Tổng số ngày làm.
+    - [x] Tổng số giờ.
+    - [x] Số ngày đi trễ.
+    - [x] Số ngày về sớm.
+    - [x] Số ngày vắng.
+  - [x] Chỉ Admin/Manager có quyền xem báo cáo đầy đủ.
+  - [x] Staff chỉ được xem dữ liệu chấm công của chính mình nếu hệ thống yêu cầu.
+
+- [x] **Task 14.6: Audit & Kiểm Tra Phase 14**
+  - [x] Kiểm tra Foreign Key.
+  - [x] Kiểm tra RLS.
+  - [x] Kiểm tra quyền Admin/Staff.
+  - [x] Kiểm tra bảo mật PIN.
+  - [x] Kiểm tra timezone `Asia/Ho_Chi_Minh`.
+  - [x] Kiểm tra Check-in/Check-out.
+  - [x] Kiểm tra tính giờ làm.
+  - [x] Kiểm tra đi trễ/về sớm.
+  - [x] Kiểm tra duplicate Check-in.
+  - [x] Kiểm tra duplicate Shift.
+  - [x] Kiểm tra các trường hợp không có lịch phân ca.
+  - [x] Kiểm tra trường hợp nhân viên không Check-out.
+  - [x] Kiểm tra các trường hợp giao ngày/ca.
+  - [x] Đảm bảo không ảnh hưởng đến các Phase/POS hiện tại.
+
+- [x] **Task 14.7: Chuẩn Hóa shadcn DatePicker & MonthPicker**
+  - [x] Cài đặt `@radix-ui/react-popover` và `react-day-picker`.
+  - [x] Tạo `components/ui/popover.tsx` (shadcn Popover chuẩn).
+  - [x] Tạo `components/ui/calendar.tsx` (shadcn Calendar với react-day-picker v10).
+  - [x] Tạo `components/ui/date-picker.tsx` (DatePicker chọn ngày đơn, chuẩn shadcn).
+  - [x] Tạo `components/ui/month-picker.tsx` (MonthPicker chọn tháng/năm với grid 12 tháng).
+  - [x] Áp dụng `MonthPicker` cho bộ lọc tháng trong `AttendanceContainer.tsx`.
+  - [x] Áp dụng `DatePicker` cho form check-in/check-out trong `AttendanceContainer.tsx`.
+  - [x] Áp dụng `DatePicker` cho form phân ca trong `WeeklyRosterTab.tsx`.
+  - [x] Toàn bộ component dùng amber color theme nhất quán với hệ thống.
+  - [x] TypeScript check pass 0 lỗi.
+
 
 ---
 
