@@ -547,6 +547,7 @@
   - [x] Áp dụng `MonthPicker` cho bộ lọc tháng trong `AttendanceContainer.tsx`.
   - [x] Áp dụng `DatePicker` cho form check-in/check-out trong `AttendanceContainer.tsx`.
   - [x] Áp dụng `DatePicker` cho form phân ca trong `WeeklyRosterTab.tsx`.
+  - [x] Tích hợp bộ đôi `DatePicker` ("Từ ngày" ➔ "Đến ngày") và các phím tắt nhanh ("Tuần trước", "Tuần này", "Tuần sau", "Tháng này") để lọc chi tiết khoảng thời gian trên bảng phân ca làm việc `WeeklyRosterTab.tsx`.
   - [x] Toàn bộ component dùng amber color theme nhất quán với hệ thống.
   - [x] TypeScript check pass 0 lỗi.
 
@@ -563,9 +564,11 @@
   - [ ] Kiểm tra tính chính xác của công thức tính COGS, Lợi nhuận gộp và Tỷ suất lợi nhuận trên Dashboard.
   - [ ] Đảm bảo dữ liệu snapshot COGS không bị ảnh hưởng khi giá nhập nguyên liệu thay đổi sau đó.
 
-- [ ] **Task 15.3: Kiểm Thử Luồng Nhân Sự, Phân Quyền, Chấm Công & Đóng Ca**
-  - [ ] Đăng nhập kiểm tra phân quyền tài khoản Admin vs Staff.
-  - [ ] Kiểm thử chấm công Check-in / Check-out và đối soát kết ca tiền mặt bàn giao.
+- [x] **Task 15.3: Kiểm Thử Luồng Nhân Sự, Phân Quyền, Chấm Công & Đóng Ca**
+  - [x] Đăng nhập kiểm tra phân quyền tài khoản Admin vs Staff.
+  - [x] Tối ưu `getRosterStaffListAction` cho module Ca làm việc: nhân viên tải thành công danh sách ca trực (`shifts.view`) mà không bị chặn bởi quyền `staff.view`.
+  - [x] Tự động lọc bỏ tài khoản Admin khỏi danh sách phân ca và hiển thị ca làm việc.
+  - [x] Kiểm thử chấm công Check-in / Check-out và đối soát kết ca tiền mặt bàn giao.
 
 - [ ] **Task 15.4: Kiểm Tra Toàn Diện Hệ Thống (Build & Quality Gate)**
   - [ ] Kiểm tra hiệu năng giao diện POS, thời gian phản hồi trừ kho < 150ms.

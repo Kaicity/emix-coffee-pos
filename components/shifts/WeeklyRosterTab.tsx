@@ -84,6 +84,17 @@ function formatDateISO(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+function parseDateISO(str: string): Date {
+  const [y, m, d] = str.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function addDaysToDate(d: Date, days: number): Date {
+  const res = new Date(d);
+  res.setDate(res.getDate() + days);
+  return res;
+}
+
 // ─── AssignModal (isolated state, không re-render roster) ─────────────────────
 
 interface AssignModalProps {
@@ -159,7 +170,7 @@ const AssignModal = memo(function AssignModal({
               <SelectContent className="text-xs">
                 {staffList.map((s) => (
                   <SelectItem key={s.id} value={s.id}>
-                    {s.full_name} ({s.role === 'admin' ? 'Quản lý' : 'Nhân viên'})
+                    {s.full_name} {s.phone ? `(${s.phone})` : ''}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -438,7 +449,16 @@ export default function WeeklyRosterTab({
   shifts,
   canManage,
 }: WeeklyRosterTabProps) {
-  const [currentMonday, setCurrentMonday] = useState<Date>(() => getMonday(new Date()));
+  // Khoảng ngày bắt đầu và kết thúc (Mặc định: Thứ 2 đến Chủ nhật của tuần hiện tại)
+  const [startDate, setStartDate] = useState<string>(() => {
+    const monday = getMonday(new Date());
+    return formatDateISO(monday);
+  });
+  const [endDate, setEndDate] = useState<string>(() => {
+    const monday = getMonday(new Date());
+    return formatDateISO(addDaysToDate(monday, 6));
+  });
+
   const [schedules, setSchedules] = useState<StaffScheduleWithDetails[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -452,27 +472,39 @@ export default function WeeklyRosterTab({
   });
   const [editingSchedule, setEditingSchedule] = useState<StaffScheduleWithDetails | null>(null);
 
-  // 7 days of current week
-  const weekDays = useMemo(() => {
-    const dayNames = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
-    const days: { dateStr: string; label: string }[] = [];
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(currentMonday);
-      d.setDate(currentMonday.getDate() + i);
-      const dateStr = formatDateISO(d);
-      const dayLabel = `${dayNames[i]} (${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')})`;
-      days.push({ dateStr, label: dayLabel });
-    }
-    return days;
-  }, [currentMonday]);
+  // Danh sách các cột ngày được sinh động dựa trên [startDate, endDate]
+  const rosterDays = useMemo(() => {
+    if (!startDate || !endDate) return [];
+    const start = parseDateISO(startDate);
+    const end = parseDateISO(endDate);
 
-  const startDateStr = weekDays[0].dateStr;
-  const endDateStr = weekDays[6].dateStr;
+    const days: { dateStr: string; label: string; isWeekend: boolean }[] = [];
+    const dayNames = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+
+    let cur = new Date(start);
+    let count = 0;
+    // Giới hạn an toàn tối đa 31 ngày để bảo đảm hiệu năng
+    while (cur <= end && count < 31) {
+      const dateStr = formatDateISO(cur);
+      const dayOfWeek = cur.getDay();
+      const dayLabel = `${dayNames[dayOfWeek]} (${String(cur.getDate()).padStart(2, '0')}/${String(cur.getMonth() + 1).padStart(2, '0')})`;
+      days.push({
+        dateStr,
+        label: dayLabel,
+        isWeekend: dayOfWeek === 0 || dayOfWeek === 6,
+      });
+      cur = addDaysToDate(cur, 1);
+      count++;
+    }
+
+    return days;
+  }, [startDate, endDate]);
 
   const loadSchedules = useCallback(async () => {
+    if (!startDate || !endDate) return;
     setLoading(true);
     try {
-      const res = await getWeeklySchedulesAction(startDateStr, endDateStr);
+      const res = await getWeeklySchedulesAction(startDate, endDate);
       if (res.success && res.data) {
         setSchedules(res.data);
       } else {
@@ -483,19 +515,57 @@ export default function WeeklyRosterTab({
     } finally {
       setLoading(false);
     }
-  }, [startDateStr, endDateStr]);
+  }, [startDate, endDate]);
 
   useEffect(() => { loadSchedules(); }, [loadSchedules]);
 
-  // Week navigation
+  // Bộ lọc ngày & điều hướng nhanh
+  const handleStartDateChange = useCallback((val: string) => {
+    if (!val) return;
+    setStartDate(val);
+    // Nếu ngày bắt đầu lớn hơn ngày kết thúc, tự động dời ngày kết thúc
+    if (endDate && val > endDate) {
+      setEndDate(val);
+    }
+  }, [endDate]);
+
+  const handleEndDateChange = useCallback((val: string) => {
+    if (!val) return;
+    setEndDate(val);
+    // Nếu ngày kết thúc nhỏ hơn ngày bắt đầu, tự động dời ngày bắt đầu
+    if (startDate && val < startDate) {
+      setStartDate(val);
+    }
+  }, [startDate]);
+
+  const handleThisWeek = useCallback(() => {
+    const monday = getMonday(new Date());
+    setStartDate(formatDateISO(monday));
+    setEndDate(formatDateISO(addDaysToDate(monday, 6)));
+  }, []);
+
   const handlePrevWeek = useCallback(() => {
-    setCurrentMonday((d) => { const n = new Date(d); n.setDate(n.getDate() - 7); return n; });
-  }, []);
+    const currentStart = parseDateISO(startDate || formatDateISO(new Date()));
+    const newStart = addDaysToDate(currentStart, -7);
+    const newEnd = addDaysToDate(newStart, 6);
+    setStartDate(formatDateISO(newStart));
+    setEndDate(formatDateISO(newEnd));
+  }, [startDate]);
+
   const handleNextWeek = useCallback(() => {
-    setCurrentMonday((d) => { const n = new Date(d); n.setDate(n.getDate() + 7); return n; });
-  }, []);
-  const handleCurrentWeek = useCallback(() => {
-    setCurrentMonday(getMonday(new Date()));
+    const currentStart = parseDateISO(startDate || formatDateISO(new Date()));
+    const newStart = addDaysToDate(currentStart, 7);
+    const newEnd = addDaysToDate(newStart, 6);
+    setStartDate(formatDateISO(newStart));
+    setEndDate(formatDateISO(newEnd));
+  }, [startDate]);
+
+  const handleThisMonth = useCallback(() => {
+    const now = new Date();
+    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    setStartDate(formatDateISO(firstDay));
+    setEndDate(formatDateISO(lastDay));
   }, []);
 
   // Open assign modal
@@ -503,11 +573,11 @@ export default function WeeklyRosterTab({
     setAssignInitial({
       staffId: staffId || (staffList[0]?.id ?? ''),
       shiftId: shifts.find((s) => s.is_active)?.id ?? (shifts[0]?.id ?? ''),
-      date: dateStr || weekDays[0].dateStr,
+      date: dateStr || startDate || formatDateISO(new Date()),
       note: '',
     });
     setAssignModalOpen(true);
-  }, [staffList, shifts, weekDays]);
+  }, [staffList, shifts, startDate]);
 
   // Assign submit — callback từ AssignModal
   const handleAssignSubmit = useCallback(async (val: AssignFormValue) => {
@@ -560,6 +630,11 @@ export default function WeeklyRosterTab({
     }
   }, [editingSchedule, loadSchedules]);
 
+  // Filter out any admin accounts from roster display just in case
+  const displayStaffList = useMemo(() => {
+    return staffList.filter((s) => s.role !== 'admin');
+  }, [staffList]);
+
   // Group schedules by staff+date (memoized)
   const scheduleMap = useMemo(() => {
     const map = new Map<string, StaffScheduleWithDetails[]>();
@@ -576,49 +651,84 @@ export default function WeeklyRosterTab({
 
   return (
     <div className="space-y-4">
-      {/* Top Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-stone-200/80 shadow-sm">
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handlePrevWeek}
-            className="size-8 p-0 bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100 rounded-lg"
-            title="Tuần trước"
-          >
-            <ChevronLeft className="size-4" />
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleCurrentWeek}
-            className="h-8 px-3 bg-stone-50 border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-100 rounded-lg"
-          >
-            Tuần này
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleNextWeek}
-            className="size-8 p-0 bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100 rounded-lg"
-            title="Tuần sau"
-          >
-            <ChevronRight className="size-4" />
-          </Button>
-
-          <div className="ml-2 flex items-center gap-2 text-xs font-bold text-stone-800">
-            <Calendar className="size-4 text-amber-600" />
-            <span>{weekDays[0].dateStr} ➔ {weekDays[6].dateStr}</span>
+      {/* Top Filter & Toolbar Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 bg-white p-3.5 rounded-xl border border-stone-200/80 shadow-sm">
+        {/* Date Range Picker Controls */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-700">
+            <Calendar className="size-4 text-amber-600 shrink-0" />
+            <span className="hidden sm:inline">Khoảng thời gian:</span>
           </div>
+
+          <div className="flex items-center gap-1.5">
+            <div className="w-[130px] sm:w-[145px]">
+              <DatePicker
+                value={startDate}
+                onChange={handleStartDateChange}
+                placeholder="Từ ngày"
+              />
+            </div>
+            <span className="text-stone-400 text-xs font-bold">➔</span>
+            <div className="w-[130px] sm:w-[145px]">
+              <DatePicker
+                value={endDate}
+                onChange={handleEndDateChange}
+                placeholder="Đến ngày"
+              />
+            </div>
+          </div>
+
+          {/* Quick Presets */}
+          <div className="flex items-center gap-1 border-l border-stone-200 pl-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handlePrevWeek}
+              className="size-8 p-0 bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100 rounded-lg"
+              title="Lùi 7 ngày"
+            >
+              <ChevronLeft className="size-4" />
+            </Button>
+
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleThisWeek}
+              className="h-8 px-2.5 bg-stone-50 border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-100 rounded-lg"
+            >
+              Tuần này
+            </Button>
+
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleNextWeek}
+              className="size-8 p-0 bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100 rounded-lg"
+              title="Tiến 7 ngày"
+            >
+              <ChevronRight className="size-4" />
+            </Button>
+
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleThisMonth}
+              className="h-8 px-2.5 bg-stone-50 border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-100 rounded-lg hidden sm:inline-flex"
+            >
+              Tháng này
+            </Button>
+          </div>
+
+          <Badge variant="secondary" className="bg-amber-50 text-amber-900 border border-amber-200/80 text-[11px] font-semibold">
+            {rosterDays.length} ngày
+          </Badge>
         </div>
 
         {canManage && (
           <Button
             onClick={() => handleOpenAssign()}
             size="sm"
-            className="bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs h-8 rounded-lg gap-1.5 shadow-sm"
+            className="bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs h-9 px-3.5 rounded-lg gap-1.5 shadow-sm shrink-0"
           >
             <Plus className="size-3.5" />
             <span>Phân Ca Mới</span>
@@ -626,21 +736,23 @@ export default function WeeklyRosterTab({
         )}
       </div>
 
-      {/* Weekly Roster Table */}
+      {/* Weekly/Custom Range Roster Table */}
       <div className="rounded-xl border border-stone-200 bg-white overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs min-w-[920px]">
             <thead>
               <tr className="border-b border-stone-200 bg-stone-50/90 text-stone-700">
-                <th className="p-3 w-48 font-bold border-r border-stone-200 uppercase tracking-wider text-[11px]">
-                  Nhân Viên
+                <th className="p-3 w-48 font-bold border-r border-stone-200 uppercase tracking-wider text-[11px] sticky left-0 bg-stone-50/95 z-10">
+                  Nhân Viên ({displayStaffList.length})
                 </th>
-                {weekDays.map((day) => (
+                {rosterDays.map((day) => (
                   <th
                     key={day.dateStr}
-                    className={`p-3 font-bold text-center border-r border-stone-200 last:border-r-0 ${
+                    className={`p-3 font-bold text-center border-r border-stone-200 last:border-r-0 min-w-[110px] ${
                       todayStr === day.dateStr
-                        ? 'bg-amber-50/80 text-amber-900 border-amber-200 font-extrabold'
+                        ? 'bg-amber-50/90 text-amber-900 border-amber-300 font-extrabold shadow-inner'
+                        : day.isWeekend
+                        ? 'bg-stone-100/60 text-stone-800'
                         : 'text-stone-700'
                     }`}
                   >
@@ -650,10 +762,10 @@ export default function WeeklyRosterTab({
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {staffList.map((staff) => (
+              {displayStaffList.map((staff) => (
                 <tr key={staff.id} className="hover:bg-amber-50/10 transition-colors">
-                  {/* Staff Info Cell */}
-                  <td className="p-3 border-r border-stone-200 bg-stone-50/40">
+                  {/* Staff Info Cell (Sticky left on desktop) */}
+                  <td className="p-3 border-r border-stone-200 bg-stone-50/60 sticky left-0 z-10">
                     <div className="flex items-center gap-2.5">
                       <Avatar className="size-8 border border-stone-200 bg-stone-100">
                         <AvatarImage src={staff.avatar_url || ''} />
@@ -665,15 +777,15 @@ export default function WeeklyRosterTab({
                         <div className="font-bold text-stone-900 truncate max-w-[120px]">
                           {staff.full_name}
                         </div>
-                        <div className="text-[10px] text-stone-500 uppercase font-semibold">
-                          {staff.role === 'admin' ? 'Quản lý' : 'Nhân viên'}
+                        <div className="text-[10px] text-stone-500 font-medium truncate">
+                          {staff.phone || staff.email || 'Nhân viên trực ca'}
                         </div>
                       </div>
                     </div>
                   </td>
 
                   {/* Day Cells */}
-                  {weekDays.map((day) => {
+                  {rosterDays.map((day) => {
                     const key = `${staff.id}_${day.dateStr}`;
                     const cellSchedules = scheduleMap.get(key) || [];
                     const isToday = todayStr === day.dateStr;
@@ -681,7 +793,9 @@ export default function WeeklyRosterTab({
                     return (
                       <td
                         key={day.dateStr}
-                        className={`p-2 border-r border-stone-100 last:border-r-0 align-top group/cell ${isToday ? 'bg-amber-50/20' : ''}`}
+                        className={`p-2 border-r border-stone-100 last:border-r-0 align-top group/cell ${
+                          isToday ? 'bg-amber-50/25' : day.isWeekend ? 'bg-stone-50/30' : ''
+                        }`}
                       >
                         <div className="flex flex-col gap-1.5 min-h-[58px] justify-center">
                           {cellSchedules.map((item) => {
@@ -722,10 +836,10 @@ export default function WeeklyRosterTab({
                 </tr>
               ))}
 
-              {staffList.length === 0 && (
+              {displayStaffList.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-stone-400 text-xs">
-                    Chưa có nhân viên nào trong hệ thống.
+                  <td colSpan={rosterDays.length + 1} className="p-8 text-center text-stone-400 text-xs">
+                    Chưa có nhân viên trực ca nào trong hệ thống.
                   </td>
                 </tr>
               )}
@@ -739,7 +853,7 @@ export default function WeeklyRosterTab({
         open={assignModalOpen}
         onClose={() => setAssignModalOpen(false)}
         onSubmit={handleAssignSubmit}
-        staffList={staffList}
+        staffList={displayStaffList}
         shifts={shifts}
         initial={assignInitial}
       />
@@ -754,3 +868,4 @@ export default function WeeklyRosterTab({
     </div>
   );
 }
+

@@ -49,6 +49,43 @@ export async function getWeeklySchedulesAction(startDate: string, endDate: strin
 }
 
 /**
+ * Lấy danh sách nhân viên phục vụ lập lịch & phân ca (Yêu cầu quyền shifts.view)
+ * Tự động loại bỏ tài khoản Quản trị viên (Admin) vì Admin không trực ca.
+ */
+export async function getRosterStaffListAction(): Promise<{
+  success: boolean;
+  data?: Profile[];
+  error?: string;
+}> {
+  try {
+    const perm = await verifyPermission('shifts', 'view');
+    if (!perm.authorized) {
+      return { success: false, error: perm.error || 'Chưa được cấp quyền', data: [] };
+    }
+
+    const { supabase } = perm;
+
+    // Lấy toàn bộ nhân viên đang hoạt động, loại trừ tài khoản role = admin
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .neq('role', 'admin')
+      .eq('is_active', true)
+      .order('full_name', { ascending: true });
+
+    if (error) {
+      console.error('Error fetching roster staff list:', error);
+      return { success: false, error: error.message, data: [] };
+    }
+
+    return { success: true, data: (data as Profile[]) || [] };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Lỗi không xác định';
+    return { success: false, error: message, data: [] };
+  }
+}
+
+/**
  * Phân ca làm việc cho nhân viên
  * Kiểm tra:
  * 1. Không trùng ca hoặc trùng thời gian giữa các ca trong cùng ngày cho 1 nhân viên
@@ -58,7 +95,7 @@ export async function assignScheduleAction(input: AssignScheduleInput) {
   try {
     const perm = await verifyPermission('shifts', 'create');
     if (!perm.authorized) {
-      return { success: false, error: perm.error };
+      return { success: false, error: perm.error || 'Chưa được cấp quyền' };
     }
 
     const { supabase } = perm;
@@ -164,7 +201,7 @@ export async function updateScheduleAction(
   try {
     const perm = await verifyPermission('shifts', 'edit');
     if (!perm.authorized) {
-      return { success: false, error: perm.error };
+      return { success: false, error: perm.error || 'Chưa được cấp quyền' };
     }
 
     const { supabase } = perm;
@@ -251,7 +288,7 @@ export async function deleteScheduleAction(id: string) {
   try {
     const perm = await verifyPermission('shifts', 'delete');
     if (!perm.authorized) {
-      return { success: false, error: perm.error };
+      return { success: false, error: perm.error || 'Chưa được cấp quyền' };
     }
 
     const { supabase } = perm;
@@ -280,7 +317,7 @@ export async function batchAssignSchedulesAction(items: AssignScheduleInput[]) {
   try {
     const perm = await verifyPermission('shifts', 'create');
     if (!perm.authorized) {
-      return { success: false, error: perm.error };
+      return { success: false, error: perm.error || 'Chưa được cấp quyền' };
     }
 
     let successCount = 0;

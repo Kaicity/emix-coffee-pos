@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getShiftsAction } from '@/app/actions/shifts';
-import { getStaffListAction } from '@/app/actions/staff';
+import { getRosterStaffListAction } from '@/app/actions/schedules';
 import ShiftsContainer from '@/components/shifts/ShiftsContainer';
 import {
   getCachedAuthUser,
@@ -58,10 +58,10 @@ export default async function ShiftsPage() {
   const canManage =
     profile?.role === 'admin' || hasModuleAccess(profile, 'shifts', 'edit');
 
-  // 3. Tải danh sách ca và nhân viên
+  // 3. Tải danh sách ca và nhân viên trực ca (đã tự động lọc bỏ tài khoản Admin)
   const [shiftsRes, staffRes] = await Promise.all([
     getShiftsAction(),
-    getStaffListAction(),
+    getRosterStaffListAction(),
   ]);
 
   let shifts: WorkShift[] = shiftsRes.success && shiftsRes.data ? shiftsRes.data : [];

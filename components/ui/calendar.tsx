@@ -102,7 +102,7 @@ function Calendar({
          * SELECTED
          * ========================= */
         selected:
-          "bg-amber-600 text-white hover:bg-amber-600 hover:text-white focus:bg-amber-600 focus:text-white rounded-md",
+          "bg-amber-600 text-white hover:bg-amber-50 hover:text-white focus:bg-amber-600 focus:text-white rounded-md",
 
         /* =========================
          * TODAY
