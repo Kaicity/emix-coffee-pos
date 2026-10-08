@@ -1,53 +1,53 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import Link from 'next/link';
 import {
-  Profile,
-  WorkShift,
-  TimekeepingWithDetails,
-  AttendanceStatus,
-  AttendanceSummary,
-} from '@/types/database.types';
-import {
-  getAttendanceReportAction,
-  adminUpsertTimekeepingAction,
   adminDeleteTimekeepingAction,
-} from '@/app/actions/timekeeping';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+  adminUpsertTimekeepingAction,
+  getAttendanceReportAction,
+} from "@/app/actions/timekeeping";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { MonthPicker } from "@/components/ui/month-picker";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { DatePicker } from '@/components/ui/date-picker';
-import { MonthPicker } from '@/components/ui/month-picker';
+} from "@/components/ui/select";
 import {
-  CalendarCheck,
-  Clock,
-  User,
-  Plus,
-  Pencil,
-  Trash2,
-  CalendarDays,
+  AttendanceStatus,
+  AttendanceSummary,
+  Profile,
+  TimekeepingWithDetails,
+  WorkShift,
+} from "@/types/database.types";
+import {
   AlertTriangle,
+  CalendarCheck,
+  CalendarDays,
   CheckCircle2,
+  Clock,
   Hourglass,
+  Pencil,
+  Plus,
   RefreshCw,
-} from 'lucide-react';
-import { toast } from 'sonner';
+  Trash2,
+  User,
+} from "lucide-react";
+import Link from "next/link";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 
 interface AttendanceContainerProps {
   currentUserId: string;
@@ -67,13 +67,13 @@ export default function AttendanceContainer({
   // Current month default: YYYY-MM
   const currentMonthStr = useMemo(() => {
     const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   }, []);
 
   const [monthFilter, setMonthFilter] = useState(currentMonthStr);
-  const [staffFilter, setStaffFilter] = useState<string>('all');
-  const [shiftFilter, setShiftFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [staffFilter, setStaffFilter] = useState<string>("all");
+  const [shiftFilter, setShiftFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
 
   const [records, setRecords] = useState<TimekeepingWithDetails[]>([]);
   const [summary, setSummary] = useState<AttendanceSummary | null>(null);
@@ -81,7 +81,8 @@ export default function AttendanceContainer({
 
   // Manual Adjust Modal (for Admin)
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingRecord, setEditingRecord] = useState<TimekeepingWithDetails | null>(null);
+  const [editingRecord, setEditingRecord] =
+    useState<TimekeepingWithDetails | null>(null);
   const [formData, setFormData] = useState<{
     staff_id: string;
     shift_id: string;
@@ -93,13 +94,13 @@ export default function AttendanceContainer({
     note: string;
   }>({
     staff_id: staffList[0]?.id || currentUserId,
-    shift_id: shifts[0]?.id || '',
-    check_in_date: '',
-    check_in_time: '06:00',
-    check_out_date: '',
-    check_out_time: '14:00',
-    status: 'on_time',
-    note: '',
+    shift_id: shifts[0]?.id || "",
+    check_in_date: "",
+    check_in_time: "06:00",
+    check_out_date: "",
+    check_out_time: "14:00",
+    status: "on_time",
+    note: "",
   });
   const [submitting, setSubmitting] = useState(false);
 
@@ -118,14 +119,21 @@ export default function AttendanceContainer({
         setRecords(res.data || []);
         setSummary(res.summary);
       } else {
-        toast.error(res.error || 'Lỗi tải báo cáo chấm công.');
+        toast.error(res.error || "Lỗi tải báo cáo chấm công.");
       }
     } catch {
-      toast.error('Lỗi kết nối khi tải báo cáo.');
+      toast.error("Lỗi kết nối khi tải báo cáo.");
     } finally {
       setLoading(false);
     }
-  }, [monthFilter, staffFilter, shiftFilter, statusFilter, isAdmin, currentUserId]);
+  }, [
+    monthFilter,
+    staffFilter,
+    shiftFilter,
+    statusFilter,
+    isAdmin,
+    currentUserId,
+  ]);
 
   useEffect(() => {
     loadReport();
@@ -137,13 +145,13 @@ export default function AttendanceContainer({
     setEditingRecord(null);
     setFormData({
       staff_id: staffList[0]?.id || currentUserId,
-      shift_id: shifts[0]?.id || '',
+      shift_id: shifts[0]?.id || "",
       check_in_date: today,
-      check_in_time: '06:00',
+      check_in_time: "06:00",
       check_out_date: today,
-      check_out_time: '14:00',
-      status: 'on_time',
-      note: 'Quản trị viên bổ sung thủ công',
+      check_out_time: "14:00",
+      status: "on_time",
+      note: "Quản trị viên bổ sung thủ công",
     });
     setModalOpen(true);
   };
@@ -155,8 +163,8 @@ export default function AttendanceContainer({
     const inDateStr = inDate.toISOString().slice(0, 10);
     const inTimeStr = inDate.toTimeString().slice(0, 5);
 
-    let outDateStr = '';
-    let outTimeStr = '';
+    let outDateStr = "";
+    let outTimeStr = "";
     if (rec.check_out_at) {
       const outDate = new Date(rec.check_out_at);
       outDateStr = outDate.toISOString().slice(0, 10);
@@ -165,13 +173,13 @@ export default function AttendanceContainer({
 
     setFormData({
       staff_id: rec.staff_id,
-      shift_id: rec.shift_id || '',
+      shift_id: rec.shift_id || "",
       check_in_date: inDateStr,
       check_in_time: inTimeStr,
       check_out_date: outDateStr || inDateStr,
-      check_out_time: outTimeStr || '',
+      check_out_time: outTimeStr || "",
       status: rec.status,
-      note: rec.note || '',
+      note: rec.note || "",
     });
     setModalOpen(true);
   };
@@ -179,18 +187,18 @@ export default function AttendanceContainer({
   const handleSubmitModal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.check_in_date || !formData.check_in_time) {
-      toast.error('Vui lòng chọn thời gian Check-in.');
+      toast.error("Vui lòng chọn thời gian Check-in.");
       return;
     }
 
     const checkInIso = new Date(
-      `${formData.check_in_date}T${formData.check_in_time}:00`
+      `${formData.check_in_date}T${formData.check_in_time}:00`,
     ).toISOString();
 
     let checkOutIso: string | null = null;
     if (formData.check_out_date && formData.check_out_time) {
       checkOutIso = new Date(
-        `${formData.check_out_date}T${formData.check_out_time}:00`
+        `${formData.check_out_date}T${formData.check_out_time}:00`,
       ).toISOString();
     }
 
@@ -209,33 +217,33 @@ export default function AttendanceContainer({
       if (res.success) {
         toast.success(
           editingRecord
-            ? 'Đã cập nhật bản ghi chấm công.'
-            : 'Đã bổ sung bản ghi chấm công.'
+            ? "Đã cập nhật bản ghi chấm công."
+            : "Đã bổ sung bản ghi chấm công.",
         );
         setModalOpen(false);
         loadReport();
       } else {
-        toast.error(res.error || 'Thao tác thất bại.');
+        toast.error(res.error || "Thao tác thất bại.");
       }
     } catch {
-      toast.error('Lỗi khi lưu chấm công.');
+      toast.error("Lỗi khi lưu chấm công.");
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDeleteRecord = async (id: string) => {
-    if (!confirm('Bạn có chắc chắn muốn xóa bản ghi chấm công này?')) return;
+    if (!confirm("Bạn có chắc chắn muốn xóa bản ghi chấm công này?")) return;
     try {
       const res = await adminDeleteTimekeepingAction(id);
       if (res.success) {
-        toast.success('Đã xóa bản ghi chấm công.');
+        toast.success("Đã xóa bản ghi chấm công.");
         loadReport();
       } else {
-        toast.error(res.error || 'Xóa thất bại.');
+        toast.error(res.error || "Xóa thất bại.");
       }
     } catch {
-      toast.error('Lỗi khi xóa bản ghi.');
+      toast.error("Lỗi khi xóa bản ghi.");
     }
   };
 
@@ -252,7 +260,7 @@ export default function AttendanceContainer({
     }
 
     switch (status) {
-      case 'on_time':
+      case "on_time":
         return (
           <Badge
             variant="outline"
@@ -261,7 +269,7 @@ export default function AttendanceContainer({
             Đúng Giờ
           </Badge>
         );
-      case 'late':
+      case "late":
         return (
           <Badge
             variant="outline"
@@ -270,7 +278,7 @@ export default function AttendanceContainer({
             Đi Trễ
           </Badge>
         );
-      case 'early_leave':
+      case "early_leave":
         return (
           <Badge
             variant="outline"
@@ -279,7 +287,7 @@ export default function AttendanceContainer({
             Về Sớm
           </Badge>
         );
-      case 'late_and_early':
+      case "late_and_early":
         return (
           <Badge
             variant="outline"
@@ -288,7 +296,7 @@ export default function AttendanceContainer({
             Đi Trễ & Về Sớm
           </Badge>
         );
-      case 'overtime':
+      case "overtime":
         return (
           <Badge
             variant="outline"
@@ -311,19 +319,17 @@ export default function AttendanceContainer({
       {/* 1. Header Section */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs text-amber-600 font-semibold mb-1">
-            <Link href="/staff" className="hover:underline">
-              Quản Lý Nhân Sự
-            </Link>
-            <span className="text-stone-400">/</span>
-            <span className="text-stone-600">Báo Cáo Chấm Công</span>
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-2xl bg-amber-100 text-amber-900 border border-amber-200 shadow-xs inline-flex">
+              <CalendarCheck className="size-6 text-amber-600" />
+            </div>
+            <h1 className="text-2xl md:text-3xl font-black font-display text-stone-900 tracking-tight">
+              Báo Cáo Chấm Công Hàng Tháng
+            </h1>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-stone-900 flex items-center gap-2.5">
-            <CalendarCheck className="size-6 text-amber-600" />
-            Báo Cáo Chấm Công Hàng Tháng
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-500 mt-1">
-            Theo dõi thời gian làm việc thực tế, đối soát đi trễ, về sớm và tổng số giờ công nhân viên.
+          <p className="text-stone-500 text-xs md:text-sm mt-1">
+            Theo dõi thời gian làm việc thực tế, đối soát đi trễ, về sớm và tổng
+            số giờ công nhân viên.
           </p>
         </div>
 
@@ -356,7 +362,9 @@ export default function AttendanceContainer({
           {/* Card 1: Tổng số lượt làm */}
           <div className="bg-white p-4 rounded-xl border border-stone-200/80 shadow-sm flex items-center justify-between">
             <div>
-              <div className="text-xs font-medium text-stone-500">Tổng Lượt Làm</div>
+              <div className="text-xs font-medium text-stone-500">
+                Tổng Lượt Làm
+              </div>
               <div className="text-2xl font-bold text-stone-900 mt-0.5 font-mono">
                 {summary.totalRecords}
               </div>
@@ -369,7 +377,9 @@ export default function AttendanceContainer({
           {/* Card 2: Tổng số giờ */}
           <div className="bg-white p-4 rounded-xl border border-stone-200/80 shadow-sm flex items-center justify-between">
             <div>
-              <div className="text-xs font-medium text-stone-500">Tổng Giờ Làm</div>
+              <div className="text-xs font-medium text-stone-500">
+                Tổng Giờ Làm
+              </div>
               <div className="text-2xl font-bold text-amber-600 mt-0.5 font-mono">
                 {summary.totalHours}h
               </div>
@@ -382,7 +392,9 @@ export default function AttendanceContainer({
           {/* Card 3: Đi trễ */}
           <div className="bg-white p-4 rounded-xl border border-stone-200/80 shadow-sm flex items-center justify-between">
             <div>
-              <div className="text-xs font-medium text-stone-500">Lượt Đi Trễ</div>
+              <div className="text-xs font-medium text-stone-500">
+                Lượt Đi Trễ
+              </div>
               <div className="text-2xl font-bold text-amber-700 mt-0.5 font-mono">
                 {summary.lateCount + summary.lateAndEarlyCount}
               </div>
@@ -395,7 +407,9 @@ export default function AttendanceContainer({
           {/* Card 4: Về sớm */}
           <div className="bg-white p-4 rounded-xl border border-stone-200/80 shadow-sm flex items-center justify-between">
             <div>
-              <div className="text-xs font-medium text-stone-500">Lượt Về Sớm</div>
+              <div className="text-xs font-medium text-stone-500">
+                Lượt Về Sớm
+              </div>
               <div className="text-2xl font-bold text-rose-600 mt-0.5 font-mono">
                 {summary.earlyLeaveCount + summary.lateAndEarlyCount}
               </div>
@@ -408,11 +422,13 @@ export default function AttendanceContainer({
           {/* Card 5: Tỷ lệ đúng giờ */}
           <div className="bg-white p-4 rounded-xl border border-stone-200/80 shadow-sm flex items-center justify-between col-span-2 sm:col-span-1">
             <div>
-              <div className="text-xs font-medium text-stone-500">Tỷ Lệ Đúng Giờ</div>
+              <div className="text-xs font-medium text-stone-500">
+                Tỷ Lệ Đúng Giờ
+              </div>
               <div className="text-2xl font-bold text-emerald-600 mt-0.5 font-mono">
                 {summary.totalRecords > 0
                   ? Math.round(
-                      (summary.onTimeCount / summary.totalRecords) * 100
+                      (summary.onTimeCount / summary.totalRecords) * 100,
                     )
                   : 100}
                 %
@@ -495,7 +511,7 @@ export default function AttendanceContainer({
           onClick={loadReport}
           className="ml-auto text-xs border-stone-200 hover:bg-stone-50 h-9 rounded-lg text-stone-700 gap-1.5"
         >
-          <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
           Làm mới
         </Button>
       </div>
@@ -514,30 +530,30 @@ export default function AttendanceContainer({
                 <th className="p-3.5 text-right">Tổng Giờ</th>
                 <th className="p-3.5 text-center">Trạng Thái</th>
                 <th className="p-3.5">Ghi Chú</th>
-                {canManage && (
-                  <th className="p-3.5 text-right">Thao Tác</th>
-                )}
+                {canManage && <th className="p-3.5 text-right">Thao Tác</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
               {records.map((rec) => {
                 const inDate = new Date(rec.check_in_at);
-                const outDate = rec.check_out_at ? new Date(rec.check_out_at) : null;
+                const outDate = rec.check_out_at
+                  ? new Date(rec.check_out_at)
+                  : null;
 
                 const formatVnTime = (d: Date) =>
-                  d.toLocaleTimeString('vi-VN', {
-                    timeZone: 'Asia/Ho_Chi_Minh',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
+                  d.toLocaleTimeString("vi-VN", {
+                    timeZone: "Asia/Ho_Chi_Minh",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
                   });
 
                 const formatVnDate = (d: Date) =>
-                  d.toLocaleDateString('vi-VN', {
-                    timeZone: 'Asia/Ho_Chi_Minh',
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
+                  d.toLocaleDateString("vi-VN", {
+                    timeZone: "Asia/Ho_Chi_Minh",
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
                   });
 
                 return (
@@ -549,17 +565,19 @@ export default function AttendanceContainer({
                     <td className="p-3 text-stone-900">
                       <div className="flex items-center gap-2.5">
                         <Avatar className="size-8 border border-stone-200 bg-stone-100">
-                          <AvatarImage src={rec.staff?.avatar_url || ''} />
+                          <AvatarImage src={rec.staff?.avatar_url || ""} />
                           <AvatarFallback className="bg-amber-100 text-amber-800 font-bold text-xs">
                             <User className="size-3.5" />
                           </AvatarFallback>
                         </Avatar>
                         <div>
                           <div className="font-bold text-stone-900">
-                            {rec.staff?.full_name || 'Nhân viên'}
+                            {rec.staff?.full_name || "Nhân viên"}
                           </div>
                           <div className="text-[10px] text-stone-500 uppercase font-semibold">
-                            {rec.staff?.role === 'admin' ? 'Quản lý' : 'Nhân viên'}
+                            {rec.staff?.role === "admin"
+                              ? "Quản lý"
+                              : "Nhân viên"}
                           </div>
                         </div>
                       </div>
@@ -573,11 +591,11 @@ export default function AttendanceContainer({
                     {/* Shift */}
                     <td className="p-3">
                       <span className="font-semibold text-amber-800">
-                        {rec.shift?.name || 'Tự do'}
+                        {rec.shift?.name || "Tự do"}
                       </span>
                       {rec.shift && (
                         <span className="block text-[10px] font-mono text-stone-500">
-                          {rec.shift.start_time.slice(0, 5)} -{' '}
+                          {rec.shift.start_time.slice(0, 5)} -{" "}
                           {rec.shift.end_time.slice(0, 5)}
                         </span>
                       )}
@@ -601,7 +619,9 @@ export default function AttendanceContainer({
 
                     {/* Total Hours */}
                     <td className="p-3 text-right font-mono font-bold text-stone-900">
-                      {Number(rec.total_hours) > 0 ? `${rec.total_hours}h` : '—'}
+                      {Number(rec.total_hours) > 0
+                        ? `${rec.total_hours}h`
+                        : "—"}
                     </td>
 
                     {/* Status Badge */}
@@ -611,7 +631,7 @@ export default function AttendanceContainer({
 
                     {/* Note */}
                     <td className="p-3 text-stone-500 text-[11px] max-w-[150px] truncate">
-                      {rec.note || '—'}
+                      {rec.note || "—"}
                     </td>
 
                     {/* Actions for Admin */}
@@ -650,8 +670,8 @@ export default function AttendanceContainer({
                     className="p-8 text-center text-stone-400 text-xs"
                   >
                     {loading
-                      ? 'Đang tải dữ liệu chấm công...'
-                      : 'Không tìm thấy dữ liệu chấm công nào trong tháng này.'}
+                      ? "Đang tải dữ liệu chấm công..."
+                      : "Không tìm thấy dữ liệu chấm công nào trong tháng này."}
                   </td>
                 </tr>
               )}
@@ -667,8 +687,8 @@ export default function AttendanceContainer({
             <DialogTitle className="text-base font-bold text-stone-900 flex items-center gap-2">
               <CalendarCheck className="size-4 text-amber-600" />
               {editingRecord
-                ? 'Điều Chỉnh Bản Ghi Chấm Công'
-                : 'Bổ Sung Chấm Công Thủ Công'}
+                ? "Điều Chỉnh Bản Ghi Chấm Công"
+                : "Bổ Sung Chấm Công Thủ Công"}
             </DialogTitle>
           </DialogHeader>
 
@@ -712,7 +732,8 @@ export default function AttendanceContainer({
                 <SelectContent className="text-xs">
                   {shifts.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
-                      {s.name} ({s.start_time.slice(0, 5)} - {s.end_time.slice(0, 5)})
+                      {s.name} ({s.start_time.slice(0, 5)} -{" "}
+                      {s.end_time.slice(0, 5)})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -795,7 +816,9 @@ export default function AttendanceContainer({
                   <SelectItem value="on_time">Đúng giờ</SelectItem>
                   <SelectItem value="late">Đi trễ</SelectItem>
                   <SelectItem value="early_leave">Về sớm</SelectItem>
-                  <SelectItem value="late_and_early">Đi trễ & Về sớm</SelectItem>
+                  <SelectItem value="late_and_early">
+                    Đi trễ & Về sớm
+                  </SelectItem>
                   <SelectItem value="overtime">Tăng ca</SelectItem>
                 </SelectContent>
               </Select>
@@ -830,7 +853,7 @@ export default function AttendanceContainer({
                 disabled={submitting}
                 className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs h-9 rounded-lg shadow-sm"
               >
-                {submitting ? 'Đang lưu...' : 'Lưu Bản Ghi'}
+                {submitting ? "Đang lưu..." : "Lưu Bản Ghi"}
               </Button>
             </DialogFooter>
           </form>

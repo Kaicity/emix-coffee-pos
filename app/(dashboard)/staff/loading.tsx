@@ -16,7 +16,8 @@ export default function StaffLoading() {
             </h1>
           </div>
           <p className="text-stone-500 text-xs md:text-sm mt-1">
-            Quản lý tài khoản nhân viên, cấp quyền phân quyền chi tiết và quản lý mã PIN chấm công.
+            Quản lý tài khoản nhân viên, cấp quyền phân quyền chi tiết và quản
+            lý mã PIN chấm công.
           </p>
         </div>
 
@@ -65,7 +66,10 @@ export default function StaffLoading() {
 
           <div className="divide-y divide-stone-100">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="grid grid-cols-6 gap-4 px-6 py-4 items-center">
+              <div
+                key={i}
+                className="grid grid-cols-6 gap-4 px-6 py-4 items-center"
+              >
                 <div className="flex items-center gap-3 sm:col-span-2">
                   <Skeleton className="size-10 rounded-full" />
                   <div className="space-y-1">

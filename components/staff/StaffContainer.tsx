@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useState, useTransition, useMemo } from "react";
+import { StaffUser, RoleWithPermissions, Role } from "@/types/database.types";
 import {
-  StaffUser,
-  RoleWithPermissions,
-  Role,
-} from "@/types/database.types";
-import { StaffSummary, getStaffListAction, getRolesWithPermissionsAction, toggleStaffStatusAction } from "@/app/actions/staff";
+  StaffSummary,
+  getStaffListAction,
+  getRolesWithPermissionsAction,
+  toggleStaffStatusAction,
+} from "@/app/actions/staff";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -57,7 +58,9 @@ export default function StaffContainer({
   const [activeTab, setActiveTab] = useState("staff_list");
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "active" | "inactive"
+  >("all");
 
   const [isRefreshing, startTransition] = useTransition();
 
@@ -124,23 +127,32 @@ export default function StaffContainer({
   // Quick toggle status
   const handleToggleStatus = async (staff: StaffUser) => {
     try {
-      const res = await toggleStaffStatusAction(staff.id, staff.is_active ?? true);
+      const res = await toggleStaffStatusAction(
+        staff.id,
+        staff.is_active ?? true,
+      );
       if (res.success) {
         toast.success(
           res.newStatus
             ? `Đã mở khóa tài khoản của ${staff.full_name}`
-            : `Đã khóa tài khoản của ${staff.full_name}`
+            : `Đã khóa tài khoản của ${staff.full_name}`,
         );
         const updatedStatus = res.newStatus ?? !(staff.is_active ?? true);
         // Refresh local data
         setStaffList((prev) =>
-          prev.map((s) => (s.id === staff.id ? { ...s, is_active: updatedStatus } : s))
+          prev.map((s) =>
+            s.id === staff.id ? { ...s, is_active: updatedStatus } : s,
+          ),
         );
         // Update summary
         setSummary((prev) => ({
           ...prev,
-          activeCount: res.newStatus ? prev.activeCount + 1 : prev.activeCount - 1,
-          inactiveCount: res.newStatus ? prev.inactiveCount - 1 : prev.inactiveCount + 1,
+          activeCount: res.newStatus
+            ? prev.activeCount + 1
+            : prev.activeCount - 1,
+          inactiveCount: res.newStatus
+            ? prev.inactiveCount - 1
+            : prev.inactiveCount + 1,
         }));
       } else {
         toast.error(res.error || "Không thể thay đổi trạng thái");
@@ -151,15 +163,17 @@ export default function StaffContainer({
   };
 
   const simpleRolesList: Role[] = useMemo(() => {
-    return roles.map(({ id, name, code, description, is_system, created_at, updated_at }) => ({
-      id,
-      name,
-      code,
-      description,
-      is_system,
-      created_at,
-      updated_at,
-    }));
+    return roles.map(
+      ({ id, name, code, description, is_system, created_at, updated_at }) => ({
+        id,
+        name,
+        code,
+        description,
+        is_system,
+        created_at,
+        updated_at,
+      }),
+    );
   }, [roles]);
 
   return (
@@ -167,12 +181,17 @@ export default function StaffContainer({
       {/* 1. Header Section */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-stone-900 flex items-center gap-2.5">
-            <Users className="size-6 text-amber-600" />
-            Quản Lý Nhân Viên & Phân Quyền
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-500 mt-1">
-            Quản lý danh sách tài khoản nhân viên, cấu hình mã PIN và ma trận phân quyền chi tiết.
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-2xl bg-amber-100 text-amber-900 border border-amber-200 shadow-xs inline-flex">
+              <Users className="size-6 text-amber-800" />
+            </div>
+            <h1 className="text-2xl md:text-3xl font-black font-display text-stone-900 tracking-tight">
+              Quản Lý Nhân Viên & Phân Quyền
+            </h1>
+          </div>
+          <p className="text-stone-500 text-xs md:text-sm mt-1">
+            Quản lý tài khoản nhân viên, cấp quyền phân quyền chi tiết và quản
+            lý mã PIN chấm công.
           </p>
         </div>
 
@@ -211,7 +230,9 @@ export default function StaffContainer({
         {/* Total Staff */}
         <div className="bg-white p-4 rounded-xl border border-stone-200/80 shadow-sm flex items-center justify-between">
           <div>
-            <div className="text-xs font-medium text-stone-500">Tổng Nhân Viên</div>
+            <div className="text-xs font-medium text-stone-500">
+              Tổng Nhân Viên
+            </div>
             <div className="text-2xl font-bold text-stone-900 mt-0.5">
               {summary.totalStaff}
             </div>
@@ -224,7 +245,9 @@ export default function StaffContainer({
         {/* Active Staff */}
         <div className="bg-white p-4 rounded-xl border border-stone-200/80 shadow-sm flex items-center justify-between">
           <div>
-            <div className="text-xs font-medium text-stone-500">Đang Làm Việc</div>
+            <div className="text-xs font-medium text-stone-500">
+              Đang Làm Việc
+            </div>
             <div className="text-2xl font-bold text-emerald-600 mt-0.5">
               {summary.activeCount}
             </div>
@@ -237,7 +260,9 @@ export default function StaffContainer({
         {/* Inactive Staff */}
         <div className="bg-white p-4 rounded-xl border border-stone-200/80 shadow-sm flex items-center justify-between">
           <div>
-            <div className="text-xs font-medium text-stone-500">Đã Tạm Khóa</div>
+            <div className="text-xs font-medium text-stone-500">
+              Đã Tạm Khóa
+            </div>
             <div className="text-2xl font-bold text-stone-600 mt-0.5">
               {summary.inactiveCount}
             </div>
@@ -250,7 +275,9 @@ export default function StaffContainer({
         {/* Admin Count */}
         <div className="bg-white p-4 rounded-xl border border-stone-200/80 shadow-sm flex items-center justify-between">
           <div>
-            <div className="text-xs font-medium text-stone-500">Quản Trị Viên (Admin)</div>
+            <div className="text-xs font-medium text-stone-500">
+              Quản Trị Viên (Admin)
+            </div>
             <div className="text-2xl font-bold text-amber-700 mt-0.5">
               {summary.adminCount}
             </div>
@@ -262,7 +289,11 @@ export default function StaffContainer({
       </div>
 
       {/* 3. Main Tabs Navigation */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="space-y-4"
+      >
         <TabsList className="bg-stone-200/70 p-1 border border-stone-300/50 rounded-xl">
           <TabsTrigger
             value="staff_list"
@@ -364,10 +395,7 @@ export default function StaffContainer({
 
         {/* TAB 2: PHÂN QUYỀN VAI TRÒ */}
         <TabsContent value="roles_rbac" className="space-y-4">
-          <RolePermissionMatrix
-            roles={roles}
-            onRefresh={handleRefresh}
-          />
+          <RolePermissionMatrix roles={roles} onRefresh={handleRefresh} />
         </TabsContent>
 
         {/* TAB 3: PHÂN QUYỀN NGƯỜI DÙNG */}
@@ -376,10 +404,14 @@ export default function StaffContainer({
             <div className="flex items-start gap-2.5">
               <UserCog className="size-4 text-amber-700 mt-0.5 shrink-0" />
               <div>
-                <div className="text-xs font-bold text-amber-900">Phân Quyền Trực Tiếp Cho Nhân Viên</div>
+                <div className="text-xs font-bold text-amber-900">
+                  Phân Quyền Trực Tiếp Cho Nhân Viên
+                </div>
                 <div className="text-xs text-amber-700 mt-0.5">
-                  Cấu hình quyền truy cập từng chức năng (Xem / Thêm / Sửa / Xóa) riêng biệt cho từng nhân viên,
-                  độc lập với quyền của vai trò (Role) được gán. Quyền người dùng sẽ ghi đè quyền vai trò khi được thiết lập.
+                  Cấu hình quyền truy cập từng chức năng (Xem / Thêm / Sửa /
+                  Xóa) riêng biệt cho từng nhân viên, độc lập với quyền của vai
+                  trò (Role) được gán. Quyền người dùng sẽ ghi đè quyền vai trò
+                  khi được thiết lập.
                 </div>
               </div>
             </div>
