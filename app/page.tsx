@@ -7,10 +7,11 @@ import {
   CheckCircle2,
   ArrowRight,
 } from "lucide-react";
+import CheckInQrWidget from "@/components/checkin/CheckInQrWidget";
 
 export default function Home() {
   return (
-    <div className="flex flex-col min-h-screen bg-[#faf7f5] text-stone-900">
+    <div className="flex flex-col min-h-screen bg-[#faf7f5] text-stone-900 relative">
       {/* Top Header */}
       <header className="border-b border-stone-200 bg-white/90 backdrop-blur-md px-6 py-4 flex items-center justify-between sticky top-0 z-50 shadow-xs">
         <div className="flex items-center gap-3">
@@ -73,6 +74,9 @@ export default function Home() {
       <footer className="border-t border-stone-200 bg-white py-6 text-center text-xs text-stone-500">
         © 2026 E-Mix Coffee POS. Tất cả quyền được bảo lưu.
       </footer>
+
+      {/* Fixed QR Code Widget at Screen Corner for Staff Check-In */}
+      <CheckInQrWidget mode="fixed" />
     </div>
   );
 }

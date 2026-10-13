@@ -48,6 +48,8 @@ export interface Database {
           is_active: boolean;
           email: string | null;
           role_id: string | null;
+          face_descriptor: number[] | null;
+          face_registered_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -61,6 +63,8 @@ export interface Database {
           is_active?: boolean;
           email?: string | null;
           role_id?: string | null;
+          face_descriptor?: number[] | null;
+          face_registered_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -74,6 +78,8 @@ export interface Database {
           is_active?: boolean;
           email?: string | null;
           role_id?: string | null;
+          face_descriptor?: number[] | null;
+          face_registered_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -721,6 +727,36 @@ export interface Database {
           }
         ];
       };
+      checkin_sessions: {
+        Row: {
+          id: string;
+          token: string;
+          expires_at: string;
+          is_used: boolean;
+          used_by: string | null;
+          used_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          token: string;
+          expires_at: string;
+          is_used?: boolean;
+          used_by?: string | null;
+          used_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          token?: string;
+          expires_at?: string;
+          is_used?: boolean;
+          used_by?: string | null;
+          used_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -801,6 +837,7 @@ export interface StaffUserWithPermissions extends StaffUser {
 export type WorkShift = Database['public']['Tables']['work_shifts']['Row'];
 export type StaffSchedule = Database['public']['Tables']['staff_schedules']['Row'];
 export type Timekeeping = Database['public']['Tables']['timekeepings']['Row'];
+export type CheckinSession = Database['public']['Tables']['checkin_sessions']['Row'];
 
 export interface StaffScheduleWithDetails extends StaffSchedule {
   staff?: Profile;

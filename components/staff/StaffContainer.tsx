@@ -36,7 +36,12 @@ import ResetPinModal from "./ResetPinModal";
 import DeleteStaffModal from "./DeleteStaffModal";
 import RolePermissionMatrix from "./RolePermissionMatrix";
 import UserPermissionPanel from "./UserPermissionPanel";
+import dynamic from "next/dynamic";
 import { toast } from "sonner";
+
+const RegisterFaceModal = dynamic(() => import("./RegisterFaceModal"), {
+  ssr: false,
+});
 
 interface StaffContainerProps {
   initialStaff: StaffUser[];
@@ -73,6 +78,9 @@ export default function StaffContainer({
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [staffToDelete, setStaffToDelete] = useState<StaffUser | null>(null);
+
+  const [registerFaceModalOpen, setRegisterFaceModalOpen] = useState(false);
+  const [staffForFace, setStaffForFace] = useState<StaffUser | null>(null);
 
   // Refresh handler
   const handleRefresh = () => {
@@ -390,6 +398,10 @@ export default function StaffContainer({
               setStaffToDelete(staff);
               setDeleteModalOpen(true);
             }}
+            onRegisterFace={(staff) => {
+              setStaffForFace(staff);
+              setRegisterFaceModalOpen(true);
+            }}
           />
         </TabsContent>
 
@@ -446,6 +458,14 @@ export default function StaffContainer({
         open={deleteModalOpen}
         onOpenChange={setDeleteModalOpen}
         staff={staffToDelete}
+        onSuccess={handleRefresh}
+      />
+
+      {/* Register Face ID Modal (Phase 14) */}
+      <RegisterFaceModal
+        isOpen={registerFaceModalOpen}
+        staff={staffForFace}
+        onClose={() => setRegisterFaceModalOpen(false)}
         onSuccess={handleRefresh}
       />
     </div>

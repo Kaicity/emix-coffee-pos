@@ -468,30 +468,15 @@
   - [x] Hỗ trợ xem lịch theo tuần.
   - [x] Sử dụng timezone `Asia/Ho_Chi_Minh`.
 
-- [x] **Task 14.4: Chấm Công Nhanh Bằng Mã PIN**
-  - [x] Tạo component:
-    - `components/layout/TimekeepingModal.tsx`
-
-  - [x] Đặt chức năng chấm công trên Header.
-  - [x] Nhân viên nhập PIN để xác thực.
-  - [x] Check-in khi bắt đầu ca.
-  - [x] Check-out khi kết thúc ca.
-  - [x] Tự động lấy thời gian thực tế từ hệ thống.
-  - [x] Sử dụng timezone `Asia/Ho_Chi_Minh`.
-  - [x] Tự động xác định ca làm việc tương ứng.
+- [x] **Task 14.4: Chấm Công Thông Minh (Thay Thế Mã PIN Bằng Face-api.js & QR Code)**
+  - [x] Loại bỏ hoàn toàn phương thức check-in bằng Passcode/PIN để ngăn nhân viên chấm công hộ nhau.
+  - [x] Đặt chức năng chấm công trên Header với giao diện quét QR di động và Camera trực tiếp trên máy POS (`TimekeepingModal.tsx`).
+  - [x] Tự động lấy thời gian thực tế từ hệ thống theo timezone `Asia/Ho_Chi_Minh`.
+  - [x] Tự động xác định ca làm việc tương ứng (từ lịch phân ca hoặc ca gần nhất).
   - [x] Tự động tính `total_hours`.
-  - [x] Tự động phát hiện:
-    - [x] Đúng giờ.
-    - [x] Đi trễ.
-    - [x] Về sớm.
-    - [x] Đi trễ và về sớm.
-    - [x] Không check-out.
-
-  - [x] Không cho phép một nhân viên có nhiều phiên Check-in chưa Check-out.
-  - [x] Xử lý PIN không hợp lệ.
-  - [x] Không hiển thị PIN dạng plain text.
-  - [x] Không lưu PIN dạng plain text nếu hệ thống cần lưu PIN trong database.
-  - [x] Chỉ Staff/Admin có quyền sử dụng chức năng phù hợp.
+  - [x] Tự động phát hiện: Đúng giờ, Đi trễ, Về sớm, Đi trễ và về sớm, Không check-out.
+  - [x] Không cho phép một nhân viên có nhiều phiên Check-in chưa Check-out (chặn duplicate Check-in).
+  - [x] Tích hợp kiểm tra điều kiện ca và xác thực an toàn phía server.
 
 - [x] **Task 14.5: Báo Cáo Chấm Công Tháng**
   - [x] Tạo màn hình:
@@ -551,6 +536,36 @@
   - [x] Toàn bộ component dùng amber color theme nhất quán với hệ thống.
   - [x] TypeScript check pass 0 lỗi.
 
+- [x] **Task 14.8: Tích Hợp Nhận Diện Khuôn Mặt (face-api.js) & QR Code Check-in Động**
+  - [x] Viết script SQL migration `supabase/migrations/20261013000000_face_recognition_checkin.sql`:
+    - [x] Cột `face_descriptor JSONB` (vector 128 chiều) và `face_registered_at TIMESTAMPTZ` trên `profiles`.
+    - [x] Bảng `checkin_sessions` (token phiên có thời hạn, expires_at, is_used, used_by, used_at) kèm RLS và Indexes.
+    - [x] Function Security Definer `get_registered_staff_face_descriptors()`.
+  - [x] Thiết kế Widget mã QR động cố định ở góc màn hình `http://localhost:3000` (`components/checkin/CheckInQrWidget.tsx`):
+    - [x] Tự động đổi mới token phiên mỗi 120 giây với thanh tiến trình đếm ngược realtime.
+    - [x] Không chứa thông tin nhạy cảm của nhân viên.
+    - [x] Hỗ trợ cấu hình IP LAN để điện thoại quét được qua Wi-Fi nội bộ quầy.
+    - [x] Nút "Sao chép link" và "Mở thử" phục vụ kiểm thử nhanh.
+  - [x] Xây dựng trang check-in di động `app/checkin/page.tsx` và camera component `components/checkin/FaceCheckInCamera.tsx`:
+    - [x] Xử lý xin quyền camera (`getUserMedia`), thông báo thân thiện khi bị từ chối hoặc không có camera.
+    - [x] Nạp mô hình AI face-api.js cục bộ (`/models/face-api`) gồm TinyFaceDetector, FaceLandmark68Net, FaceRecognitionNet.
+    - [x] Khung oval định vị khuôn mặt trực quan, đổi màu phản hồi thời gian thực.
+    - [x] Thuật toán chống giả mạo Liveness Detection: Thử thách tương tác ngẫu nhiên (chớp mắt - Eye Aspect Ratio EAR < 0.20, nghiêng đầu - Head Yaw ratio).
+    - [x] Lấy mẫu trung bình đa vector để tăng độ chính xác trích xuất.
+  - [x] Xác thực và xử lý nghiệp vụ phía Server (`app/actions/timekeeping.ts`):
+    - [x] Kiểm tra tính hợp lệ và thời hạn token phiên check-in.
+    - [x] So khớp khoảng cách vector Euclidean Distance phía server (ngưỡng an toàn 0.52).
+    - [x] Kiểm tra điều kiện ca: Lịch phân ca hôm nay hoặc ca đang mở trong khung giờ.
+    - [x] Chặn check-in trùng lặp (nếu đã có ca đang mở, hiển thị cảnh báo và đề xuất Check-out tan ca).
+    - [x] Ghi nhận chấm công vào `timekeepings` và cập nhật `staff_schedules` sang `attended`.
+    - [x] Hỗ trợ Check-out tan ca bằng khuôn mặt.
+  - [x] Loại bỏ hoàn toàn phương thức check-in bằng Passcode/PIN:
+    - [x] Cập nhật `components/layout/TimekeepingModal.tsx` trên Header: thay keypad PIN bằng QR quét điện thoại và Camera máy POS trực tiếp.
+    - [x] Chặn mã PIN tại Server Action `checkInAction` để ngăn chặn nhân viên chấm công hộ nhau.
+  - [x] Chức năng Đăng ký khuôn mặt nhân viên (`components/staff/RegisterFaceModal.tsx`):
+    - [x] Cho phép Admin chụp qua webcam hoặc tải ảnh chân dung để trích xuất 128 vector đặc trưng.
+    - [x] Hiển thị cột và huy hiệu trạng thái Face ID trong danh sách nhân sự `StaffTable.tsx`.
+  - [x] Đảm bảo SSR-safe (dynamic import `ssr: false`), build production pass 100%.
 
 ---
 

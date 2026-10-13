@@ -48,6 +48,8 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  Camera,
+  CheckCircle2,
 } from "lucide-react";
 
 interface StaffTableProps {
@@ -57,6 +59,7 @@ interface StaffTableProps {
   onToggleStatus: (staff: StaffUser) => void;
   onResetPin: (staff: StaffUser) => void;
   onDelete: (staff: StaffUser) => void;
+  onRegisterFace?: (staff: StaffUser) => void;
 }
 
 const columnHelper = createColumnHelper<StaffUser>();
@@ -68,6 +71,7 @@ export default function StaffTable({
   onToggleStatus,
   onResetPin,
   onDelete,
+  onRegisterFace,
 }: StaffTableProps) {
   const [sorting, setSorting] = useState<SortingState>([
     { id: "full_name", desc: false },
@@ -232,7 +236,32 @@ export default function StaffTable({
         },
       }),
 
-      // 5. TRẠNG THÁI (Status)
+      // 5. FACE ID (Khuôn mặt)
+      columnHelper.accessor("face_descriptor", {
+        header: "Face ID",
+        cell: (info) => {
+          const hasFace = Boolean(info.getValue());
+          return (
+            <div>
+              {hasFace ? (
+                <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 shadow-none gap-1">
+                  <CheckCircle2 className="size-3 text-emerald-600" />
+                  Đã Đăng Ký
+                </Badge>
+              ) : (
+                <Badge
+                  variant="outline"
+                  className="bg-stone-50 text-stone-400 border-stone-200 text-xs shadow-none"
+                >
+                  Chưa Đăng Ký
+                </Badge>
+              )}
+            </div>
+          );
+        },
+      }),
+
+      // 6. TRẠNG THÁI (Status)
       columnHelper.accessor("is_active", {
         header: "Trạng Thái",
         cell: (info) => {
@@ -305,6 +334,14 @@ export default function StaffTable({
                   </DropdownMenuItem>
 
                   <DropdownMenuItem
+                    onClick={() => onRegisterFace?.(staff)}
+                    className="cursor-pointer gap-2 text-xs font-semibold text-amber-800 focus:text-amber-900 focus:bg-amber-50"
+                  >
+                    <Camera className="size-3.5 text-amber-600" />
+                    Đăng ký Face ID
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem
                     onClick={() => onResetPin(staff)}
                     className="cursor-pointer gap-2 text-xs"
                   >
@@ -347,7 +384,7 @@ export default function StaffTable({
         },
       }),
     ],
-    [currentUserId, revealedPins, onEdit, onToggleStatus, onResetPin, onDelete]
+    [currentUserId, revealedPins, onEdit, onToggleStatus, onResetPin, onDelete, onRegisterFace]
   );
 
   const table = useReactTable({
