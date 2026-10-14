@@ -57,30 +57,57 @@ function calculateVectorDistance(desc1: number[], desc2: number[]): number {
 // ============================================================================
 
 /**
- * Tạo token phiên check-in có thời hạn cho mã QR tại quầy POS (120 giây)
- * Không chứa thông tin nhạy cảm của nhân viên
+ * Tạo/làm mới token phiên check-in có thời hạn cho mã QR tại quầy POS.
+ * Áp dụng cơ chế SLOT-BASED UPSERT:
+ * Mỗi trạm/máy POS (mặc định 'pos_main') chỉ chiếm DUY NHẤT 1 DÒNG trong Database.
+ * Không bao giờ làm phình bảng checkin_sessions.
+ * Hỗ trợ previous_token + 60s grace period để chống race-condition khi đổi mã đúng lúc nhân viên vừa quét.
  */
-export async function createCheckInSessionAction() {
+export async function createCheckInSessionAction(stationId: string = 'pos_main') {
   try {
     const supabase = await createClient();
 
-    // Sinh token ngẫu nhiên an toàn 32 bytes hex
+    // 1. Đọc session hiện tại của trạm POS để chuyển token cũ sang previous_token (grace period)
+    const { data: currentSession } = await supabase
+      .from('checkin_sessions')
+      .select('token, expires_at, is_used')
+      .eq('station_id', stationId)
+      .maybeSingle();
+
+    // 2. Sinh token ngẫu nhiên an toàn 32 bytes hex
     const token = crypto.randomBytes(32).toString('hex');
     const SESSION_TTL_SECONDS = 120; // 2 phút
     const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
 
+    // Grace period 60s cho token cũ nếu vừa hết hạn/vừa đổi
+    const prevToken = currentSession?.token || null;
+    const prevExpiresAt = prevToken
+      ? new Date(Date.now() + 60 * 1000).toISOString()
+      : null;
+    const prevIsUsed = currentSession?.is_used ?? false;
+
+    // 3. UPSERT duy nhất 1 row theo station_id
     const { data, error } = await supabase
       .from('checkin_sessions')
-      .insert({
-        token,
-        expires_at: expiresAt,
-        is_used: false,
-      })
+      .upsert(
+        {
+          station_id: stationId,
+          token,
+          expires_at: expiresAt,
+          is_used: false,
+          used_by: null,
+          used_at: null,
+          previous_token: prevToken,
+          previous_expires_at: prevExpiresAt,
+          previous_is_used: prevIsUsed,
+        },
+        { onConflict: 'station_id' }
+      )
       .select('token, expires_at')
       .single();
 
     if (error) {
-      // Fallback in-memory token nếu bảng chưa tạo xong
+      // Fallback in-memory token nếu schema DB chưa chạy migration mới
       return {
         success: true,
         token,
@@ -102,7 +129,8 @@ export async function createCheckInSessionAction() {
 }
 
 /**
- * Kiểm tra tính hợp lệ và thời hạn của token phiên check-in
+ * Kiểm tra tính hợp lệ và thời hạn của token phiên check-in.
+ * Hỗ trợ tra cứu cả token chính (active) lẫn previous_token (grace period).
  */
 export async function validateCheckInSessionAction(token: string) {
   try {
@@ -115,7 +143,7 @@ export async function validateCheckInSessionAction(token: string) {
     const { data: session, error } = await supabase
       .from('checkin_sessions')
       .select('*')
-      .eq('token', cleanToken)
+      .or(`token.eq.${cleanToken},previous_token.eq.${cleanToken}`)
       .maybeSingle();
 
     if (error || !session) {
@@ -126,7 +154,11 @@ export async function validateCheckInSessionAction(token: string) {
       };
     }
 
-    if (session.is_used) {
+    const isPrimaryToken = session.token === cleanToken;
+    const isUsed = isPrimaryToken ? session.is_used : session.previous_is_used;
+    const expiresAt = isPrimaryToken ? session.expires_at : session.previous_expires_at;
+
+    if (isUsed) {
       return {
         success: false,
         valid: false,
@@ -134,7 +166,7 @@ export async function validateCheckInSessionAction(token: string) {
       };
     }
 
-    const isExpired = new Date(session.expires_at).getTime() < Date.now();
+    const isExpired = !expiresAt || new Date(expiresAt).getTime() < Date.now();
     if (isExpired) {
       return {
         success: false,
@@ -146,7 +178,7 @@ export async function validateCheckInSessionAction(token: string) {
     return {
       success: true,
       valid: true,
-      expiresAt: session.expires_at,
+      expiresAt: expiresAt,
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Lỗi kiểm tra phiên';
@@ -372,15 +404,23 @@ export async function verifyAndCheckInWithFaceAction({
       return { success: false, error: `Lỗi ghi nhận Check-in: ${insertErr.message}` };
     }
 
-    // 9. Đánh dấu token phiên check-in đã sử dụng
-    await supabase
-      .from('checkin_sessions')
-      .update({
-        is_used: true,
-        used_by: matchedStaff.id,
-        used_at: now.toISOString(),
-      })
-      .eq('token', token);
+    // 9. Đánh dấu token phiên check-in đã sử dụng (hỗ trợ cả primary token lẫn previous_token)
+    await Promise.all([
+      supabase
+        .from('checkin_sessions')
+        .update({
+          is_used: true,
+          used_by: matchedStaff.id,
+          used_at: now.toISOString(),
+        })
+        .eq('token', token),
+      supabase
+        .from('checkin_sessions')
+        .update({
+          previous_is_used: true,
+        })
+        .eq('previous_token', token),
+    ]);
 
     // 10. Cập nhật lịch phân ca hôm nay thành 'attended'
     await supabase
@@ -564,15 +604,23 @@ export async function verifyAndCheckOutWithFaceAction({
       return { success: false, error: `Lỗi cập nhật Check-out: ${updateErr.message}` };
     }
 
-    // 7. Đánh dấu token phiên đã sử dụng
-    await supabase
-      .from('checkin_sessions')
-      .update({
-        is_used: true,
-        used_by: matchedStaff.id,
-        used_at: now.toISOString(),
-      })
-      .eq('token', token);
+    // 7. Đánh dấu token phiên đã sử dụng (hỗ trợ cả primary token lẫn previous_token)
+    await Promise.all([
+      supabase
+        .from('checkin_sessions')
+        .update({
+          is_used: true,
+          used_by: matchedStaff.id,
+          used_at: now.toISOString(),
+        })
+        .eq('token', token),
+      supabase
+        .from('checkin_sessions')
+        .update({
+          previous_is_used: true,
+        })
+        .eq('previous_token', token),
+    ]);
 
     revalidatePath('/staff/attendance');
     revalidatePath('/staff/shifts');

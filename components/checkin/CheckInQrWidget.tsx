@@ -19,6 +19,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import Image from 'next/image';
 
 interface CheckInQrWidgetProps {
   mode?: 'fixed' | 'inline' | 'modal';
@@ -78,11 +79,14 @@ export default function CheckInQrWidget({
     fetchNewToken();
   }, [fetchNewToken]);
 
-  // Đếm ngược thời gian hết hạn của token
+  // Đếm ngược thời gian hết hạn của token & tạm dừng khi tab bị ẩn (tiết kiệm tài nguyên)
   useEffect(() => {
     if (!expiresAt) return;
 
     const timer = setInterval(() => {
+      // Nếu tab bị ẩn (minimize hoặc chuyển tab khác), tạm ngưng đếm và gọi API
+      if (typeof document !== 'undefined' && document.hidden) return;
+
       const remainingMs = new Date(expiresAt).getTime() - Date.now();
       const remainingSec = Math.max(0, Math.floor(remainingMs / 1000));
       setTimeLeft(remainingSec);
@@ -93,7 +97,28 @@ export default function CheckInQrWidget({
       }
     }, 1000);
 
-    return () => clearInterval(timer);
+    // Khi người dùng mở lại tab POS, kiểm tra nếu token đã hết hạn thì tải mã mới ngay
+    const handleVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden && expiresAt) {
+        const remainingMs = new Date(expiresAt).getTime() - Date.now();
+        if (remainingMs <= 0) {
+          fetchNewToken();
+        } else {
+          setTimeLeft(Math.max(0, Math.floor(remainingMs / 1000)));
+        }
+      }
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+    }
+
+    return () => {
+      clearInterval(timer);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }
+    };
   }, [expiresAt, fetchNewToken]);
 
   // Vẽ QR Code ra Data URL
@@ -151,8 +176,8 @@ export default function CheckInQrWidget({
     mode === 'fixed'
       ? 'fixed bottom-4 right-4 z-50 w-[340px] max-w-[calc(100vw-2rem)]'
       : mode === 'modal'
-      ? 'w-full max-w-sm mx-auto'
-      : `w-full ${className}`;
+        ? 'w-full max-w-sm mx-auto'
+        : `w-full ${className}`;
 
   return (
     <div
@@ -209,10 +234,8 @@ export default function CheckInQrWidget({
               />
               {/* Center Coffee Icon Watermark */}
               <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                <div className="size-10 rounded-xl bg-stone-900 border-2 border-amber-500 shadow-md flex items-center justify-center">
-                  <span className="text-amber-400 font-extrabold text-xs font-display">
-                    E-MIX
-                  </span>
+                <div className="size-10 rounded-xl bg-white border-2 border-amber-500 shadow-md flex items-center justify-center">
+                  <Image src="/assets/logo-v3.png" alt="Coffee Icon" width={24} height={24} />
                 </div>
               </div>
             </>
@@ -238,9 +261,8 @@ export default function CheckInQrWidget({
           {/* Progress bar */}
           <div className="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden">
             <div
-              className={`h-full transition-all duration-1000 ${
-                timeLeft < 20 ? 'bg-rose-500' : 'bg-amber-500'
-              }`}
+              className={`h-full transition-all duration-1000 ${timeLeft < 20 ? 'bg-rose-500' : 'bg-amber-500'
+                }`}
               style={{ width: `${progressPercent}%` }}
             />
           </div>

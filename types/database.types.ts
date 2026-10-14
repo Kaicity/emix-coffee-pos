@@ -730,29 +730,41 @@ export interface Database {
       checkin_sessions: {
         Row: {
           id: string;
+          station_id: string;
           token: string;
           expires_at: string;
           is_used: boolean;
           used_by: string | null;
           used_at: string | null;
+          previous_token: string | null;
+          previous_expires_at: string | null;
+          previous_is_used: boolean;
           created_at: string;
         };
         Insert: {
           id?: string;
+          station_id?: string;
           token: string;
           expires_at: string;
           is_used?: boolean;
           used_by?: string | null;
           used_at?: string | null;
+          previous_token?: string | null;
+          previous_expires_at?: string | null;
+          previous_is_used?: boolean;
           created_at?: string;
         };
         Update: {
           id?: string;
+          station_id?: string;
           token?: string;
           expires_at?: string;
           is_used?: boolean;
           used_by?: string | null;
           used_at?: string | null;
+          previous_token?: string | null;
+          previous_expires_at?: string | null;
+          previous_is_used?: boolean;
           created_at?: string;
         };
         Relationships: [];

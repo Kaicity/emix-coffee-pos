@@ -572,6 +572,11 @@
     - [x] `components/staff/RegisterFaceModal.tsx`: Multi-shot enrollment thu thập 8 frames liên tiếp (thay vì 1 ảnh), tính average descriptor → vector ổn định hơn, đặc biệt khi đeo kính; progress bar trực quan trong quá trình chụp.
     - [x] `components/checkin/FaceCheckInCamera.tsx`: Giảm `DETECTION_INTERVAL_MS` từ 120→80ms (~12 FPS), nới lỏng EAR blink threshold (0.22/0.22 thay vì 0.20/0.24), nới lỏng head yaw threshold (0.58/0.42 thay vì 0.60/0.40); tăng buffer descriptor từ 2→4 frames trước khi verify; dùng average từ 5 frames thay vì 3.
 
+    - [x] **Tối ưu lưu trữ phiên check-in (Slot-based UPSERT & Idle Pause)**:
+      - [x] Chuyển đổi từ `INSERT` định kỳ mỗi 120s sang cơ chế **Slot-based UPSERT** (migration `20261014020000_checkin_sessions_slot_upsert.sql`): bảng `checkin_sessions` cố định 1 dòng duy nhất cho trạm POS (`station_id = 'pos_main'`), triệt tiêu 100% việc phình dữ liệu DB theo thời gian.
+      - [x] Hỗ trợ `previous_token` + 60s grace period chống race condition khi đổi mã QR trùng thời điểm nhân viên vừa quét.
+      - [x] Tối ưu `CheckInQrWidget.tsx`: Tự động ngưng đếm ngược và ngưng fetch API khi tab POS bị ẩn (`document.hidden`), tự động cập nhật lại mã mới khi active tab.
+      - [x] Cập nhật TypeScript types trong `types/database.types.ts`, `npm run build` đạt 100% clean.
 
 ---
 
