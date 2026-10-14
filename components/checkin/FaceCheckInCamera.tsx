@@ -281,7 +281,7 @@ export default function FaceCheckInCamera({
 
     let isRunning = true;
     let lastDetectionTime = 0;
-    const DETECTION_INTERVAL_MS = 120; // 8-10 FPS để mượt mà và tối ưu CPU mobile
+    const DETECTION_INTERVAL_MS = 80; // ~12 FPS – nhanh hơn, tối ưu cho thiết bị mobile
 
     async function processVideoFrame(timestamp: number) {
       if (!isRunning) return;
@@ -303,8 +303,8 @@ export default function FaceCheckInCamera({
                   challengeType === 'blink'
                     ? 'Tuyệt vời! Bây giờ hãy chớp mắt 1 lần'
                     : challengeType === 'turn_right'
-                    ? 'Tuyệt vời! Hãy nghiêng đầu nhẹ sang phải'
-                    : 'Tuyệt vời! Hãy nghiêng đầu nhẹ sang trái'
+                      ? 'Tuyệt vời! Hãy nghiêng đầu nhẹ sang phải'
+                      : 'Tuyệt vời! Hãy nghiêng đầu nhẹ sang trái'
                 );
                 setStep('challenge');
                 livenessTrackerRef.current.actionStartTime = Date.now();
@@ -317,31 +317,31 @@ export default function FaceCheckInCamera({
 
                 if (challengeType === 'blink') {
                   const { avgEar } = calculateEyeAspectRatio(landmarks);
-                  // Mắt nhắm: EAR < 0.20
-                  if (avgEar < 0.20) {
+                  // Mắt nhắm: EAR < 0.22 (nới lỏng từ 0.20 để phát hiện tốt hơn khi đeo kính cận)
+                  if (avgEar < 0.22) {
                     livenessTrackerRef.current.blinkClosedDetected = true;
                     setChallengeProgress(50);
                   }
-                  // Sau khi nhắm, mắt mở lại: EAR > 0.24 -> Hoàn thành chớp mắt!
-                  if (livenessTrackerRef.current.blinkClosedDetected && avgEar > 0.24) {
+                  // Sau khi nhắm, mắt mở lại: EAR > 0.22 -> Hoàn thành chớp mắt!
+                  if (livenessTrackerRef.current.blinkClosedDetected && avgEar > 0.22) {
                     challengePassed = true;
                     setChallengeProgress(100);
                   }
                 } else if (challengeType === 'turn_right') {
                   const yaw = calculateHeadYawRatio(landmarks);
-                  if (yaw > 0.60) {
+                  if (yaw > 0.58) {
                     challengePassed = true;
                     setChallengeProgress(100);
                   } else {
-                    setChallengeProgress(Math.min(90, Math.round(((yaw - 0.5) / 0.1) * 100)));
+                    setChallengeProgress(Math.min(90, Math.round(((yaw - 0.5) / 0.08) * 100)));
                   }
                 } else if (challengeType === 'turn_left') {
                   const yaw = calculateHeadYawRatio(landmarks);
-                  if (yaw < 0.40) {
+                  if (yaw < 0.42) {
                     challengePassed = true;
                     setChallengeProgress(100);
                   } else {
-                    setChallengeProgress(Math.min(90, Math.round(((0.5 - yaw) / 0.1) * 100)));
+                    setChallengeProgress(Math.min(90, Math.round(((0.5 - yaw) / 0.08) * 100)));
                   }
                 }
 
@@ -349,9 +349,9 @@ export default function FaceCheckInCamera({
                 descriptorBufferRef.current.push(descriptor);
 
                 // Khi hoàn thành thử thách Liveness:
-                if (challengePassed && descriptorBufferRef.current.length >= 2) {
-                  // Tính trung bình các vector descriptor để tăng độ chính xác
-                  const validDescriptors = descriptorBufferRef.current.slice(-3);
+                if (challengePassed && descriptorBufferRef.current.length >= 4) {
+                  // Tính trung bình các vector descriptor từ 5 frame gần nhất để tăng độ chính xác
+                  const validDescriptors = descriptorBufferRef.current.slice(-5);
                   const avgDescriptor = new Array(128).fill(0);
                   for (let i = 0; i < 128; i++) {
                     let sum = 0;
@@ -493,8 +493,8 @@ export default function FaceCheckInCamera({
           {challengeType === 'blink'
             ? 'Thử thách: Chớp mắt'
             : challengeType === 'turn_right'
-            ? 'Thử thách: Nghiêng phải'
-            : 'Thử thách: Nghiêng trái'}
+              ? 'Thử thách: Nghiêng phải'
+              : 'Thử thách: Nghiêng trái'}
         </Badge>
       </div>
 
@@ -540,11 +540,10 @@ export default function FaceCheckInCamera({
         {/* Face Oval Guide Viewport */}
         <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center z-10 p-6">
           <div
-            className={`relative w-60 h-72 rounded-[50%] border-4 transition-all duration-300 shadow-2xl ${
-              faceDetected
+            className={`relative w-60 h-72 rounded-[50%] border-4 transition-all duration-300 shadow-2xl ${faceDetected
                 ? 'border-emerald-400 shadow-emerald-500/30'
                 : 'border-amber-400/80 shadow-amber-500/20'
-            }`}
+              }`}
           >
             {/* Corner Crosshair Accents */}
             <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-8 h-1 bg-white rounded-full opacity-80" />

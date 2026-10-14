@@ -13,6 +13,7 @@ import { StaffUser } from '@/types/database.types';
 import {
   loadFaceApiModels,
   detectFaceWithDescriptor,
+  averageDescriptors,
 } from '@/lib/face-recognition';
 import {
   registerStaffFaceAction,
@@ -51,6 +52,9 @@ export default function RegisterFaceModal({
   const [extractedDescriptor, setExtractedDescriptor] = useState<number[] | null>(null);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>('Vui lòng nhìn thẳng vào camera');
+  // Multi-shot progress: 0-8
+  const [captureProgress, setCaptureProgress] = useState<number>(0);
+  const CAPTURE_FRAMES = 8; // Số frame thu thập để tính average descriptor
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -122,28 +126,59 @@ export default function RegisterFaceModal({
     };
   }, [isOpen, mode, startCamera, stopCamera]);
 
-  // Chụp ảnh từ camera và trích xuất vector
+  // Chụp nhiều frame từ camera và tính average descriptor (multi-shot)
   const handleCaptureFromCamera = async () => {
     if (!videoRef.current || detecting) return;
 
     setDetecting(true);
-    setStatusMessage('Đang phát hiện khuôn mặt và trích xuất vector...');
+    setCaptureProgress(0);
+    setStatusMessage('Giữ nguyên, đang chụp ' + CAPTURE_FRAMES + ' frames để tăng độ chính xác...');
+
+    const collectedDescriptors: Float32Array[] = [];
 
     try {
-      const detection = await detectFaceWithDescriptor(videoRef.current);
+      for (let i = 0; i < CAPTURE_FRAMES; i++) {
+        // Chờ 150ms giữa các frame để tránh frame trùng nhau
+        if (i > 0) await new Promise((r) => setTimeout(r, 150));
 
-      if (!detection) {
-        setStatusMessage('Không phát hiện khuôn mặt nào trong khung hình. Vui lòng thử lại.');
-        setExtractedDescriptor(null);
-        toast.error('Không tìm thấy khuôn mặt rõ ràng');
-      } else {
-        const desc = Array.from(detection.descriptor);
-        setExtractedDescriptor(desc);
-        setStatusMessage('Đã phát hiện khuôn mặt thành công! Bạn có thể lưu ngay bây giờ.');
-        toast.success('Trích xuất 128 đặc trưng khuôn mặt thành công');
+        const detection = await detectFaceWithDescriptor(videoRef.current!);
+
+        if (detection) {
+          collectedDescriptors.push(detection.descriptor);
+          setCaptureProgress(i + 1);
+          setStatusMessage(
+            `Đang thu thập... (${i + 1}/${CAPTURE_FRAMES}) – Giữ yên khuôn mặt`
+          );
+        } else {
+          // Nếu 1 frame không detect được vẫn tiếp tục
+          setStatusMessage(
+            `Frame ${i + 1}: Không rõ – Đang thử lại...`
+          );
+        }
       }
-    } catch (err: unknown) {
+
+      if (collectedDescriptors.length < 3) {
+        setStatusMessage(
+          'Không phát hiện được khuôn mặt rõ ràng. Hãy đảm bảo ánh sáng tốt và nhìn thẳng vào camera.'
+        );
+        setExtractedDescriptor(null);
+        setCaptureProgress(0);
+        toast.error('Nhận diện không đủ frame');
+      } else {
+        // Tính average descriptor từ tất cả các frame hợp lệ
+        const avgDesc = averageDescriptors(collectedDescriptors);
+        setExtractedDescriptor(avgDesc);
+        setStatusMessage(
+          `Đã thu thập ${collectedDescriptors.length}/${CAPTURE_FRAMES} frames thành công! Vector được tối ưu hóa từ trung bình ${collectedDescriptors.length} ảnh.`
+        );
+        toast.success(
+          `Trích xuất 128 đặc trưng từ ${collectedDescriptors.length} frames – Độ chính xác cao`
+        );
+      }
+    } catch {
       toast.error('Lỗi nhận diện khuôn mặt');
+      setStatusMessage('Lỗi trong quá trình chụp. Vui lòng thử lại.');
+      setCaptureProgress(0);
     } finally {
       setDetecting(false);
     }
@@ -371,6 +406,15 @@ export default function RegisterFaceModal({
               )}
               <span>{statusMessage}</span>
             </p>
+            {/* Multi-shot progress bar */}
+            {detecting && captureProgress > 0 && (
+              <div className="mt-2 w-full bg-stone-800 rounded-full h-1.5 overflow-hidden">
+                <div
+                  className="bg-amber-500 h-full transition-all duration-200"
+                  style={{ width: `${(captureProgress / CAPTURE_FRAMES) * 100}%` }}
+                />
+              </div>
+            )}
           </div>
 
           {/* Action Buttons */}

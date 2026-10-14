@@ -566,6 +566,12 @@
     - [x] Cho phép Admin chụp qua webcam hoặc tải ảnh chân dung để trích xuất 128 vector đặc trưng.
     - [x] Hiển thị cột và huy hiệu trạng thái Face ID trong danh sách nhân sự `StaffTable.tsx`.
   - [x] Đảm bảo SSR-safe (dynamic import `ssr: false`), build production pass 100%.
+  - [x] **Tối ưu nhận diện khuôn mặt (10/2026)**:
+    - [x] `lib/face-recognition.ts`: Tăng `inputSize` từ 320→416, giảm `scoreThreshold` từ 0.5→0.35 để phát hiện khuôn mặt dễ hơn khi đeo kính; thêm hàm `averageDescriptors()` để tổng hợp nhiều frame.
+    - [x] `app/actions/timekeeping.ts`: Nới lỏng `MATCH_THRESHOLD` từ 0.52→0.60 để nhận diện tốt hơn khi đeo kính (kính gây biến dạng embedding ~0.04-0.07); thêm multi-descriptor support (so khớp với từng vector trong danh sách, lấy khoảng cách nhỏ nhất).
+    - [x] `components/staff/RegisterFaceModal.tsx`: Multi-shot enrollment thu thập 8 frames liên tiếp (thay vì 1 ảnh), tính average descriptor → vector ổn định hơn, đặc biệt khi đeo kính; progress bar trực quan trong quá trình chụp.
+    - [x] `components/checkin/FaceCheckInCamera.tsx`: Giảm `DETECTION_INTERVAL_MS` từ 120→80ms (~12 FPS), nới lỏng EAR blink threshold (0.22/0.22 thay vì 0.20/0.24), nới lỏng head yaw threshold (0.58/0.42 thay vì 0.60/0.40); tăng buffer descriptor từ 2→4 frames trước khi verify; dùng average từ 5 frames thay vì 3.
+
 
 ---
 

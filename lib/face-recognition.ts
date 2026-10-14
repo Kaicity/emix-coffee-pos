@@ -100,8 +100,8 @@ export function calculateEyeAspectRatio(landmarks: { positions: PointLike[] }): 
  * Tính tỷ lệ quay đầu (Head Yaw Ratio):
  * Mũi (p30), hàm trái (p2), hàm phải (p14)
  * - Nhìn thẳng: ~ 0.50 (sai lệch +- 0.08)
- * - Quay phải: > 0.60
- * - Quay trái: < 0.40
+ * - Quay phải: > 0.58 (nới lỏng để dễ pass challenge hơn)
+ * - Quay trái: < 0.42
  */
 export function calculateHeadYawRatio(landmarks: { positions: PointLike[] }): number {
   const points = landmarks.positions;
@@ -116,7 +116,11 @@ export function calculateHeadYawRatio(landmarks: { positions: PointLike[] }): nu
 }
 
 /**
- * Trích xuất khuôn mặt đơn kèm Landmark và Descriptor từ Video/Canvas/Image
+ * Trích xuất khuôn mặt đơn kèm Landmark và Descriptor từ Video/Canvas/Image.
+ * Tối ưu cho nhận diện nhanh và chính xác kể cả khi người dùng đeo kính:
+ * - inputSize: 416 (lớn hơn 320) để phân tích chi tiết hơn trên khuôn mặt bị che một phần
+ * - scoreThreshold: 0.35 (thấp hơn 0.5) để phát hiện khuôn mặt dễ hơn trong điều kiện
+ *   ánh sáng thay đổi, kính mắt, hoặc góc nghiêng nhẹ
  */
 export async function detectFaceWithDescriptor(
   input: HTMLVideoElement | HTMLCanvasElement | HTMLImageElement
@@ -125,8 +129,8 @@ export async function detectFaceWithDescriptor(
   if (!faceapi) return null;
 
   const options = new faceapi.TinyFaceDetectorOptions({
-    inputSize: 320,
-    scoreThreshold: 0.5,
+    inputSize: 416,
+    scoreThreshold: 0.35,
   });
 
   const detection = await faceapi
@@ -135,6 +139,25 @@ export async function detectFaceWithDescriptor(
     .withFaceDescriptor();
 
   return detection;
+}
+
+/**
+ * Tính trung bình của nhiều vector descriptor 128 chiều.
+ * Giúp tạo ra vector đại diện ổn định hơn khi enrollment hoặc khi check-in.
+ * Đặc biệt quan trọng khi người dùng đeo kính - nhiều frame giúp trung bình hóa
+ * sự biến động giữa các frame do phản chiếu ánh sáng qua gọng kính.
+ * @param descriptors Mảng các Float32Array hoặc number[]
+ * @returns Vector trung bình dạng number[]
+ */
+export function averageDescriptors(descriptors: (Float32Array | number[])[]): number[] {
+  if (descriptors.length === 0) return new Array(128).fill(0);
+  const avg = new Array(128).fill(0);
+  for (const d of descriptors) {
+    for (let i = 0; i < 128; i++) {
+      avg[i] += d[i];
+    }
+  }
+  return avg.map((v) => v / descriptors.length);
 }
 
 export type LivenessChallengeType = 'blink' | 'turn_right' | 'turn_left' | 'smile';

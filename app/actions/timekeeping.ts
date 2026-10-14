@@ -208,18 +208,38 @@ export async function verifyAndCheckInWithFaceAction({
     }
 
     // 4. So khớp vector khuôn mặt phía server (Euclidean Distance Matching)
-    // Ngưỡng tiêu chuẩn FaceNet / ResNet-34 128d: <= 0.52
-    const MATCH_THRESHOLD = 0.52;
+    // Ngưỡng 0.60: đủ chặt chẽ để chống giả mạo, nhưng đủ rộng để nhận diện tốt khi đeo kính cận
+    // (kính gây biến dạng embedding nhẹ, thường tăng khoảng cách ~0.04-0.07)
+    const MATCH_THRESHOLD = 0.60;
     let bestMatch: Profile | null = null;
     let minDistance = Infinity;
 
     for (const staff of staffList) {
-      const storedDesc = staff.face_descriptor as number[];
-      if (!Array.isArray(storedDesc) || storedDesc.length !== 128) continue;
+      // Hỗ trợ cả face_descriptor đơn lẻ và face_descriptors (nhiều vector)
+      const storedSingle = staff.face_descriptor as number[] | null;
+      const storedMulti = (staff as any).face_descriptors as number[][] | null;
 
-      const distance = calculateVectorDistance(descriptor, storedDesc);
-      if (distance < minDistance) {
-        minDistance = distance;
+      // Tạo danh sách tất cả vector để so sánh
+      const allVectors: number[][] = [];
+      if (Array.isArray(storedMulti) && storedMulti.length > 0) {
+        for (const v of storedMulti) {
+          if (Array.isArray(v) && v.length === 128) allVectors.push(v);
+        }
+      }
+      if (allVectors.length === 0 && Array.isArray(storedSingle) && storedSingle.length === 128) {
+        allVectors.push(storedSingle);
+      }
+      if (allVectors.length === 0) continue;
+
+      // Tính distance tới từng vector và lấy giá trị nhỏ nhất
+      let bestDist = Infinity;
+      for (const vec of allVectors) {
+        const d = calculateVectorDistance(descriptor, vec);
+        if (d < bestDist) bestDist = d;
+      }
+
+      if (bestDist < minDistance) {
+        minDistance = bestDist;
         bestMatch = staff as Profile;
       }
     }
@@ -432,17 +452,33 @@ export async function verifyAndCheckOutWithFaceAction({
     }
 
     // 3. So khớp vector khuôn mặt
-    const MATCH_THRESHOLD = 0.52;
+    const MATCH_THRESHOLD = 0.60;
     let bestMatch: Profile | null = null;
     let minDistance = Infinity;
 
     for (const staff of staffList) {
-      const storedDesc = staff.face_descriptor as number[];
-      if (!Array.isArray(storedDesc) || storedDesc.length !== 128) continue;
+      const storedSingle = staff.face_descriptor as number[] | null;
+      const storedMulti = (staff as any).face_descriptors as number[][] | null;
 
-      const distance = calculateVectorDistance(descriptor, storedDesc);
-      if (distance < minDistance) {
-        minDistance = distance;
+      const allVectors: number[][] = [];
+      if (Array.isArray(storedMulti) && storedMulti.length > 0) {
+        for (const v of storedMulti) {
+          if (Array.isArray(v) && v.length === 128) allVectors.push(v);
+        }
+      }
+      if (allVectors.length === 0 && Array.isArray(storedSingle) && storedSingle.length === 128) {
+        allVectors.push(storedSingle);
+      }
+      if (allVectors.length === 0) continue;
+
+      let bestDist = Infinity;
+      for (const vec of allVectors) {
+        const d = calculateVectorDistance(descriptor, vec);
+        if (d < bestDist) bestDist = d;
+      }
+
+      if (bestDist < minDistance) {
+        minDistance = bestDist;
         bestMatch = staff as Profile;
       }
     }
