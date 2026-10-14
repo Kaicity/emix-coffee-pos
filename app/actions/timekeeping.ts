@@ -193,7 +193,9 @@ export async function verifyAndCheckInWithFaceAction({
       return { success: false, error: sessionRes.error || 'Phiên check-in không hợp lệ.' };
     }
 
-    // 3. Lấy danh sách hồ sơ nhân viên đang hoạt động có đăng ký khuôn mặt
+    // 3. Lấy danh sách hồ sơ nhân viên đã đăng ký khuôn mặt
+    // RLS policy "profiles_select_anon_face_checkin" cho phép anon đọc
+    // các nhân viên active có face_descriptor (migration 20261014000000)
     const { data: staffList, error: staffErr } = await supabase
       .from('profiles')
       .select('id, full_name, role, avatar_url, face_descriptor, is_active')
@@ -203,7 +205,9 @@ export async function verifyAndCheckInWithFaceAction({
     if (staffErr || !staffList || staffList.length === 0) {
       return {
         success: false,
-        error: 'Hệ thống chưa có hồ sơ khuôn mặt nhân viên nào được đăng ký. Vui lòng liên hệ Quản lý để đăng ký khuôn mặt trước.',
+        error: staffErr
+          ? `Lỗi database: ${staffErr.message}. Hãy đảm bảo đã chạy migration 20261014000000.`
+          : 'Hệ thống chưa có hồ sơ khuôn mặt nhân viên nào được đăng ký. Vui lòng liên hệ Quản lý để đăng ký khuôn mặt trước.',
       };
     }
 
@@ -441,6 +445,7 @@ export async function verifyAndCheckOutWithFaceAction({
     }
 
     // 2. Lấy hồ sơ khuôn mặt nhân viên
+    // RLS "profiles_select_anon_face_checkin" cho phép anon đọc (migration 20261014000000)
     const { data: staffList, error: staffErr } = await supabase
       .from('profiles')
       .select('id, full_name, role, avatar_url, face_descriptor, is_active')
