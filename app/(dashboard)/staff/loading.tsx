@@ -6,22 +6,10 @@ export default function StaffLoading() {
     <div className="p-4 md:p-8 w-full mx-auto space-y-6 animate-fadeIn">
       {/* Page Header Skeleton */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-stone-200">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-2xl bg-amber-100 text-amber-900 border border-amber-200 shadow-xs inline-flex">
-              <Users className="size-6 text-amber-800" />
-            </div>
-            <h1 className="text-2xl md:text-3xl font-black font-display text-stone-900 tracking-tight">
-              Quản Lý Nhân Viên & Phân Quyền
-            </h1>
-          </div>
-          <p className="text-stone-500 text-xs md:text-sm mt-1">
-            Quản lý tài khoản nhân viên, cấp quyền phân quyền chi tiết và quản
-            lý mã PIN chấm công.
-          </p>
+        <div className="flex flex-col items-center gap-3">
+          <Skeleton className="h-5 w-80 rounded-xl" />
+          <Skeleton className="h-5 w-80 rounded-xl" />
         </div>
-
-        <Skeleton className="h-10 w-44 rounded-xl bg-amber-500/40" />
       </div>
 
       {/* 4 Staff Summary Cards */}

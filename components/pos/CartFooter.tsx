@@ -3,7 +3,8 @@
 import React from "react";
 import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, CreditCard } from "lucide-react";
+import { ArrowRight, CreditCard, Coins } from "lucide-react";
+import { useCashDrawerStore } from "@/store/useCashDrawerStore";
 
 interface CartFooterProps {
   subtotal: number;
@@ -19,9 +20,27 @@ export default function CartFooter({
   onCheckout,
 }: CartFooterProps) {
   const isCartEmpty = totalItemsCount === 0;
+  const { currentShiftStatus, openOpenModal } = useCashDrawerStore();
+  const hasOpenDrawer = currentShiftStatus?.hasOpenDrawer;
 
   return (
     <div className="p-4 bg-white border-t border-stone-200/80 shadow-lg space-y-3">
+      {/* Drawer shift reminder if not open */}
+      {!hasOpenDrawer && (
+        <div className="flex items-center justify-between p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-900 text-xs animate-in fade-in">
+          <span className="font-semibold flex items-center gap-1.5 text-[11px]">
+            <Coins className="size-3.5 text-amber-700 shrink-0" /> Két ca chưa mở
+          </span>
+          <button
+            type="button"
+            onClick={openOpenModal}
+            className="text-[11px] font-bold text-amber-800 underline hover:text-amber-950 cursor-pointer"
+          >
+            Mở ca ngay
+          </button>
+        </div>
+      )}
+
       {/* Pricing breakdown */}
       <div className="space-y-1.5 text-xs text-stone-600">
         <div className="flex items-center justify-between">

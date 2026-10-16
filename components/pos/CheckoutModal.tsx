@@ -35,6 +35,7 @@ import {
 import React, { useState, useTransition } from "react";
 import { toast } from "sonner";
 import InvoicePrintReceipt from "./InvoicePrintReceipt";
+import { useCashDrawerStore } from "@/store/useCashDrawerStore";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -711,6 +712,8 @@ export default function CheckoutModal({
 
       if (result.success) {
         setStep("success");
+        // Phase 15: Tự động cập nhật doanh thu ca bán hàng và số đơn trong ca
+        useCashDrawerStore.getState().fetchCurrentShift();
         toast.success(
           `Thanh toán thành công! Số gọi: #${String(result.queueNumber).padStart(2, "0")}`,
           {

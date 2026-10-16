@@ -12,8 +12,9 @@ import ProductCustomizationModal from "./ProductCustomizationModal";
 import CartSheet from "./CartSheet";
 import CheckoutModal from "./CheckoutModal";
 import { toast } from "sonner";
-import { X } from "lucide-react";
+import { X, Coins, AlertCircle } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { useCashDrawerStore } from "@/store/useCashDrawerStore";
 
 interface PosContainerProps {
   categories: Category[];
@@ -100,6 +101,8 @@ export default function PosContainer({
     getSubtotal,
   } = usePosCartStore();
 
+  const { currentShiftStatus, openOpenModal } = useCashDrawerStore();
+
   // Calculate count of products per category
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -157,6 +160,17 @@ export default function PosContainer({
   // Handle checkout button click — opens CheckoutModal
   const handleCheckout = () => {
     if (getTotalItemsCount() === 0) return;
+    if (!currentShiftStatus?.hasOpenDrawer) {
+      toast.warning("Két tiền chưa mở ca!", {
+        description: "Vui lòng mở ca và khai báo tiền mặt ban đầu trước khi thanh toán đơn hàng.",
+        action: {
+          label: "Mở Ca Ngay",
+          onClick: () => openOpenModal(),
+        },
+      });
+      openOpenModal();
+      return;
+    }
     setIsCheckoutOpen(true);
   };
 
@@ -167,6 +181,26 @@ export default function PosContainer({
     <div className="flex-1 flex flex-col lg:flex-row h-[calc(100vh-4rem)] overflow-hidden bg-[#faf7f5]">
       {/* LEFT COLUMN: Categories, Search & Products Grid */}
       <div className="flex-1 flex flex-col h-full overflow-hidden p-3 md:p-4 lg:p-5 gap-3.5">
+        {/* Cash Drawer Alert Banner if not open */}
+        {!currentShiftStatus?.hasOpenDrawer && (
+          <div className="shrink-0 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 text-xs shadow-xs animate-in fade-in duration-300">
+            <div className="flex items-center gap-2 text-amber-900 font-medium">
+              <span className="size-2 rounded-full bg-amber-600 animate-ping" />
+              <span>
+                <strong className="font-bold">Két tiền chưa mở ca:</strong> Bạn cần khai báo tiền mặt đầu ca trước khi thanh toán đơn hàng.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={openOpenModal}
+              className="px-3 py-1.5 rounded-xl bg-amber-800 hover:bg-amber-900 text-amber-50 font-bold shrink-0 shadow-sm cursor-pointer transition-all active:scale-95 flex items-center gap-1.5"
+            >
+              <Coins className="size-3.5" />
+              Mở Ca Bán Hàng
+            </button>
+          </div>
+        )}
+
         {/* Top bar: Search & Category Tabs */}
         <div className="flex flex-col gap-3 shrink-0">
           <div className="w-full">

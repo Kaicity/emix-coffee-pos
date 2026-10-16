@@ -580,22 +580,154 @@
 
 ---
 
-## Phase 15: Kiểm Thử Tích Hợp Toàn Diện Giai Đoạn 2, Tối Ưu UX & Nghiệm Thu
+## Phase 15: Quản Lý Két Ca, Doanh Thu Trong Ca & Chốt Két Cuối Ca
 
-- [ ] **Task 15.1: Kiểm Thử Luồng Khép Kín Kho & Định Lượng**
+- [x] **Task 15.1: Migration Database Schema Két Tiền & Kết Ca Bán Hàng (`cash_drawer_shifts`)**
+  - [x] Viết script SQL migration `supabase/migrations/20261014030000_cash_drawer_shifts_schema.sql`:
+    - [x] Tạo Enum `drawer_shift_status` ('open', 'closed').
+    - [x] Tạo bảng `cash_drawer_shifts`:
+      - `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`
+      - `staff_id UUID REFERENCES profiles(id) ON DELETE SET NULL`
+      - `shift_id UUID REFERENCES work_shifts(id) ON DELETE SET NULL`
+      - `opened_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
+      - `closed_at TIMESTAMPTZ`
+      - `opening_cash NUMERIC(12, 2) NOT NULL DEFAULT 0` (Tiền mặt đầu ca khai báo)
+      - `system_cash_sales NUMERIC(12, 2) DEFAULT 0` (Doanh thu tiền mặt hệ thống ghi nhận trong ca)
+      - `system_bank_sales NUMERIC(12, 2) DEFAULT 0` (Doanh thu chuyển khoản hệ thống ghi nhận trong ca)
+      - `actual_cash_counted NUMERIC(12, 2) DEFAULT 0` (Tiền mặt kiểm đếm thực tế khi chốt két)
+      - `cash_difference NUMERIC(12, 2) DEFAULT 0` (Chênh lệch thừa/thiếu: `actual - (opening + system_cash)`)
+      - `denomination_breakdown JSONB DEFAULT '{}'::jsonb` (Bảng kê chi tiết số tờ theo mệnh giá tiền VND: 500k, 200k, 100k, 50k, 20k, 10k, 5k, 2k, 1k)
+      - `status drawer_shift_status NOT NULL DEFAULT 'open'`
+      - `notes TEXT` (Ghi chú / Giải trình nguyên nhân chênh lệch két tiền)
+      - `created_at TIMESTAMPTZ DEFAULT NOW()`
+      - `updated_at TIMESTAMPTZ DEFAULT NOW()`
+    - [x] Ràng buộc toàn vẹn dữ liệu: `CHECK (opening_cash >= 0)`, `CHECK (actual_cash_counted >= 0)`.
+    - [x] Thiết lập Indexes tối ưu truy vấn: `idx_cash_drawer_shifts_staff`, `idx_cash_drawer_shifts_status`, `idx_cash_drawer_shifts_opened_at`.
+    - [x] RLS Policies:
+      - Admin: Toàn quyền truy vấn, tạo, chốt và kiểm toán tất cả ca két tiền.
+      - Staff: Được xem và mở ca két tiền của mình, được cập nhật chốt ca đang mở của mình.
+    - [x] Cập nhật TypeScript Database Types trong `types/database.types.ts`.
+
+- [x] **Task 15.2: Server Actions Nghiệp Vụ Quản Lý Két Ca & Đối Soát Doanh Thu (`app/actions/cash-drawer.ts`)**
+  - [x] Action `getCurrentDrawerShiftAction()`:
+    - [x] Lấy phiên mở ca hiện tại (`status = 'open'`) trên trạm POS.
+    - [x] Tự động tính toán doanh thu tạm tính realtime trong ca từ `opened_at` đến thời điểm hiện tại:
+      - Doanh thu tiền mặt tạm tính (`tempCashSales`).
+      - Doanh thu chuyển khoản tạm tính (`tempBankSales`).
+      - Tổng số đơn hàng trong ca (`totalOrdersCount`).
+      - Tiền mặt lý thuyết tạm tính hiện có trong két: `opening_cash + tempCashSales`.
+  - [x] Action `openDrawerShiftAction(payload)`:
+    - [x] Validate dữ liệu đầu vào Zod (`lib/validations/cash-drawer.ts`): `shiftId`, `openingCash >= 0`, `notes`.
+    - [x] Chặn mở ca nếu đang có 1 ca bán hàng khác chưa chốt trên hệ thống (đảm bảo tính toàn vẹn két tiền).
+    - [x] Gán `staff_id` từ phiên người dùng đăng nhập hiện tại (`auth.uid()`).
+    - [x] Lưu bản ghi vào `cash_drawer_shifts` với `status = 'open'`.
+    - [x] Revalidate đường dẫn `/pos`, `/staff/shifts` và layout.
+  - [x] Action `closeDrawerShiftAction(payload)`:
+    - [x] Validate dữ liệu: `shiftDrawerId`, `actualCashCounted >= 0`, `denominationBreakdown`, `notes`.
+    - [x] Truy vấn chính xác tổng doanh thu thực tế từ `payments` trong thời gian ca mở `[opened_at, closed_at]`:
+      - `systemCashSales`: Tổng tiền mặt thu được trong ca.
+      - `systemBankSales`: Tổng tiền chuyển khoản ngân hàng / QR thu được trong ca.
+    - [x] Tính toán công thức đối soát chốt két:
+      - `expectedCash` = `opening_cash + systemCashSales`.
+      - `cashDifference` = `actualCashCounted - expectedCash`.
+    - [x] Bắt buộc nhập lý do giải trình trong `notes` nếu có chênh lệch tiền mặt (`cashDifference !== 0`).
+    - [x] Cập nhật trạng thái ca sang `'closed'`, lưu `closed_at`, snapshot các chỉ số tài chính và bảng kê mệnh giá.
+    - [x] Trả về kết quả đối soát chi tiết phục vụ in phiếu kết ca.
+  - [x] Action `getDrawerShiftsHistoryAction(filters)`:
+    - [x] Hỗ trợ phân trang, lọc theo: Khoảng ngày (`fromDate`, `toDate`), Nhân viên (`staffId`), Ca làm việc (`shiftId`), Trạng thái chênh lệch (`all`, `matched`, `discrepancy`).
+    - [x] Thống kê tổng hợp: Tổng số ca chốt két, Tổng tiền mặt bán ra, Tổng tiền chuyển khoản, Tổng chênh lệch thừa/thiếu.
+
+- [x] **Task 15.3: Giao Diện Mở Két Ca & Kiểm Soát Bán Hàng Tại Quầy POS**
+  - [x] Xây dựng Modal Mở Ca `components/pos/OpenDrawerModal.tsx`:
+    - [x] Nút bấm lớn, khoảng cách chuẩn touch-friendly cho màn hình cảm ứng tablet/POS.
+    - [x] Tự động gợi ý ca làm việc tương ứng theo giờ hiện tại (từ `work_shifts`).
+    - [x] Ô nhập số tiền mặt đầu ca (Opening Cash Float) kèm các nút bấm nhanh: `200,000đ`, `500,000đ`, `1,000,000đ`, `2,000,000đ`.
+    - [x] Ô nhập ghi chú đầu ca.
+    - [x] Nút bấm nổi bật "Bắt Đầu Ca Bán Hàng" kèm loading feedback.
+  - [x] Tích hợp kiểm tra phiên ca tại màn hình bán hàng `app/(dashboard)/pos/page.tsx`:
+    - [x] Nếu chưa có ca mở: Hiển thị cảnh báo trực quan "Két tiền chưa mở ca" trên giao diện POS.
+    - [x] Tự động nhắc nhở mở ca khi thu ngân bấm thanh toán đơn hàng (chặn thanh toán khi két chưa mở ca để bảo toàn tính đối soát).
+    - [x] Cung cấp nút mở ca nhanh ngay trên giao diện giỏ hàng / thanh toán.
+
+- [x] **Task 15.4: Widget Theo Dõi Két Ca & Doanh Thu Trong Ca Realtime Trên Header**
+  - [x] Bổ sung trạng thái két ca trên `components/layout/Header.tsx`:
+    - [x] Khi ca đang mở: Hiển thị Badge "Ca Sáng - Đang Mở", số tiền két hiện tại tạm tính và thời gian hoạt động.
+    - [x] Khi ca chưa mở: Hiển thị nút "Mở Ca Bán Hàng" màu hổ phách nhấp nháy thu hút sự chú ý.
+  - [x] Component Popover / Drawer xem nhanh tình trạng ca `components/pos/CurrentShiftDrawer.tsx`:
+    - [x] Hiển thị chi tiết: Tiền mặt đầu ca, Doanh thu tiền mặt tạm tính, Doanh thu chuyển khoản tạm tính, Tiền mặt dự kiến hiện có trong két, Tổng số đơn đã bán.
+    - [x] Nút "Chốt Két / Kết Ca" kích hoạt quy trình kiểm đếm bàn giao cuối ca.
+
+- [x] **Task 15.5: Giao Diện Chốt Két, Bảng Đếm Mệnh Giá Tiền VND & Đối Soát Trực Quan**
+  - [x] Xây dựng Modal Chốt Két `components/pos/CloseDrawerModal.tsx`:
+    - [x] **Bảng kiểm đếm mệnh giá tiền Polymer Việt Nam (Denomination Counter Grid)**:
+      - Danh sách 9 mệnh giá: 500,000đ, 200,000đ, 100,000đ, 50,000đ, 20,000đ, 10,000đ, 5,000đ, 2,000đ, 1,000đ.
+      - Nhập số lượng tờ cho từng mệnh giá -> Tự động tính thành tiền từng loại và cộng dồn vào `actual_cash_counted` theo thời gian thực.
+      - Hỗ trợ nút "Nhập trực tiếp tổng tiền" cho trường hợp đếm nhanh bằng máy đếm tiền.
+    - [x] **Khối đối soát tài chính trực quan (Visual Reconciliation Summary)**:
+      - Tiền mặt đầu ca (+)
+      - Doanh thu tiền mặt ghi nhận trong ca (+)
+      - Tiền mặt lý thuyết phải có trong két (=)
+      - Tiền mặt thực tế kiểm đếm (-)
+      - **Chênh lệch tiền mặt (Cash Difference)**:
+        - Khớp tuyệt đối (0đ): Badge màu xanh lá "✓ Khớp tiền tuyệt đối".
+        - Thừa tiền (> 0đ): Badge màu xanh dương "+X đ (Thừa tiền)".
+        - Thiếu tiền (< 0đ): Badge màu đỏ cảnh báo "-X đ (Thiếu tiền)".
+    - [x] Ô nhập ghi chú giải trình chênh lệch (bắt buộc khi có chênh lệch tiền mặt).
+    - [x] Nút xác nhận: "Xác Nhận Chốt Két & In Phiếu Bàn Giao".
+
+- [x] **Task 15.6: Mẫu In Phiếu Bàn Giao Kết Ca Chuẩn POS K80 (`components/pos/ShiftHandoverReceipt.tsx`)**
+  - [x] Thiết kế mẫu in phiếu nhiệt K80 (80mm) chuyên nghiệp cho F&B:
+    - [x] Tiêu đề thương hiệu E-MIX COFFEE - BIÊN BẢN BÀN GIAO KẾT CA BÁN HÀNG.
+    - [x] Thông tin phiên ca: Mã phiên ca, Ca làm việc, Thu ngân mở/đóng, Giờ mở - Giờ đóng ca, Thời gian in.
+    - [x] Báo cáo doanh số ca:
+      - Tiền mặt đầu ca (Opening Cash).
+      - Doanh thu tiền mặt (kèm số đơn tiền mặt).
+      - Doanh thu chuyển khoản / QR (kèm số đơn chuyển khoản).
+      - Tổng doanh thu bán hàng của ca.
+    - [x] Báo cáo kiểm đếm & đối soát két tiền:
+      - Tiền mặt lý thuyết trong két.
+      - Tiền mặt thực tế kiểm đếm.
+      - Chênh lệch thừa / thiếu.
+      - Chi tiết bảng kê mệnh giá tiền (nếu có kiểm đếm chi tiết).
+      - Ghi chú giải trình chênh lệch.
+    - [x] Khu vực ký tên xác nhận: Chữ ký Nhân viên bàn giao (Thu ngân) & Nhân viên nhận bàn giao (Quản lý / Thu ngân ca tiếp theo).
+  - [x] Tự động kích hoạt hộp thoại in `window.print()` sau khi đóng ca thành công, hỗ trợ in lại từ lịch sử.
+
+- [x] **Task 15.7: Màn Hình Quản Lý & Lịch Sử Kết Ca Dành Cho Quản Trị (`app/(dashboard)/staff/drawer-shifts/page.tsx`)**
+  - [x] Xây dựng trang Quản lý Lịch sử Kết Ca:
+    - [x] Bảng danh sách phiên kết ca: Mã ca, Ngày làm việc, Tên ca, Nhân viên, Thời gian mở/đóng, Tiền đầu ca, Doanh thu tiền mặt, Doanh thu CK, Tiền thực tế, Chênh lệch tiền, Trạng thái (Đang mở / Đã đóng).
+    - [x] Badge cảnh báo trực quan các phiên ca bị lệch tiền để Quản lý phát hiện và kiểm toán nhanh.
+    - [x] Bộ lọc nâng cao: Khoảng thời gian (DatePicker từ ngày - đến ngày, phím tắt nhanh: Hôm nay, Tuần này, Tháng này), Nhân viên, Ca làm việc, Trạng thái chênh lệch (Tất cả, Khớp tiền, Lệch tiền).
+    - [x] Thẻ KPI tổng kết nhanh: Tổng số ca đã đóng, Tổng doanh thu tiền mặt, Tổng doanh thu chuyển khoản, Tổng chênh lệch ròng.
+    - [x] Modal / Drawer chi tiết phiên ca: Xem danh sách các đơn hàng phát sinh trong ca, chi tiết bảng kê mệnh giá và nút "In lại phiếu bàn giao".
+  - [x] Cập nhật Navigation trong `components/layout/AppSidebar.tsx`:
+    - [x] Thêm mục "Két Ca & Chốt Ca" vào nhóm "Vận Hành Quầy" hoặc "Quản Trị Hệ Thống" (phân quyền module `shifts` / `reports`).
+
+- [x] **Task 15.8: Audit Nghiệp Vụ, Toàn Vẹn Dữ Liệu & Quality Gate Phase 15**
+  - [x] Kiểm tra ràng buộc RLS, quyền truy cập của Admin và Staff.
+  - [x] Kiểm tra tính chính xác tuyệt đối của công thức tính doanh thu và chênh lệch tiền mặt.
+  - [x] Kiểm tra các ca làm việc qua đêm hoặc giao ngày theo múi giờ `Asia/Ho_Chi_Minh`.
+  - [x] Kiểm tra khả năng xử lý đồng thời, chống race condition khi mở nhiều tab.
+  - [x] Chạy `npm run build` đảm bảo 100% pass, 0 lỗi TypeScript, 0 lỗi Linting.
+
+---
+
+## Phase 16: Kiểm Thử Tích Hợp Toàn Diện Giai Đoạn 2, Tối Ưu UX & Nghiệm Thu
+
+- [ ] **Task 16.1: Kiểm Thử Luồng Khép Kín Kho & Định Lượng**
   - [ ] Kiểm thử tạo đơn hàng POS -> Bán nhiều size/topping -> Trừ kho tự động chính xác từng gram/ml nguyên liệu -> Hủy đơn hoàn kho tức thì.
   - [ ] Kiểm thử cảnh báo nguyên liệu chạm ngưỡng tối thiểu và hết hàng trên POS.
 
-- [ ] **Task 15.2: Kiểm Thử Luồng Tài Chính Giá Vốn COGS & Lợi Nhuận**
+- [ ] **Task 16.2: Kiểm Thử Luồng Tài Chính Giá Vốn COGS & Lợi Nhuận**
   - [ ] Kiểm tra tính chính xác của công thức tính COGS, Lợi nhuận gộp và Tỷ suất lợi nhuận trên Dashboard.
   - [ ] Đảm bảo dữ liệu snapshot COGS không bị ảnh hưởng khi giá nhập nguyên liệu thay đổi sau đó.
 
-- [x] **Task 15.3: Kiểm Thử Luồng Nhân Sự, Phân Quyền, Chấm Công & Đóng Ca**
+- [x] **Task 16.3: Kiểm Thử Luồng Nhân Sự, Phân Quyền, Chấm Công & Đóng Ca**
   - [x] Đăng nhập kiểm tra phân quyền tài khoản Admin vs Staff.
   - [x] Tối ưu `getRosterStaffListAction` cho module Ca làm việc: nhân viên tải thành công danh sách ca trực (`shifts.view`) mà không bị chặn bởi quyền `staff.view`.
   - [x] Tự động lọc bỏ tài khoản Admin khỏi danh sách phân ca và hiển thị ca làm việc.
   - [x] Kiểm thử chấm công Check-in / Check-out và đối soát kết ca tiền mặt bàn giao.
 
-- [ ] **Task 15.4: Kiểm Tra Toàn Diện Hệ Thống (Build & Quality Gate)**
+- [ ] **Task 16.4: Kiểm Tra Toàn Diện Hệ Thống (Build & Quality Gate)**
   - [ ] Kiểm tra hiệu năng giao diện POS, thời gian phản hồi trừ kho < 150ms.
   - [ ] Chạy kiểm thử build production `npm run build` đảm bảo 0 lỗi TypeScript, 0 lỗi Linting.

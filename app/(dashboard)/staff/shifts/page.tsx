@@ -66,39 +66,6 @@ export default async function ShiftsPage() {
 
   let shifts: WorkShift[] = shiftsRes.success && shiftsRes.data ? shiftsRes.data : [];
 
-  // Ca mặc định nếu bảng vừa được tạo chưa có dữ liệu
-  if (shifts.length === 0) {
-    shifts = [
-      {
-        id: '33333333-3333-3333-3333-000000000001',
-        name: 'Ca Sáng',
-        start_time: '06:00:00',
-        end_time: '14:00:00',
-        is_active: true,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
-      {
-        id: '33333333-3333-3333-3333-000000000002',
-        name: 'Ca Chiều',
-        start_time: '14:00:00',
-        end_time: '18:00:00',
-        is_active: true,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
-      {
-        id: '33333333-3333-3333-3333-000000000003',
-        name: 'Ca Tối',
-        start_time: '18:00:00',
-        end_time: '22:00:00',
-        is_active: true,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
-    ];
-  }
-
   const staffList = staffRes.success && staffRes.data ? staffRes.data : [];
 
   return (

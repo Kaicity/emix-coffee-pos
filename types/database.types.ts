@@ -16,6 +16,9 @@ export type InventoryTxType = 'import' | 'export' | 'sale_deduction' | 'adjustme
 export type ScheduleStatus = 'scheduled' | 'attended' | 'absent' | 'leave' | 'cancelled';
 export type AttendanceStatus = 'on_time' | 'late' | 'early_leave' | 'late_and_early' | 'no_checkout' | 'overtime';
 
+// Phase 15: Cash Drawer Shifts types
+export type DrawerShiftStatus = 'open' | 'closed';
+
 // Phase 10: Recipe types
 export interface ProductRecipeRow {
   id: string;
@@ -769,6 +772,75 @@ export interface Database {
         };
         Relationships: [];
       };
+      cash_drawer_shifts: {
+        Row: {
+          id: string;
+          staff_id: string | null;
+          shift_id: string | null;
+          opened_at: string;
+          closed_at: string | null;
+          opening_cash: number;
+          system_cash_sales: number;
+          system_bank_sales: number;
+          actual_cash_counted: number;
+          cash_difference: number;
+          denomination_breakdown: Record<string, number> | Json;
+          status: DrawerShiftStatus;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          staff_id?: string | null;
+          shift_id?: string | null;
+          opened_at?: string;
+          closed_at?: string | null;
+          opening_cash?: number;
+          system_cash_sales?: number;
+          system_bank_sales?: number;
+          actual_cash_counted?: number;
+          cash_difference?: number;
+          denomination_breakdown?: Record<string, number> | Json;
+          status?: DrawerShiftStatus;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          staff_id?: string | null;
+          shift_id?: string | null;
+          opened_at?: string;
+          closed_at?: string | null;
+          opening_cash?: number;
+          system_cash_sales?: number;
+          system_bank_sales?: number;
+          actual_cash_counted?: number;
+          cash_difference?: number;
+          denomination_breakdown?: Record<string, number> | Json;
+          status?: DrawerShiftStatus;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cash_drawer_shifts_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cash_drawer_shifts_shift_id_fkey";
+            columns: ["shift_id"];
+            isOneToOne: false;
+            referencedRelation: "work_shifts";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -784,6 +856,7 @@ export interface Database {
       inventory_tx_type: InventoryTxType;
       schedule_status: ScheduleStatus;
       attendance_status: AttendanceStatus;
+      drawer_shift_status: DrawerShiftStatus;
     };
   };
 }
@@ -869,5 +942,33 @@ export interface AttendanceSummary {
   earlyLeaveCount: number;
   lateAndEarlyCount: number;
   noCheckoutCount: number;
+}
+
+// Phase 15: Cash Drawer Shifts Types
+export type CashDrawerShift = Database['public']['Tables']['cash_drawer_shifts']['Row'];
+
+export interface CashDrawerShiftWithDetails extends CashDrawerShift {
+  staff?: Profile | null;
+  shift?: WorkShift | null;
+}
+
+export type DenominationBreakdown = Record<string, number>;
+
+export interface CurrentDrawerStatus {
+  hasOpenDrawer: boolean;
+  drawerShift: CashDrawerShiftWithDetails | null;
+  tempCashSales: number;
+  tempBankSales: number;
+  totalOrdersCount: number;
+  expectedCashInDrawer: number;
+}
+
+export interface DrawerShiftsSummary {
+  totalShifts: number;
+  totalCashSales: number;
+  totalBankSales: number;
+  totalDifference: number;
+  discrepancyCount: number;
+  matchedCount: number;
 }
 

@@ -15,6 +15,7 @@ import {
   UserCheck,
   CalendarDays,
   Clock,
+  Coins,
 } from "lucide-react";
 import { UserRole, ModuleKey, ActionKey } from "@/types/database.types";
 import { UserProfileSummary, hasModuleAccess } from "@/lib/auth-permissions";
@@ -137,6 +138,13 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
           icon: Clock,
           module: "shifts",
           isActive: (path) => path.startsWith("/staff/attendance"),
+        },
+        {
+          title: "Két Ca & Chốt Ca",
+          url: "/staff/drawer-shifts",
+          icon: Coins,
+          module: "shifts",
+          isActive: (path) => path.startsWith("/staff/drawer-shifts"),
         },
       ],
     },
