@@ -12,13 +12,19 @@ import { getShiftsAction } from "@/app/actions/shifts";
 interface ShiftsContainerProps {
   initialShifts: WorkShift[];
   staffList: Profile[];
-  canManage: boolean;
+  canManage?: boolean;
+  canCreate?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
 }
 
 export default function ShiftsContainer({
   initialShifts,
   staffList,
-  canManage,
+  canManage = false,
+  canCreate = false,
+  canEdit = false,
+  canDelete = false,
 }: ShiftsContainerProps) {
   const [shifts, setShifts] = useState<WorkShift[]>(initialShifts);
   const [activeTab, setActiveTab] = useState("roster");
@@ -95,7 +101,10 @@ export default function ShiftsContainer({
           <WeeklyRosterTab
             staffList={staffList}
             shifts={shifts}
-            canManage={canManage}
+            canManage={canManage || canEdit}
+            canCreate={canCreate}
+            canEdit={canEdit}
+            canDelete={canDelete}
           />
         </TabsContent>
 
@@ -103,7 +112,10 @@ export default function ShiftsContainer({
           <ShiftManagementTab
             shifts={shifts}
             onRefresh={handleRefreshShifts}
-            canManage={canManage}
+            canManage={canManage || canEdit}
+            canCreate={canCreate}
+            canEdit={canEdit}
+            canDelete={canDelete}
           />
         </TabsContent>
       </Tabs>

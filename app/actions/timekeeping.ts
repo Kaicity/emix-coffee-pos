@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { verifyPermission } from '@/lib/action-permissions';
 import { AttendanceStatus, AttendanceSummary, Profile, TimekeepingWithDetails, WorkShift } from '@/types/database.types';
 import { revalidatePath } from 'next/cache';
@@ -881,13 +882,12 @@ export async function getAttendanceReportAction(filters: {
       return { success: false, error: 'Chưa đăng nhập.', data: [], summary: null };
     }
 
-    const { data: currentProfile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single();
+    // Kiểm tra quyền xem toàn bộ báo cáo: Admin hoặc tài khoản có quyền shifts:view / staff:view
+    const permShiftsView = await verifyPermission('shifts', 'view');
+    const permStaffView = permShiftsView.authorized ? permShiftsView : await verifyPermission('staff', 'view');
+    const canViewAll = permShiftsView.authorized || permStaffView.authorized;
 
-    const isAdmin = currentProfile?.role === 'admin';
+    const db = canViewAll ? (createAdminClient() || supabase) : supabase;
 
     const [yearStr, monthStr] = filters.month.split('-');
     const year = parseInt(yearStr, 10);
@@ -897,7 +897,7 @@ export async function getAttendanceReportAction(filters: {
     const lastDay = new Date(year, month, 0).getDate();
     const endDate = `${filters.month}-${String(lastDay).padStart(2, '0')}T23:59:59+07:00`;
 
-    let query = supabase
+    let query = db
       .from('timekeepings')
       .select(`
         *,
@@ -908,7 +908,7 @@ export async function getAttendanceReportAction(filters: {
       .lte('check_in_at', endDate)
       .order('check_in_at', { ascending: false });
 
-    if (!isAdmin) {
+    if (!canViewAll) {
       query = query.eq('staff_id', user.id);
     } else if (filters.staff_id && filters.staff_id !== 'all') {
       query = query.eq('staff_id', filters.staff_id);
@@ -962,12 +962,14 @@ export async function adminUpsertTimekeepingAction(input: {
   note?: string;
 }) {
   try {
-    const perm = await verifyPermission('shifts', 'edit');
+    const requiredAction = input.id ? 'edit' : 'create';
+    const perm = await verifyPermission('shifts', requiredAction);
     if (!perm.authorized) {
       return { success: false, error: perm.error };
     }
 
     const { supabase } = perm;
+    const db = createAdminClient() || supabase;
 
     let computedHours = input.total_hours ?? 0;
     if (input.check_in_at && input.check_out_at && !input.total_hours) {
@@ -991,14 +993,14 @@ export async function adminUpsertTimekeepingAction(input: {
 
     let result;
     if (input.id) {
-      result = await supabase
+      result = await db
         .from('timekeepings')
         .update(payload)
         .eq('id', input.id)
         .select()
         .single();
     } else {
-      result = await supabase
+      result = await db
         .from('timekeepings')
         .insert(payload)
         .select()
@@ -1028,8 +1030,9 @@ export async function adminDeleteTimekeepingAction(id: string) {
     }
 
     const { supabase } = perm;
+    const db = createAdminClient() || supabase;
 
-    const { error } = await supabase
+    const { error } = await db
       .from('timekeepings')
       .delete()
       .eq('id', id);

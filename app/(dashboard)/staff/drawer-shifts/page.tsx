@@ -33,9 +33,7 @@ export default async function DrawerShiftsPage() {
   const isAdmin = profile?.role === 'admin';
   const canView =
     isAdmin ||
-    hasModuleAccess(profile, 'shifts', 'view') ||
-    hasModuleAccess(profile, 'reports', 'view') ||
-    hasModuleAccess(profile, 'pos', 'view');
+    hasModuleAccess(profile, 'shifts', 'view');
 
   if (!canView) {
     return (
@@ -61,7 +59,8 @@ export default async function DrawerShiftsPage() {
     );
   }
 
-  const canManage = isAdmin || hasModuleAccess(profile, 'shifts', 'edit');
+  const canCreate = isAdmin || hasModuleAccess(profile, 'shifts', 'create');
+  const canEdit = isAdmin || hasModuleAccess(profile, 'shifts', 'edit');
 
   // 3. Tải trước dữ liệu ban đầu
   const [shiftsRes, staffRes, drawerRes] = await Promise.all([
@@ -94,7 +93,9 @@ export default async function DrawerShiftsPage() {
         shiftsList={shiftsList}
         staffList={staffList}
         isAdmin={isAdmin}
-        canManage={canManage}
+        canManage={canEdit}
+        canCreate={canCreate}
+        canEdit={canEdit}
       />
     </div>
   );

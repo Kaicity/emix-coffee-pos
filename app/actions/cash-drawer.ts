@@ -1,6 +1,8 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { verifyPermission } from '@/lib/action-permissions';
 import { revalidatePath } from 'next/cache';
 import { openDrawerSchema, closeDrawerSchema, OpenDrawerInput, CloseDrawerInput } from '@/lib/validations/cash-drawer';
 import {
@@ -167,18 +169,16 @@ export async function openDrawerShiftAction(payload: OpenDrawerInput): Promise<{
       };
     }
 
-    const supabase = await createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return { success: false, error: 'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.' };
+    const perm = await verifyPermission('shifts', 'create');
+    if (!perm.authorized || !perm.user) {
+      return { success: false, error: perm.error || 'Bạn không có quyền mở ca két tiền.' };
     }
 
+    const user = perm.user;
+    const db = createAdminClient() || perm.supabase;
+
     // Kiểm tra xem hiện có ca nào đang mở chưa chốt không
-    const { data: existingOpenShift, error: checkError } = await supabase
+    const { data: existingOpenShift, error: checkError } = await db
       .from('cash_drawer_shifts')
       .select('id, opened_at, staff_id')
       .eq('status', 'open')
@@ -210,7 +210,7 @@ export async function openDrawerShiftAction(payload: OpenDrawerInput): Promise<{
       cash_difference: 0,
     };
 
-    const { data: newShift, error: insertError } = await supabase
+    const { data: newShift, error: insertError } = await db
       .from('cash_drawer_shifts')
       .insert(insertPayload)
       .select(`
@@ -271,10 +271,16 @@ export async function closeDrawerShiftAction(payload: CloseDrawerInput): Promise
     }
 
     const { shiftDrawerId, actualCashCounted, denominationBreakdown, notes } = validated.data;
-    const supabase = await createClient();
+
+    const perm = await verifyPermission('shifts', 'edit');
+    if (!perm.authorized) {
+      return { success: false, error: perm.error || 'Bạn không có quyền chốt két ca bán hàng.' };
+    }
+
+    const db = createAdminClient() || perm.supabase;
 
     // 1. Lấy thông tin phiên ca đang mở
-    const { data: shiftData, error: shiftError } = await supabase
+    const { data: shiftData, error: shiftError } = await db
       .from('cash_drawer_shifts')
       .select('*')
       .eq('id', shiftDrawerId)
@@ -292,7 +298,7 @@ export async function closeDrawerShiftAction(payload: CloseDrawerInput): Promise
     const openedAt = shiftData.opened_at;
 
     // 2. Truy vấn toàn bộ các khoản thanh toán trong khoảng thời gian ca mở [opened_at, closed_at]
-    const { data: paymentsData, error: paymentsError } = await supabase
+    const { data: paymentsData, error: paymentsError } = await db
       .from('payments')
       .select(`
         id,
@@ -357,7 +363,7 @@ export async function closeDrawerShiftAction(payload: CloseDrawerInput): Promise
       updated_at: closedAt,
     };
 
-    const { data: updatedShift, error: updateError } = await supabase
+    const { data: updatedShift, error: updateError } = await db
       .from('cash_drawer_shifts')
       .update(updatePayload)
       .eq('id', shiftDrawerId)
@@ -409,13 +415,31 @@ export async function getDrawerShiftsHistoryAction(filters: DrawerShiftsFilter =
   error?: string;
 }> {
   try {
-    const supabase = await createClient();
+    const perm = await verifyPermission('shifts', 'view');
+    if (!perm.authorized) {
+      return {
+        success: false,
+        data: [],
+        totalCount: 0,
+        summary: {
+          totalShifts: 0,
+          totalCashSales: 0,
+          totalBankSales: 0,
+          totalDifference: 0,
+          discrepancyCount: 0,
+          matchedCount: 0,
+        },
+        error: perm.error || 'Bạn không có quyền xem lịch sử két ca.',
+      };
+    }
+
+    const db = createAdminClient() || perm.supabase;
     const page = Math.max(1, filters.page || 1);
     const pageSize = Math.max(1, filters.pageSize || 20);
     const offset = (page - 1) * pageSize;
 
     // Base query
-    let query = supabase
+    let query = db
       .from('cash_drawer_shifts')
       .select(
         `
@@ -481,7 +505,7 @@ export async function getDrawerShiftsHistoryAction(filters: DrawerShiftsFilter =
     const shifts = (data || []) as unknown as CashDrawerShiftWithDetails[];
 
     // Thống kê tổng hợp trên toàn bộ kết quả lọc (không bị cắt bởi phân trang)
-    let summaryQuery = supabase
+    let summaryQuery = db
       .from('cash_drawer_shifts')
       .select('status, system_cash_sales, system_bank_sales, cash_difference');
 
@@ -566,9 +590,14 @@ export async function getDrawerShiftsHistoryAction(filters: DrawerShiftsFilter =
  */
 export async function getDrawerShiftOrdersAction(shiftId: string) {
   try {
-    const supabase = await createClient();
+    const perm = await verifyPermission('shifts', 'view');
+    if (!perm.authorized) {
+      return { success: false, error: perm.error || 'Bạn không có quyền xem đơn hàng trong ca.', orders: [] };
+    }
 
-    const { data: shift, error: shiftError } = await supabase
+    const db = createAdminClient() || perm.supabase;
+
+    const { data: shift, error: shiftError } = await db
       .from('cash_drawer_shifts')
       .select('opened_at, closed_at')
       .eq('id', shiftId)
@@ -581,7 +610,7 @@ export async function getDrawerShiftOrdersAction(shiftId: string) {
     const openedAt = shift.opened_at;
     const closedAt = shift.closed_at || new Date().toISOString();
 
-    const { data: payments, error: paymentsError } = await supabase
+    const { data: payments, error: paymentsError } = await db
       .from('payments')
       .select(`
         id,

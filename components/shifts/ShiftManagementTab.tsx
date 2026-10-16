@@ -36,14 +36,23 @@ import { toast } from 'sonner';
 interface ShiftManagementTabProps {
   shifts: WorkShift[];
   onRefresh: () => void;
-  canManage: boolean;
+  canManage?: boolean;
+  canCreate?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
 }
 
 export default function ShiftManagementTab({
   shifts,
   onRefresh,
-  canManage,
+  canManage = false,
+  canCreate = false,
+  canEdit = false,
+  canDelete = false,
 }: ShiftManagementTabProps) {
+  const hasCreate = canCreate || canManage;
+  const hasEdit = canEdit || canManage;
+  const hasDelete = canDelete || canManage;
   const [modalOpen, setModalOpen] = useState(false);
   const [editingShift, setEditingShift] = useState<WorkShift | null>(null);
   const [formData, setFormData] = useState<ShiftFormInput>({
@@ -118,7 +127,7 @@ export default function ShiftManagementTab({
   };
 
   const handleToggleActive = async (shift: WorkShift) => {
-    if (!canManage) return;
+    if (!hasEdit) return;
     try {
       const res = await toggleShiftActiveAction(shift.id, !shift.is_active);
       if (res.success) {
@@ -185,7 +194,7 @@ export default function ShiftManagementTab({
           </p>
         </div>
 
-        {canManage && (
+        {hasCreate && (
           <Button
             onClick={handleOpenCreate}
             size="sm"
@@ -240,7 +249,7 @@ export default function ShiftManagementTab({
                     </div>
                   </div>
 
-                  {canManage && (
+                  {hasEdit && (
                     <Switch
                       checked={shift.is_active}
                       onCheckedChange={() => handleToggleActive(shift)}
@@ -272,27 +281,31 @@ export default function ShiftManagementTab({
               </div>
 
               {/* Card Actions */}
-              {canManage && (
+              {(hasEdit || hasDelete) && (
                 <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-end gap-1.5">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleOpenEdit(shift)}
-                    className="h-7 px-2.5 text-xs text-stone-700 border-stone-200 hover:bg-stone-100 rounded-lg gap-1"
-                  >
-                    <Pencil className="size-3 text-stone-500" />
-                    <span>Sửa</span>
-                  </Button>
+                  {hasEdit && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleOpenEdit(shift)}
+                      className="h-7 px-2.5 text-xs text-stone-700 border-stone-200 hover:bg-stone-100 rounded-lg gap-1"
+                    >
+                      <Pencil className="size-3 text-stone-500" />
+                      <span>Sửa</span>
+                    </Button>
+                  )}
 
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setDeleteConfirmId(shift.id)}
-                    className="h-7 px-2.5 text-xs text-rose-600 border-rose-200 hover:bg-rose-50 rounded-lg gap-1"
-                  >
-                    <Trash2 className="size-3 text-rose-500" />
-                    <span>Xóa</span>
-                  </Button>
+                  {hasDelete && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setDeleteConfirmId(shift.id)}
+                      className="h-7 px-2.5 text-xs text-rose-600 border-rose-200 hover:bg-rose-50 rounded-lg gap-1"
+                    >
+                      <Trash2 className="size-3 text-rose-500" />
+                      <span>Xóa</span>
+                    </Button>
+                  )}
                 </div>
               )}
             </div>

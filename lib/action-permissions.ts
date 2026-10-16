@@ -62,12 +62,12 @@ export async function verifyPermission(module: ModuleKey, action: ActionKey) {
   const [rolePermRes, userPermRes] = await Promise.all([
     resolvedRoleId
       ? supabase
-          .from('role_permissions')
-          .select('module')
-          .eq('role_id', resolvedRoleId)
-          .eq('module', module)
-          .eq('action', action)
-          .maybeSingle()
+        .from('role_permissions')
+        .select('module')
+        .eq('role_id', resolvedRoleId)
+        .eq('module', module)
+        .eq('action', action)
+        .maybeSingle()
       : Promise.resolve({ data: null }),
     supabase
       .from('user_permissions')
@@ -83,7 +83,7 @@ export async function verifyPermission(module: ModuleKey, action: ActionKey) {
   if (!hasAccess) {
     return {
       authorized: false,
-      error: `Quyền truy cập bị từ chối: Bạn không có quyền "${action}" trên module "${module}".`,
+      error: `Quyền truy cập bị từ chối`,
       supabase,
       user,
       profile,

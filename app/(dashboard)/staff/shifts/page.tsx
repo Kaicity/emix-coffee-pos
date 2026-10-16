@@ -55,8 +55,10 @@ export default async function ShiftsPage() {
     );
   }
 
-  const canManage =
-    profile?.role === 'admin' || hasModuleAccess(profile, 'shifts', 'edit');
+  const isAdmin = profile?.role === 'admin';
+  const canCreate = isAdmin || hasModuleAccess(profile, 'shifts', 'create');
+  const canEdit = isAdmin || hasModuleAccess(profile, 'shifts', 'edit');
+  const canDelete = isAdmin || hasModuleAccess(profile, 'shifts', 'delete');
 
   // 3. Tải danh sách ca và nhân viên trực ca (đã tự động lọc bỏ tài khoản Admin)
   const [shiftsRes, staffRes] = await Promise.all([
@@ -73,7 +75,10 @@ export default async function ShiftsPage() {
       <ShiftsContainer
         initialShifts={shifts}
         staffList={staffList}
-        canManage={canManage}
+        canManage={canEdit}
+        canCreate={canCreate}
+        canEdit={canEdit}
+        canDelete={canDelete}
       />
     </div>
   );

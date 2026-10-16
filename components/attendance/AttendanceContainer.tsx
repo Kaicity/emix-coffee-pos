@@ -52,7 +52,11 @@ import { toast } from "sonner";
 interface AttendanceContainerProps {
   currentUserId: string;
   isAdmin: boolean;
-  canManage: boolean;
+  canManage?: boolean;
+  canCreate?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
+  canViewAll?: boolean;
   staffList: Profile[];
   shifts: WorkShift[];
 }
@@ -60,10 +64,18 @@ interface AttendanceContainerProps {
 export default function AttendanceContainer({
   currentUserId,
   isAdmin,
-  canManage,
+  canManage = false,
+  canCreate = false,
+  canEdit = false,
+  canDelete = false,
+  canViewAll = false,
   staffList,
   shifts,
 }: AttendanceContainerProps) {
+  const hasCreate = canCreate || canManage;
+  const hasEdit = canEdit || canManage;
+  const hasDelete = canDelete || canManage;
+  const hasViewAll = canViewAll || isAdmin;
   // Current month default: YYYY-MM
   const currentMonthStr = useMemo(() => {
     const d = new Date();
@@ -110,7 +122,7 @@ export default function AttendanceContainer({
     try {
       const res = await getAttendanceReportAction({
         month: monthFilter,
-        staff_id: isAdmin ? staffFilter : currentUserId,
+        staff_id: hasViewAll ? staffFilter : currentUserId,
         shift_id: shiftFilter,
         status: statusFilter,
       });
@@ -131,7 +143,7 @@ export default function AttendanceContainer({
     staffFilter,
     shiftFilter,
     statusFilter,
-    isAdmin,
+    hasViewAll,
     currentUserId,
   ]);
 
@@ -343,7 +355,7 @@ export default function AttendanceContainer({
             <span>Xem Lịch Phân Ca</span>
           </Link>
 
-          {canManage && (
+          {hasCreate && (
             <Button
               onClick={handleOpenCreate}
               size="sm"
@@ -452,8 +464,8 @@ export default function AttendanceContainer({
           />
         </div>
 
-        {/* Staff Filter (Admin only) */}
-        {isAdmin && (
+        {/* Staff Filter */}
+        {hasViewAll && (
           <div className="w-44">
             <Select value={staffFilter} onValueChange={setStaffFilter}>
               <SelectTrigger className="h-9 bg-stone-50 border-stone-200 text-xs text-stone-900">
@@ -530,7 +542,7 @@ export default function AttendanceContainer({
                 <th className="p-3.5 text-right">Tổng Giờ</th>
                 <th className="p-3.5 text-center">Trạng Thái</th>
                 <th className="p-3.5">Ghi Chú</th>
-                {canManage && <th className="p-3.5 text-right">Thao Tác</th>}
+                {(hasEdit || hasDelete) && <th className="p-3.5 text-right">Thao Tác</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
@@ -634,28 +646,32 @@ export default function AttendanceContainer({
                       {rec.note || "—"}
                     </td>
 
-                    {/* Actions for Admin */}
-                    {canManage && (
+                    {/* Actions */}
+                    {(hasEdit || hasDelete) && (
                       <td className="p-3 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleOpenEdit(rec)}
-                            className="h-7 w-7 p-0 text-stone-500 hover:text-amber-700 hover:bg-stone-100"
-                            title="Sửa / Bổ sung giờ"
-                          >
-                            <Pencil className="size-3.5" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleDeleteRecord(rec.id)}
-                            className="h-7 w-7 p-0 text-stone-400 hover:text-rose-600 hover:bg-rose-50"
-                            title="Xóa bản ghi"
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
+                          {hasEdit && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleOpenEdit(rec)}
+                              className="h-7 w-7 p-0 text-stone-500 hover:text-amber-700 hover:bg-stone-100"
+                              title="Sửa / Bổ sung giờ"
+                            >
+                              <Pencil className="size-3.5" />
+                            </Button>
+                          )}
+                          {hasDelete && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleDeleteRecord(rec.id)}
+                              className="h-7 w-7 p-0 text-stone-400 hover:text-rose-600 hover:bg-rose-50"
+                              title="Xóa bản ghi"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          )}
                         </div>
                       </td>
                     )}
@@ -666,7 +682,7 @@ export default function AttendanceContainer({
               {records.length === 0 && (
                 <tr>
                   <td
-                    colSpan={canManage ? 9 : 8}
+                    colSpan={(hasEdit || hasDelete) ? 9 : 8}
                     className="p-8 text-center text-stone-400 text-xs"
                   >
                     {loading

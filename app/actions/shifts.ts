@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { verifyPermission } from '@/lib/action-permissions';
 import { Database, WorkShift } from '@/types/database.types';
 import { revalidatePath } from 'next/cache';
@@ -52,6 +53,7 @@ export async function createShiftAction(input: ShiftFormInput) {
     }
 
     const { supabase } = perm;
+    const db = createAdminClient() || supabase;
 
     // Validate inputs
     const name = input.name?.trim();
@@ -66,7 +68,7 @@ export async function createShiftAction(input: ShiftFormInput) {
       return { success: false, error: 'Giờ bắt đầu và kết thúc không hợp lệ.' };
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('work_shifts')
       .insert({
         name,
@@ -100,6 +102,7 @@ export async function updateShiftAction(id: string, input: Partial<ShiftFormInpu
     }
 
     const { supabase } = perm;
+    const db = createAdminClient() || supabase;
 
     const updatePayload: Database['public']['Tables']['work_shifts']['Update'] = {
       updated_at: new Date().toISOString(),
@@ -127,7 +130,7 @@ export async function updateShiftAction(id: string, input: Partial<ShiftFormInpu
       updatePayload.is_active = input.is_active;
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('work_shifts')
       .update(updatePayload)
       .eq('id', id)
@@ -165,6 +168,7 @@ export async function deleteShiftAction(id: string) {
     }
 
     const { supabase } = perm;
+    const db = createAdminClient() || supabase;
 
     // 1. Kiểm tra xem ca đã có trong staff_schedules hay chưa
     const { count: scheduleCount, error: scheduleCheckErr } = await supabase
@@ -197,7 +201,7 @@ export async function deleteShiftAction(id: string) {
     }
 
     // 3. Tiến hành xóa
-    const { error: deleteError } = await supabase
+    const { error: deleteError } = await db
       .from('work_shifts')
       .delete()
       .eq('id', id);

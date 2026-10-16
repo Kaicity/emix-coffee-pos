@@ -92,6 +92,7 @@ export async function middleware(request: NextRequest) {
       const moduleMap: Record<string, string> = {
         "/staff/shifts": "shifts",
         "/staff/attendance": "shifts",
+        "/staff/drawer-shifts": "shifts",
         "/menu": "menu",
         "/dashboard": "reports",
         "/staff": "staff",

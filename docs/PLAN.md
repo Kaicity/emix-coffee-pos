@@ -727,6 +727,12 @@
   - [x] Tối ưu `getRosterStaffListAction` cho module Ca làm việc: nhân viên tải thành công danh sách ca trực (`shifts.view`) mà không bị chặn bởi quyền `staff.view`.
   - [x] Tự động lọc bỏ tài khoản Admin khỏi danh sách phân ca và hiển thị ca làm việc.
   - [x] Kiểm thử chấm công Check-in / Check-out và đối soát kết ca tiền mặt bàn giao.
+  - [x] **Chuẩn hóa phân quyền 4 actions (Xem, Thêm, Sửa, Xóa) trên Phase 14 & Phase 15**:
+    - [x] Bổ sung `/staff/drawer-shifts` vào `moduleMap` trong `middleware.ts` theo module `shifts`.
+    - [x] Tích hợp `verifyPermission('shifts', ...)` vào toàn bộ Server Actions của Phase 15 (`openDrawerShiftAction`, `closeDrawerShiftAction`, `getDrawerShiftsHistoryAction`, `getDrawerShiftOrdersAction`).
+    - [x] Tích hợp `verifyPermission('shifts', 'view')` vào `getWeeklySchedulesAction` và phân định rõ action `create` vs `edit` trong `adminUpsertTimekeepingAction`.
+    - [x] Phân tách độc lập 4 quyền `canView`, `canCreate`, `canEdit`, `canDelete` trên giao diện (`ShiftsContainer`, `ShiftManagementTab`, `WeeklyRosterTab`, `AttendanceContainer`, `DrawerShiftsContainer`).
+    - [x] Đảm bảo Server Actions dùng `createAdminClient() || supabase` để tránh bị chặn bởi Postgres RLS khi thao tác ghi dữ liệu đã được xác thực qua RBAC.
 
 - [ ] **Task 16.4: Kiểm Tra Toàn Diện Hệ Thống (Build & Quality Gate)**
   - [ ] Kiểm tra hiệu năng giao diện POS, thời gian phản hồi trừ kho < 150ms.

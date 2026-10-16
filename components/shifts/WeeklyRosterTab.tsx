@@ -56,7 +56,10 @@ import { toast } from 'sonner';
 interface WeeklyRosterTabProps {
   staffList: Profile[];
   shifts: WorkShift[];
-  canManage: boolean;
+  canManage?: boolean;
+  canCreate?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
 }
 
 interface AssignFormValue {
@@ -254,6 +257,8 @@ interface EditScheduleModalProps {
   onUpdate: (shiftId: string, status: ScheduleStatus, note: string) => Promise<void>;
   onDelete: () => Promise<void>;
   shifts: WorkShift[];
+  canEdit?: boolean;
+  canDelete?: boolean;
 }
 
 const EditScheduleModal = memo(function EditScheduleModal({
@@ -262,6 +267,8 @@ const EditScheduleModal = memo(function EditScheduleModal({
   onUpdate,
   onDelete,
   shifts,
+  canEdit = true,
+  canDelete = true,
 }: EditScheduleModalProps) {
   const [shiftId, setShiftId] = useState('');
   const [status, setStatus] = useState<ScheduleStatus>('scheduled');
@@ -334,7 +341,7 @@ const EditScheduleModal = memo(function EditScheduleModal({
               <label className="text-xs font-semibold text-stone-700 block mb-1">
                 Đổi Ca Làm Việc
               </label>
-              <Select value={shiftId} onValueChange={setShiftId}>
+              <Select value={shiftId} onValueChange={setShiftId} disabled={!canEdit}>
                 <SelectTrigger className="bg-stone-50 border-stone-200 text-xs h-9 text-stone-900 focus-visible:ring-amber-500">
                   <SelectValue placeholder="Chọn ca" />
                 </SelectTrigger>
@@ -356,6 +363,7 @@ const EditScheduleModal = memo(function EditScheduleModal({
               <Select
                 value={status}
                 onValueChange={(val) => setStatus(val as ScheduleStatus)}
+                disabled={!canEdit}
               >
                 <SelectTrigger className="bg-stone-50 border-stone-200 text-xs h-9 text-stone-900 focus-visible:ring-amber-500">
                   <SelectValue placeholder="Chọn trạng thái" />
@@ -377,6 +385,7 @@ const EditScheduleModal = memo(function EditScheduleModal({
               </label>
               <Input
                 value={note}
+                disabled={!canEdit}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Ghi chú cập nhật..."
                 className="bg-stone-50 border-stone-200 text-xs h-9 text-stone-900"
@@ -384,17 +393,19 @@ const EditScheduleModal = memo(function EditScheduleModal({
             </div>
 
             <div className="pt-3 border-t border-stone-200 flex items-center justify-between">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={submitting}
-                onClick={handleDelete}
-                className="border-rose-200 text-rose-600 hover:bg-rose-50 text-xs h-9 rounded-lg gap-1"
-              >
-                <Trash2 className="size-3.5" />
-                <span>Xóa Ca</span>
-              </Button>
+              {canDelete ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={submitting}
+                  onClick={handleDelete}
+                  className="border-rose-200 text-rose-600 hover:bg-rose-50 text-xs h-9 rounded-lg gap-1"
+                >
+                  <Trash2 className="size-3.5" />
+                  <span>Xóa Ca</span>
+                </Button>
+              ) : <div />}
 
               <div className="flex gap-2">
                 <Button
@@ -406,14 +417,16 @@ const EditScheduleModal = memo(function EditScheduleModal({
                 >
                   Đóng
                 </Button>
-                <Button
-                  type="button"
-                  disabled={submitting}
-                  onClick={handleUpdate}
-                  className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs h-9 rounded-lg shadow-sm"
-                >
-                  {submitting ? 'Đang lưu...' : 'Lưu Thay Đổi'}
-                </Button>
+                {canEdit && (
+                  <Button
+                    type="button"
+                    disabled={submitting}
+                    onClick={handleUpdate}
+                    className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs h-9 rounded-lg shadow-sm"
+                  >
+                    {submitting ? 'Đang lưu...' : 'Lưu Thay Đổi'}
+                  </Button>
+                )}
               </div>
             </div>
           </div>
@@ -447,8 +460,14 @@ function getStatusBadge(status: ScheduleStatus) {
 export default function WeeklyRosterTab({
   staffList,
   shifts,
-  canManage,
+  canManage = false,
+  canCreate = false,
+  canEdit = false,
+  canDelete = false,
 }: WeeklyRosterTabProps) {
+  const hasCreate = canCreate || canManage;
+  const hasEdit = canEdit || canManage;
+  const hasDelete = canDelete || canManage;
   // Khoảng ngày bắt đầu và kết thúc (Mặc định: Thứ 2 đến Chủ nhật của tuần hiện tại)
   const [startDate, setStartDate] = useState<string>(() => {
     const monday = getMonday(new Date());
@@ -724,7 +743,7 @@ export default function WeeklyRosterTab({
           </Badge>
         </div>
 
-        {canManage && (
+        {hasCreate && (
           <Button
             onClick={() => handleOpenAssign()}
             size="sm"
@@ -803,8 +822,8 @@ export default function WeeklyRosterTab({
                             return (
                               <div
                                 key={item.id}
-                                onClick={() => canManage && handleOpenEdit(item)}
-                                className={`p-1.5 rounded-lg border text-[11px] transition-all flex flex-col gap-0.5 shadow-2xs ${badge.color} ${canManage ? 'cursor-pointer hover:shadow-xs hover:scale-[1.01]' : ''}`}
+                                onClick={() => (hasEdit || hasDelete) && handleOpenEdit(item)}
+                                className={`p-1.5 rounded-lg border text-[11px] transition-all flex flex-col gap-0.5 shadow-2xs ${badge.color} ${(hasEdit || hasDelete) ? 'cursor-pointer hover:shadow-xs hover:scale-[1.01]' : ''}`}
                                 title={item.note ? `Ghi chú: ${item.note}` : undefined}
                               >
                                 <div className="font-bold truncate flex items-center justify-between">
@@ -819,7 +838,7 @@ export default function WeeklyRosterTab({
                             );
                           })}
 
-                          {cellSchedules.length === 0 && canManage && (
+                          {cellSchedules.length === 0 && hasCreate && (
                             <button
                               type="button"
                               onClick={() => handleOpenAssign(staff.id, day.dateStr)}
@@ -864,6 +883,8 @@ export default function WeeklyRosterTab({
         onUpdate={handleUpdateSchedule}
         onDelete={handleDeleteSchedule}
         shifts={shifts}
+        canEdit={hasEdit}
+        canDelete={hasDelete}
       />
     </div>
   );

@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { verifyPermission } from '@/lib/action-permissions';
 import {
   Database,
@@ -24,9 +25,14 @@ export interface AssignScheduleInput {
  */
 export async function getWeeklySchedulesAction(startDate: string, endDate: string) {
   try {
-    const supabase = await createClient();
+    const perm = await verifyPermission('shifts', 'view');
+    if (!perm.authorized) {
+      return { success: false, error: perm.error || 'Chưa được cấp quyền xem lịch phân ca.', data: [] };
+    }
 
-    const { data, error } = await supabase
+    const db = createAdminClient() || perm.supabase;
+
+    const { data, error } = await db
       .from('staff_schedules')
       .select(`
         *,
@@ -99,6 +105,7 @@ export async function assignScheduleAction(input: AssignScheduleInput) {
     }
 
     const { supabase } = perm;
+    const db = createAdminClient() || supabase;
 
     const { staff_id, shift_id, work_date, status = 'scheduled', note } = input;
 
@@ -107,7 +114,7 @@ export async function assignScheduleAction(input: AssignScheduleInput) {
     }
 
     // 1. Lấy thông tin ca dự kiến phân
-    const { data: targetShift, error: shiftErr } = await supabase
+    const { data: targetShift, error: shiftErr } = await db
       .from('work_shifts')
       .select('id, name, start_time, end_time, is_active')
       .eq('id', shift_id)
@@ -118,7 +125,7 @@ export async function assignScheduleAction(input: AssignScheduleInput) {
     }
 
     // 2. Lấy các ca mà nhân viên này đã được phân trong ngày đó
-    const { data: existingSchedules, error: existErr } = await supabase
+    const { data: existingSchedules, error: existErr } = await db
       .from('staff_schedules')
       .select('id, shift_id, status, work_shifts(name, start_time, end_time)')
       .eq('staff_id', staff_id)
@@ -159,7 +166,7 @@ export async function assignScheduleAction(input: AssignScheduleInput) {
     }
 
     // 3. Tạo mới lịch phân ca
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('staff_schedules')
       .insert({
         staff_id,
@@ -205,9 +212,10 @@ export async function updateScheduleAction(
     }
 
     const { supabase } = perm;
+    const db = createAdminClient() || supabase;
 
     // Lấy thông tin lịch hiện tại
-    const { data: currentSchedule, error: getErr } = await supabase
+    const { data: currentSchedule, error: getErr } = await db
       .from('staff_schedules')
       .select('*')
       .eq('id', id)
@@ -219,7 +227,7 @@ export async function updateScheduleAction(
 
     // Nếu đổi sang ca mới, kiểm tra trùng lặp
     if (updates.shift_id && updates.shift_id !== currentSchedule.shift_id) {
-      const { data: targetShift } = await supabase
+      const { data: targetShift } = await db
         .from('work_shifts')
         .select('*')
         .eq('id', updates.shift_id)
@@ -229,7 +237,7 @@ export async function updateScheduleAction(
         return { success: false, error: 'Ca làm việc mới không tồn tại.' };
       }
 
-      const { data: otherSchedules } = await supabase
+      const { data: otherSchedules } = await db
         .from('staff_schedules')
         .select('id, shift_id, status, work_shifts(name, start_time, end_time)')
         .eq('staff_id', currentSchedule.staff_id)
@@ -258,7 +266,7 @@ export async function updateScheduleAction(
     if (updates.status) payload.status = updates.status;
     if (updates.note !== undefined) payload.note = updates.note ? updates.note.trim() : null;
 
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('staff_schedules')
       .update(payload)
       .eq('id', id)
@@ -292,8 +300,9 @@ export async function deleteScheduleAction(id: string) {
     }
 
     const { supabase } = perm;
+    const db = createAdminClient() || supabase;
 
-    const { error } = await supabase
+    const { error } = await db
       .from('staff_schedules')
       .delete()
       .eq('id', id);

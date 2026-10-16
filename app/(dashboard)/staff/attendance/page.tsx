@@ -59,8 +59,13 @@ export default async function AttendancePage() {
     );
   }
 
-  const canManage =
-    isAdmin || hasModuleAccess(profile, 'shifts', 'edit');
+  const canViewAll =
+    isAdmin ||
+    hasModuleAccess(profile, 'shifts', 'view') ||
+    hasModuleAccess(profile, 'staff', 'view');
+  const canCreate = isAdmin || hasModuleAccess(profile, 'shifts', 'create');
+  const canEdit = isAdmin || hasModuleAccess(profile, 'shifts', 'edit');
+  const canDelete = isAdmin || hasModuleAccess(profile, 'shifts', 'delete');
 
   // 3. Tải danh sách ca và nhân viên
   const [shiftsRes, staffRes] = await Promise.all([
@@ -76,7 +81,11 @@ export default async function AttendancePage() {
       <AttendanceContainer
         currentUserId={user.id}
         isAdmin={isAdmin}
-        canManage={canManage}
+        canManage={canEdit}
+        canCreate={canCreate}
+        canEdit={canEdit}
+        canDelete={canDelete}
+        canViewAll={canViewAll}
         staffList={staffList}
         shifts={shifts}
       />

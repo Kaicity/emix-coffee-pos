@@ -4,6 +4,7 @@ import { getDrawerShiftsHistoryAction } from "@/app/actions/cash-drawer";
 import ShiftHandoverReceipt from "@/components/pos/ShiftHandoverReceipt";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatCurrency } from "@/lib/utils";
@@ -39,7 +40,9 @@ interface DrawerShiftsContainerProps {
   shiftsList: WorkShift[];
   staffList: Profile[];
   isAdmin: boolean;
-  canManage: boolean;
+  canManage?: boolean;
+  canCreate?: boolean;
+  canEdit?: boolean;
 }
 
 export default function DrawerShiftsContainer({
@@ -56,8 +59,12 @@ export default function DrawerShiftsContainer({
   shiftsList = [],
   staffList = [],
   isAdmin,
-  canManage,
+  canManage = false,
+  canCreate = false,
+  canEdit = false,
 }: DrawerShiftsContainerProps) {
+  const hasCreate = canCreate || canManage || isAdmin;
+  const hasEdit = canEdit || canManage || isAdmin;
   const [shifts, setShifts] = useState<CashDrawerShiftWithDetails[]>(initialShifts);
   const [summary, setSummary] = useState<DrawerShiftsSummary>(initialSummary);
   const [totalCount, setTotalCount] = useState<number>(initialTotalCount);
@@ -178,23 +185,27 @@ export default function DrawerShiftsContainer({
           </Button>
 
           {currentShiftStatus?.hasOpenDrawer ? (
-            <Button
-              type="button"
-              onClick={openCloseModal}
-              className="h-10 rounded-2xl bg-amber-800 hover:bg-amber-900 text-amber-50 font-bold text-xs cursor-pointer shadow-md gap-2"
-            >
-              <LogOut className="size-4 text-amber-300" />
-              Chốt Két Hiện Tại
-            </Button>
+            hasEdit && (
+              <Button
+                type="button"
+                onClick={openCloseModal}
+                className="h-10 rounded-2xl bg-amber-800 hover:bg-amber-900 text-amber-50 font-bold text-xs cursor-pointer shadow-md gap-2"
+              >
+                <LogOut className="size-4 text-amber-300" />
+                Chốt Két Hiện Tại
+              </Button>
+            )
           ) : (
-            <Button
-              type="button"
-              onClick={openOpenModal}
-              className="h-10 rounded-2xl bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs cursor-pointer shadow-md gap-2"
-            >
-              <Plus className="size-4" />
-              Mở Ca Bán Hàng
-            </Button>
+            hasCreate && (
+              <Button
+                type="button"
+                onClick={openOpenModal}
+                className="h-10 rounded-2xl bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs cursor-pointer shadow-md gap-2"
+              >
+                <Plus className="size-4" />
+                Mở Ca Bán Hàng
+              </Button>
+            )
           )}
         </div>
       </div>
@@ -359,13 +370,13 @@ export default function DrawerShiftsContainer({
           {/* From Date */}
           <div className="space-y-1">
             <span className="text-[10px] font-bold text-stone-500 uppercase">Từ ngày</span>
-            <Input
-              type="date"
+            <DatePicker
               value={fromDate}
-              onChange={(e) => {
-                setFromDate(e.target.value);
+              onChange={(val) => {
+                setFromDate(val);
                 setPage(1);
               }}
+              placeholder="Chọn ngày bắt đầu"
               className="h-9 text-xs rounded-xl border-stone-200"
             />
           </div>
@@ -373,13 +384,13 @@ export default function DrawerShiftsContainer({
           {/* To Date */}
           <div className="space-y-1">
             <span className="text-[10px] font-bold text-stone-500 uppercase">Đến ngày</span>
-            <Input
-              type="date"
+            <DatePicker
               value={toDate}
-              onChange={(e) => {
-                setToDate(e.target.value);
+              onChange={(val) => {
+                setToDate(val);
                 setPage(1);
               }}
+              placeholder="Chọn ngày kết thúc"
               className="h-9 text-xs rounded-xl border-stone-200"
             />
           </div>
