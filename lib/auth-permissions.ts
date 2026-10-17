@@ -20,6 +20,7 @@ export const ALL_SYSTEM_MODULES: ModuleKey[] = [
   "reports",
   "staff",
   "shifts",
+  "cash_drawer",
 ];
 
 export const ALL_SYSTEM_ACTIONS: ActionKey[] = ["view", "create", "edit", "delete"];

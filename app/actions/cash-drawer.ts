@@ -169,9 +169,9 @@ export async function openDrawerShiftAction(payload: OpenDrawerInput): Promise<{
       };
     }
 
-    const perm = await verifyPermission('shifts', 'create');
+    const perm = await verifyPermission('cash_drawer', 'create');
     if (!perm.authorized || !perm.user) {
-      return { success: false, error: perm.error || 'Bạn không có quyền mở ca két tiền.' };
+      return { success: false, error: perm.error || 'Bạn không có quyền truy cập' };
     }
 
     const user = perm.user;
@@ -272,9 +272,9 @@ export async function closeDrawerShiftAction(payload: CloseDrawerInput): Promise
 
     const { shiftDrawerId, actualCashCounted, denominationBreakdown, notes } = validated.data;
 
-    const perm = await verifyPermission('shifts', 'edit');
+    const perm = await verifyPermission('cash_drawer', 'edit');
     if (!perm.authorized) {
-      return { success: false, error: perm.error || 'Bạn không có quyền chốt két ca bán hàng.' };
+      return { success: false, error: perm.error || 'Bạn không có quyền truy cập' };
     }
 
     const db = createAdminClient() || perm.supabase;
@@ -415,7 +415,7 @@ export async function getDrawerShiftsHistoryAction(filters: DrawerShiftsFilter =
   error?: string;
 }> {
   try {
-    const perm = await verifyPermission('shifts', 'view');
+    const perm = await verifyPermission('cash_drawer', 'view');
     if (!perm.authorized) {
       return {
         success: false,
@@ -429,7 +429,7 @@ export async function getDrawerShiftsHistoryAction(filters: DrawerShiftsFilter =
           discrepancyCount: 0,
           matchedCount: 0,
         },
-        error: perm.error || 'Bạn không có quyền xem lịch sử két ca.',
+        error: perm.error || 'Bạn không có quyền truy cập',
       };
     }
 
@@ -590,9 +590,9 @@ export async function getDrawerShiftsHistoryAction(filters: DrawerShiftsFilter =
  */
 export async function getDrawerShiftOrdersAction(shiftId: string) {
   try {
-    const perm = await verifyPermission('shifts', 'view');
+    const perm = await verifyPermission('cash_drawer', 'view');
     if (!perm.authorized) {
-      return { success: false, error: perm.error || 'Bạn không có quyền xem đơn hàng trong ca.', orders: [] };
+      return { success: false, error: perm.error || 'Bạn không có quyền truy cập', orders: [] };
     }
 
     const db = createAdminClient() || perm.supabase;
@@ -688,3 +688,39 @@ export async function getSuggestedWorkShiftAction() {
     return { success: false, suggestedShift: null, shifts: [] };
   }
 }
+
+/**
+ * 7. Xóa hoặc hủy phiên kết ca (chỉ dành cho tài khoản có quyền delete trên cash_drawer)
+ */
+export async function deleteDrawerShiftAction(shiftId: string): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  try {
+    const perm = await verifyPermission('cash_drawer', 'delete');
+    if (!perm.authorized) {
+      return { success: false, error: perm.error || 'Bạn không có quyền truy cập' };
+    }
+
+    const db = createAdminClient() || perm.supabase;
+    const { error } = await db
+      .from('cash_drawer_shifts')
+      .delete()
+      .eq('id', shiftId);
+
+    if (error) {
+      console.error('[deleteDrawerShiftAction] error:', error);
+      return { success: false, error: `Không thể xóa phiên két ca: ${error.message}` };
+    }
+
+    revalidatePath('/pos');
+    revalidatePath('/staff/drawer-shifts');
+    revalidatePath('/dashboard');
+
+    return { success: true };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Lỗi không xác định khi xóa phiên ca';
+    return { success: false, error: message };
+  }
+}
+

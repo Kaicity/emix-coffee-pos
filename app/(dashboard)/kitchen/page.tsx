@@ -71,6 +71,8 @@ async function fetchActiveOrders(): Promise<OrderWithItems[]> {
   }));
 }
 
+import AccessDenied from '@/components/common/AccessDenied';
+
 export default async function KitchenPage() {
   const user = await getCachedAuthUser();
   if (!user) {
@@ -79,7 +81,7 @@ export default async function KitchenPage() {
 
   const profile = await getCachedUserProfile(user.id);
   if (!hasModuleAccess(profile, "kitchen", "view")) {
-    redirect("/pos");
+    return <AccessDenied message="Bạn không có quyền truy cập" />;
   }
 
   const initialOrders = await fetchActiveOrders();

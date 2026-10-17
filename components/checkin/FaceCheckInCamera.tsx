@@ -349,11 +349,10 @@ export default function FaceCheckInCamera({
             <span className="text-[10px] text-stone-400">Đặt khuôn mặt vào giữa khung để nhận diện</span>
           </div>
         </div>
-        <Badge variant="outline" className={`text-[10px] px-2 py-0.5 transition-all ${
-          step === 'scanning' ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+        <Badge variant="outline" className={`text-[10px] px-2 py-0.5 transition-all ${step === 'scanning' ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
           : step === 'verifying' ? 'bg-blue-500/20 text-blue-300 border-blue-500/40'
-          : 'bg-stone-800 text-stone-400 border-stone-700'
-        }`}>
+            : 'bg-stone-800 text-stone-400 border-stone-700'
+          }`}>
           {step === 'idle' && 'Chờ khuôn mặt'}
           {step === 'scanning' && `Đang quét ${framesCollected}/${REQUIRED_FRAMES}`}
           {step === 'verifying' && 'Đang xác thực...'}
@@ -403,12 +402,11 @@ export default function FaceCheckInCamera({
             </svg>
 
             {/* Face Oval */}
-            <div className={`relative w-60 h-72 rounded-[50%] border-2 transition-all duration-300 ${
-              step === 'scanning' ? 'border-amber-400 glow-amber'
+            <div className={`relative w-60 h-72 rounded-[50%] border-2 transition-all duration-300 ${step === 'scanning' ? 'border-amber-400 glow-amber'
               : step === 'verifying' ? 'border-blue-400'
-              : faceDetected ? 'border-amber-400/60'
-              : 'border-white/15'
-            }`}>
+                : faceDetected ? 'border-amber-400/60'
+                  : 'border-white/15'
+              }`}>
 
               {/* Corner Brackets */}
               {/* Top-Left */}
@@ -504,12 +502,6 @@ export default function FaceCheckInCamera({
                   <div className="flex items-center justify-between">
                     <span className="text-stone-400">Ca làm việc:</span>
                     <span className="font-semibold text-stone-200">{resultData.shiftName}</span>
-                  </div>
-                  <div className="flex items-center justify-between pt-1 border-t border-stone-800">
-                    <span className="text-stone-400">Trạng thái:</span>
-                    <Badge className={resultData.statusText === 'Đi Trễ' ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'}>
-                      {resultData.statusText === 'Di Tre' ? 'Đi Trễ' : 'Đúng Giờ'}
-                    </Badge>
                   </div>
                 </div>
                 <Button onClick={handleRetry} className="w-full bg-emerald-600 hover:bg-emerald-500 text-stone-950 font-extrabold py-3 rounded-2xl shadow-lg transition-transform active:scale-95">

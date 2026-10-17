@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import PosContainer from "@/components/pos/PosContainer";
+import AccessDenied from "@/components/common/AccessDenied";
 import { ProductWithSizeAndTopping } from "@/types/pos";
 import { Category, Topping, Product, ProductSize } from "@/types/database.types";
 import { getCachedAuthUser, getCachedUserProfile, hasModuleAccess } from "@/lib/supabase/cached-auth";
@@ -25,8 +26,14 @@ export default async function PosPage() {
       redirect("/inventory");
     } else if (hasModuleAccess(profile, "reports", "view")) {
       redirect("/dashboard");
-    } else {
+    } else if (hasModuleAccess(profile, "staff", "view")) {
       redirect("/staff");
+    } else if (hasModuleAccess(profile, "shifts", "view")) {
+      redirect("/staff/shifts");
+    } else if (hasModuleAccess(profile, "cash_drawer", "view")) {
+      redirect("/staff/drawer-shifts");
+    } else {
+      return <AccessDenied message="Bạn không có quyền truy cập" backHref="/login" backLabel="Đăng xuất / Đổi tài khoản" />;
     }
   }
 

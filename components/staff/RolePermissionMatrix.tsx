@@ -44,6 +44,8 @@ import {
   BarChart3,
   Users,
   Clock,
+  CalendarDays,
+  Coins,
 } from "lucide-react";
 import { updateRolePermissionsAction } from "@/app/actions/staff";
 import { toast } from "sonner";
@@ -113,9 +115,15 @@ const MODULES: ModuleDefinition[] = [
   },
   {
     key: "shifts",
-    label: "Ca Làm & Két Tiền",
-    description: "Lập lịch ca, chấm công PIN, bàn giao két tiền mặt",
-    icon: Clock,
+    label: "Ca Làm & Lịch Trực",
+    description: "Lập lịch ca, chấm công PIN, phân công nhân sự",
+    icon: CalendarDays,
+  },
+  {
+    key: "cash_drawer",
+    label: "Két Tiền & Chốt Ca",
+    description: "Đầu ca mở két, kiểm đếm tiền mặt, bàn giao ca & chốt két",
+    icon: Coins,
   },
 ];
 
@@ -126,7 +134,7 @@ const ACTIONS: { key: ActionKey; label: string }[] = [
   { key: "delete", label: "Xóa" },
 ];
 
-const TOTAL_POSSIBLE_PERMISSIONS = MODULES.length * ACTIONS.length; // 36
+const TOTAL_POSSIBLE_PERMISSIONS = MODULES.length * ACTIONS.length; // 40
 
 export default function RolePermissionMatrix({
   roles,

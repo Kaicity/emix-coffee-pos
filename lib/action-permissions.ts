@@ -83,7 +83,7 @@ export async function verifyPermission(module: ModuleKey, action: ActionKey) {
   if (!hasAccess) {
     return {
       authorized: false,
-      error: `Quyền truy cập bị từ chối`,
+      error: 'Bạn không có quyền truy cập',
       supabase,
       user,
       profile,

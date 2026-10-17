@@ -4,6 +4,7 @@ import {
   DashboardAnalyticsData,
 } from "@/app/actions/analytics";
 import DashboardContainer from "@/components/dashboard/DashboardContainer";
+import AccessDenied from "@/components/common/AccessDenied";
 import { BarChart3 } from "lucide-react";
 import { getCachedAuthUser, getCachedUserProfile, hasModuleAccess } from "@/lib/supabase/cached-auth";
 
@@ -68,7 +69,7 @@ export default async function AdminDashboardPage() {
   const profile = await getCachedUserProfile(user.id);
 
   if (!hasModuleAccess(profile, "reports", "view")) {
-    redirect("/pos");
+    return <AccessDenied message="Bạn không có quyền truy cập" />;
   }
 
   // Fetch initial analytics data

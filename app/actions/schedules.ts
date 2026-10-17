@@ -27,7 +27,7 @@ export async function getWeeklySchedulesAction(startDate: string, endDate: strin
   try {
     const perm = await verifyPermission('shifts', 'view');
     if (!perm.authorized) {
-      return { success: false, error: perm.error || 'Chưa được cấp quyền xem lịch phân ca.', data: [] };
+      return { success: false, error: perm.error || 'Bạn không có quyền truy cập', data: [] };
     }
 
     const db = createAdminClient() || perm.supabase;
@@ -66,7 +66,7 @@ export async function getRosterStaffListAction(): Promise<{
   try {
     const perm = await verifyPermission('shifts', 'view');
     if (!perm.authorized) {
-      return { success: false, error: perm.error || 'Chưa được cấp quyền', data: [] };
+      return { success: false, error: perm.error || 'Bạn không có quyền truy cập', data: [] };
     }
 
     const { supabase } = perm;
@@ -101,7 +101,7 @@ export async function assignScheduleAction(input: AssignScheduleInput) {
   try {
     const perm = await verifyPermission('shifts', 'create');
     if (!perm.authorized) {
-      return { success: false, error: perm.error || 'Chưa được cấp quyền' };
+      return { success: false, error: perm.error || 'Bạn không có quyền truy cập' };
     }
 
     const { supabase } = perm;
@@ -208,7 +208,7 @@ export async function updateScheduleAction(
   try {
     const perm = await verifyPermission('shifts', 'edit');
     if (!perm.authorized) {
-      return { success: false, error: perm.error || 'Chưa được cấp quyền' };
+      return { success: false, error: perm.error || 'Bạn không có quyền truy cập' };
     }
 
     const { supabase } = perm;
@@ -296,7 +296,7 @@ export async function deleteScheduleAction(id: string) {
   try {
     const perm = await verifyPermission('shifts', 'delete');
     if (!perm.authorized) {
-      return { success: false, error: perm.error || 'Chưa được cấp quyền' };
+      return { success: false, error: perm.error || 'Bạn không có quyền truy cập' };
     }
 
     const { supabase } = perm;
@@ -321,23 +321,81 @@ export async function deleteScheduleAction(id: string) {
 
 /**
  * Phân ca hàng loạt theo tuần cho nhiều nhân viên
+ * Dùng trực tiếp createAdminClient để bỏ qua RLS — quyền đã được xác thực qua verifyPermission
  */
 export async function batchAssignSchedulesAction(items: AssignScheduleInput[]) {
   try {
     const perm = await verifyPermission('shifts', 'create');
     if (!perm.authorized) {
-      return { success: false, error: perm.error || 'Chưa được cấp quyền' };
+      return { success: false, error: perm.error || 'Bạn không có quyền truy cập' };
     }
+
+    const db = createAdminClient() || perm.supabase;
 
     let successCount = 0;
     const errors: string[] = [];
 
     for (const item of items) {
-      const res = await assignScheduleAction(item);
-      if (res.success) {
-        successCount++;
-      } else {
-        errors.push(`Ngày ${item.work_date}: ${res.error}`);
+      const { staff_id, shift_id, work_date, status = 'scheduled', note } = item;
+
+      if (!staff_id || !shift_id || !work_date) {
+        errors.push(`Ngày ${work_date}: Thiếu thông tin nhân viên, ca làm hoặc ngày.`);
+        continue;
+      }
+
+      try {
+        // Kiểm tra trùng ca trong ngày
+        const { data: existingSchedules } = await db
+          .from('staff_schedules')
+          .select('id, shift_id, status, work_shifts(name, start_time, end_time)')
+          .eq('staff_id', staff_id)
+          .eq('work_date', work_date);
+
+        // Lấy thông tin ca dự kiến phân
+        const { data: targetShift } = await db
+          .from('work_shifts')
+          .select('id, name, start_time, end_time')
+          .eq('id', shift_id)
+          .single();
+
+        if (!targetShift) {
+          errors.push(`Ngày ${work_date}: Ca làm việc không tồn tại.`);
+          continue;
+        }
+
+        let hasDuplicate = false;
+        if (existingSchedules && existingSchedules.length > 0) {
+          for (const existing of existingSchedules) {
+            if (existing.shift_id === shift_id) {
+              errors.push(`Ngày ${work_date}: Đã phân ca "${targetShift.name}" rồi.`);
+              hasDuplicate = true;
+              break;
+            }
+            if (existing.status !== 'cancelled' && existing.work_shifts) {
+              const shiftData = existing.work_shifts as unknown as { name: string; start_time: string; end_time: string };
+              if (checkTimeOverlap(targetShift.start_time, targetShift.end_time, shiftData.start_time, shiftData.end_time)) {
+                errors.push(`Ngày ${work_date}: Ca "${targetShift.name}" trùng giờ với ca "${shiftData.name}".`);
+                hasDuplicate = true;
+                break;
+              }
+            }
+          }
+        }
+
+        if (hasDuplicate) continue;
+
+        const { error: insertError } = await db
+          .from('staff_schedules')
+          .insert({ staff_id, shift_id, work_date, status, note: note?.trim() || null });
+
+        if (insertError) {
+          errors.push(`Ngày ${work_date}: ${insertError.message}`);
+        } else {
+          successCount++;
+        }
+      } catch (itemErr: unknown) {
+        const msg = itemErr instanceof Error ? itemErr.message : 'Lỗi không xác định';
+        errors.push(`Ngày ${work_date}: ${msg}`);
       }
     }
 

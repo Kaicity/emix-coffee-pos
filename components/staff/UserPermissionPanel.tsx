@@ -31,6 +31,8 @@ import {
   BarChart3,
   Users,
   Clock,
+  CalendarDays,
+  Coins,
   Save,
   Loader2,
   Search,
@@ -57,15 +59,16 @@ interface ModuleDefinition {
 }
 
 const MODULES: ModuleDefinition[] = [
-  { key: "pos", label: "Ban Hang POS", description: "Tao don hang tai quay, chon size, topping, the rung", icon: ShoppingBag },
-  { key: "kitchen", label: "Pha Che (KDS)", description: "Man hinh dieu phoi che bien, chuong goi nhan nuoc", icon: Coffee },
-  { key: "orders", label: "Quan Ly Don Hang", description: "Lich su don, in lai hoa don K80, huy don hoan kho", icon: Receipt },
-  { key: "menu", label: "Thuc Don & Mon An", description: "Danh muc san pham, bang gia, size va topping", icon: UtensilsCrossed },
-  { key: "inventory", label: "Kho & Nguyen Lieu", description: "Ton kho thuc te, nhap kho hang, kiem ke & dieu chinh", icon: Package },
-  { key: "recipes", label: "Cong Thuc & BOM", description: "Dinh luong nguyen vat lieu theo tung size/topping", icon: Layers },
-  { key: "reports", label: "Bao Cao & Loi Nhuan", description: "Doanh thu realtime, gia von COGS va bien loi nhuan", icon: BarChart3 },
-  { key: "staff", label: "Nhan Su & Phan Quyen", description: "Ho so nhan vien, ma PIN dang nhap va ma tran quyen", icon: Users },
-  { key: "shifts", label: "Ca Lam & Ket Tien", description: "Lap lich ca, cham cong PIN, ban giao ket tien mat", icon: Clock },
+  { key: "pos", label: "Bán Hàng POS", description: "Tạo đơn hàng tại quầy, chọn size, topping, thẻ rung", icon: ShoppingBag },
+  { key: "kitchen", label: "Pha Chế (KDS)", description: "Màn hình điều phối chế biến, chuông gọi nhận nước", icon: Coffee },
+  { key: "orders", label: "Quản Lý Đơn Hàng", description: "Lịch sử đơn, in lại hóa đơn K80, hủy đơn hoàn kho", icon: Receipt },
+  { key: "menu", label: "Thực Đơn & Món Ăn", description: "Danh mục sản phẩm, bảng giá, size và topping", icon: UtensilsCrossed },
+  { key: "inventory", label: "Kho & Nguyên Liệu", description: "Tồn kho thực tế, nhập kho hàng, kiểm kê & điều chỉnh", icon: Package },
+  { key: "recipes", label: "Công Thức & BOM", description: "Định lượng nguyên vật liệu theo từng size/topping", icon: Layers },
+  { key: "reports", label: "Báo Cáo & Lợi Nhuận", description: "Doanh thu realtime, giá vốn COGS và biên lợi nhuận", icon: BarChart3 },
+  { key: "staff", label: "Nhân Sự & Phân Quyền", description: "Hồ sơ nhân viên, mã PIN đăng nhập và ma trận quyền", icon: Users },
+  { key: "shifts", label: "Ca Làm & Lịch Trực", description: "Lập lịch ca, chấm công PIN, phân công nhân sự", icon: CalendarDays },
+  { key: "cash_drawer", label: "Két Tiền & Chốt Ca", description: "Đầu ca mở két, kiểm đếm tiền mặt, bàn giao ca & chốt két", icon: Coins },
 ];
 
 const MODULE_LABELS: Record<ModuleKey, string> = {
@@ -77,7 +80,8 @@ const MODULE_LABELS: Record<ModuleKey, string> = {
   recipes: "Công Thức & BOM",
   reports: "Báo Cáo & Lợi Nhuận",
   staff: "Nhân Sự & Phân Quyền",
-  shifts: "Ca Làm & Két Tiền",
+  shifts: "Ca Làm & Lịch Trực",
+  cash_drawer: "Két Tiền & Chốt Ca",
 };
 
 const ACTIONS: { key: ActionKey; label: string; color: string }[] = [
@@ -87,7 +91,7 @@ const ACTIONS: { key: ActionKey; label: string; color: string }[] = [
   { key: "delete", label: "Xóa", color: "text-red-600" },
 ];
 
-const TOTAL_POSSIBLE = MODULES.length * ACTIONS.length; // 36
+const TOTAL_POSSIBLE = MODULES.length * ACTIONS.length; // 40
 
 function getInitials(name: string): string {
   return name

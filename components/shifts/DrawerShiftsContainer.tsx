@@ -43,6 +43,7 @@ interface DrawerShiftsContainerProps {
   canManage?: boolean;
   canCreate?: boolean;
   canEdit?: boolean;
+  canDelete?: boolean;
 }
 
 export default function DrawerShiftsContainer({
@@ -62,9 +63,11 @@ export default function DrawerShiftsContainer({
   canManage = false,
   canCreate = false,
   canEdit = false,
+  canDelete = false,
 }: DrawerShiftsContainerProps) {
   const hasCreate = canCreate || canManage || isAdmin;
   const hasEdit = canEdit || canManage || isAdmin;
+  const hasDelete = canDelete || isAdmin;
   const [shifts, setShifts] = useState<CashDrawerShiftWithDetails[]>(initialShifts);
   const [summary, setSummary] = useState<DrawerShiftsSummary>(initialSummary);
   const [totalCount, setTotalCount] = useState<number>(initialTotalCount);

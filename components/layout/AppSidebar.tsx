@@ -79,7 +79,7 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
           isActive: (path) => path.startsWith("/pos"),
         },
         {
-          title: "Pha Chế (KDS)",
+          title: "Pha Chế",
           url: "/kitchen",
           icon: Coffee,
           module: "kitchen",
@@ -143,7 +143,7 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
           title: "Két Ca & Chốt Ca",
           url: "/staff/drawer-shifts",
           icon: Coins,
-          module: "shifts",
+          module: "cash_drawer",
           isActive: (path) => path.startsWith("/staff/drawer-shifts"),
         },
       ],
@@ -248,13 +248,12 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
                           asChild
                           isActive={active}
                           tooltip={item.title}
-                          className={`h-10 rounded-xl text-sm font-semibold transition-all ${
-                            active
+                          className={`h-10 rounded-xl text-sm font-semibold transition-all ${active
                               ? "bg-amber-500 text-stone-950 font-bold hover:bg-amber-400 hover:text-stone-950 shadow-sm shadow-amber-500/20 data-[active=true]:bg-amber-500 data-[active=true]:text-stone-950"
                               : isPending
-                              ? "bg-stone-800 text-amber-300 ring-1 ring-amber-500/50 animate-pulse"
-                              : "text-stone-300 hover:text-stone-100 hover:bg-stone-800/80 active:bg-stone-800"
-                          }`}
+                                ? "bg-stone-800 text-amber-300 ring-1 ring-amber-500/50 animate-pulse"
+                                : "text-stone-300 hover:text-stone-100 hover:bg-stone-800/80 active:bg-stone-800"
+                            }`}
                         >
                           <Link
                             href={item.url}
@@ -263,13 +262,12 @@ export default function AppSidebar({ userProfile, ...props }: AppSidebarProps) {
                             className="flex items-center gap-3 w-full"
                           >
                             <Icon
-                              className={`size-5 shrink-0 transition-colors ${
-                                active
+                              className={`size-5 shrink-0 transition-colors ${active
                                   ? "text-stone-950"
                                   : isPending
-                                  ? "text-amber-400 animate-spin-slow"
-                                  : "text-amber-400/90 group-hover/menu-button:text-amber-300"
-                              }`}
+                                    ? "text-amber-400 animate-spin-slow"
+                                    : "text-amber-400/90 group-hover/menu-button:text-amber-300"
+                                }`}
                             />
                             <span className="truncate group-data-[collapsible=icon]:hidden">
                               {item.title}

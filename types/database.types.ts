@@ -901,7 +901,8 @@ export type ModuleKey =
   | 'recipes'
   | 'reports'
   | 'staff'
-  | 'shifts';
+  | 'shifts'
+  | 'cash_drawer';
 
 export type ActionKey = 'view' | 'create' | 'edit' | 'delete';
 

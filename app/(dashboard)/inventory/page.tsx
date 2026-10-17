@@ -5,6 +5,7 @@ import {
   getInventoryTransactionsAction,
 } from "@/app/actions/inventory";
 import InventoryContainer from "@/components/inventory/InventoryContainer";
+import AccessDenied from "@/components/common/AccessDenied";
 import { Package } from "lucide-react";
 import { getCachedAuthUser, getCachedUserProfile, hasModuleAccess } from "@/lib/supabase/cached-auth";
 
@@ -21,7 +22,7 @@ export default async function InventoryPage() {
   const profile = await getCachedUserProfile(user.id);
 
   if (!hasModuleAccess(profile, "inventory", "view")) {
-    redirect("/pos");
+    return <AccessDenied message="Bạn không có quyền truy cập" />;
   }
 
   // Fetch initial data in parallel

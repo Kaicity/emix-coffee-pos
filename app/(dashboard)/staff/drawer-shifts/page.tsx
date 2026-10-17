@@ -9,9 +9,7 @@ import {
   getCachedUserProfile,
   hasModuleAccess,
 } from '@/lib/supabase/cached-auth';
-import { ShieldAlert } from 'lucide-react';
-import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import AccessDenied from '@/components/common/AccessDenied';
 import { WorkShift, Profile } from '@/types/database.types';
 
 export const metadata: Metadata = {
@@ -33,34 +31,15 @@ export default async function DrawerShiftsPage() {
   const isAdmin = profile?.role === 'admin';
   const canView =
     isAdmin ||
-    hasModuleAccess(profile, 'shifts', 'view');
+    hasModuleAccess(profile, 'cash_drawer', 'view');
 
   if (!canView) {
-    return (
-      <div className="flex h-full min-h-[500px] flex-col items-center justify-center p-6 text-center">
-        <div className="size-16 rounded-2xl bg-amber-100 flex items-center justify-center text-amber-700 mb-4">
-          <ShieldAlert className="size-8" />
-        </div>
-        <h2 className="text-xl font-bold text-stone-900">
-          Quyền Truy Cập Bị Giới Hạn
-        </h2>
-        <p className="mt-2 text-sm text-stone-500 max-w-md">
-          Tài khoản của bạn chưa được cấp quyền xem dữ liệu quản lý két ca bán hàng.
-        </p>
-        <div className="mt-6">
-          <Button
-            asChild
-            className="bg-amber-600 hover:bg-amber-700 text-white font-medium"
-          >
-            <Link href="/pos">Quay lại Bán hàng (POS)</Link>
-          </Button>
-        </div>
-      </div>
-    );
+    return <AccessDenied message="Bạn không có quyền truy cập" />;
   }
 
-  const canCreate = isAdmin || hasModuleAccess(profile, 'shifts', 'create');
-  const canEdit = isAdmin || hasModuleAccess(profile, 'shifts', 'edit');
+  const canCreate = isAdmin || hasModuleAccess(profile, 'cash_drawer', 'create');
+  const canEdit = isAdmin || hasModuleAccess(profile, 'cash_drawer', 'edit');
+  const canDelete = isAdmin || hasModuleAccess(profile, 'cash_drawer', 'delete');
 
   // 3. Tải trước dữ liệu ban đầu
   const [shiftsRes, staffRes, drawerRes] = await Promise.all([
@@ -96,6 +75,7 @@ export default async function DrawerShiftsPage() {
         canManage={canEdit}
         canCreate={canCreate}
         canEdit={canEdit}
+        canDelete={canDelete}
       />
     </div>
   );

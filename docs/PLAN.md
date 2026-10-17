@@ -728,12 +728,20 @@
   - [x] Tự động lọc bỏ tài khoản Admin khỏi danh sách phân ca và hiển thị ca làm việc.
   - [x] Kiểm thử chấm công Check-in / Check-out và đối soát kết ca tiền mặt bàn giao.
   - [x] **Chuẩn hóa phân quyền 4 actions (Xem, Thêm, Sửa, Xóa) trên Phase 14 & Phase 15**:
-    - [x] Bổ sung `/staff/drawer-shifts` vào `moduleMap` trong `middleware.ts` theo module `shifts`.
-    - [x] Tích hợp `verifyPermission('shifts', ...)` vào toàn bộ Server Actions của Phase 15 (`openDrawerShiftAction`, `closeDrawerShiftAction`, `getDrawerShiftsHistoryAction`, `getDrawerShiftOrdersAction`).
-    - [x] Tích hợp `verifyPermission('shifts', 'view')` vào `getWeeklySchedulesAction` và phân định rõ action `create` vs `edit` trong `adminUpsertTimekeepingAction`.
+    - [x] Bổ sung `/staff/drawer-shifts` vào `moduleMap` trong `middleware.ts`.
     - [x] Phân tách độc lập 4 quyền `canView`, `canCreate`, `canEdit`, `canDelete` trên giao diện (`ShiftsContainer`, `ShiftManagementTab`, `WeeklyRosterTab`, `AttendanceContainer`, `DrawerShiftsContainer`).
     - [x] Đảm bảo Server Actions dùng `createAdminClient() || supabase` để tránh bị chặn bởi Postgres RLS khi thao tác ghi dữ liệu đã được xác thực qua RBAC.
+  - [x] **Tách module "Ca làm & Két tiền" thành 2 module riêng biệt:**
+    - [x] **`shifts` (Ca Làm & Lịch Trực)**: Quản lý ca làm, phân ca hàng tuần (roster), chấm công PIN & Face check-in (Phase 14). Đầy đủ 4 actions: `view`, `create`, `edit`, `delete`.
+    - [x] **`cash_drawer` (Két Tiền & Chốt Ca)**: Mở két đầu ca, kiểm đếm tiền mặt, chốt két, đối soát doanh thu, lịch sử kết ca và kiểm toán (Phase 15). Đầy đủ 4 actions: `view`, `create`, `edit`, `delete` (`deleteDrawerShiftAction`).
+    - [x] Tách độc lập trong `types/database.types.ts`, `lib/auth-permissions.ts`, `middleware.ts`, `AppSidebar.tsx`, `RolePermissionMatrix.tsx` (10 modules x 4 actions = 40 quyền), `UserPermissionPanel.tsx` (10 modules x 4 actions = 40 quyền).
+    - [x] Tạo migration `20261017000000_separate_cash_drawer_module.sql` sao chép quyền cũ sang `cash_drawer` cho roles và users hiện hữu.
+  - [x] **Thống nhất thông báo chặn truy cập cho toàn bộ modules:**
+    - [x] Chuẩn hóa toàn bộ nội dung thông báo khi không có quyền thành: `"Bạn không có quyền truy cập"`.
+    - [x] Tạo reusable component `components/common/AccessDenied.tsx` áp dụng trên toàn bộ các trang (`/staff/drawer-shifts`, `/staff/shifts`, `/staff/attendance`, `/staff`, `/inventory`, `/dashboard`, `/menu/products`, `/kitchen`, `/orders`, `/pos`).
+    - [x] Cập nhật helper `lib/action-permissions.ts` và Server Actions trả về error: `"Bạn không có quyền truy cập"`.
 
 - [ ] **Task 16.4: Kiểm Tra Toàn Diện Hệ Thống (Build & Quality Gate)**
   - [ ] Kiểm tra hiệu năng giao diện POS, thời gian phản hồi trừ kho < 150ms.
   - [ ] Chạy kiểm thử build production `npm run build` đảm bảo 0 lỗi TypeScript, 0 lỗi Linting.
+

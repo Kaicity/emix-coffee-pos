@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import OrdersTableContainer from "@/components/orders/OrdersTableContainer";
 import { getOrdersAction } from "@/app/actions/orders";
 import { Receipt } from "lucide-react";
+import AccessDenied from "@/components/common/AccessDenied";
 import { getCachedAuthUser, getCachedUserProfile, hasModuleAccess } from "@/lib/supabase/cached-auth";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export default async function OrdersPage() {
   const profile = await getCachedUserProfile(user.id);
 
   if (!hasModuleAccess(profile, "orders", "view")) {
-    redirect("/pos");
+    return <AccessDenied message="Bạn không có quyền truy cập" />;
   }
 
   // Fetch initial orders for today

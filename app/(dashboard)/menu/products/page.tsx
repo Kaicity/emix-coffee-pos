@@ -1,8 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import ProductsTableContainer from "@/components/menu/products/ProductsTableContainer";
+import AccessDenied from "@/components/common/AccessDenied";
 import { Category, Product, ProductSize, Topping, Ingredient } from "@/types/database.types";
-import { getCachedAuthUser } from "@/lib/supabase/cached-auth";
+import { getCachedAuthUser, getCachedUserProfile, hasModuleAccess } from "@/lib/supabase/cached-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,11 @@ export default async function MenuProductsPage() {
 
   if (!user) {
     redirect("/login");
+  }
+
+  const profile = await getCachedUserProfile(user.id);
+  if (!hasModuleAccess(profile, "menu", "view")) {
+    return <AccessDenied message="Bạn không có quyền truy cập" />;
   }
 
   const supabase = await createClient();

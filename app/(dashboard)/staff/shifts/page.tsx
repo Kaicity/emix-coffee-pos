@@ -8,9 +8,7 @@ import {
   getCachedUserProfile,
   hasModuleAccess,
 } from '@/lib/supabase/cached-auth';
-import { ShieldAlert } from 'lucide-react';
-import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import AccessDenied from '@/components/common/AccessDenied';
 import { WorkShift } from '@/types/database.types';
 
 export const metadata: Metadata = {
@@ -32,27 +30,7 @@ export default async function ShiftsPage() {
   const canView = hasModuleAccess(profile, 'shifts', 'view');
 
   if (!canView) {
-    return (
-      <div className="flex h-full min-h-[500px] flex-col items-center justify-center p-6 text-center">
-        <div className="size-16 rounded-2xl bg-amber-100 flex items-center justify-center text-amber-700 mb-4">
-          <ShieldAlert className="size-8" />
-        </div>
-        <h2 className="text-xl font-bold text-stone-900">
-          Quyền Truy Cập Bị Giới Hạn
-        </h2>
-        <p className="mt-2 text-sm text-stone-500 max-w-md">
-          Tài khoản của bạn chưa được cấp quyền xem lịch phân ca và ca làm việc.
-        </p>
-        <div className="mt-6">
-          <Button
-            asChild
-            className="bg-amber-600 hover:bg-amber-700 text-white font-medium"
-          >
-            <Link href="/pos">Quay lại Bán hàng (POS)</Link>
-          </Button>
-        </div>
-      </div>
-    );
+    return <AccessDenied message="Bạn không có quyền truy cập" />;
   }
 
   const isAdmin = profile?.role === 'admin';
