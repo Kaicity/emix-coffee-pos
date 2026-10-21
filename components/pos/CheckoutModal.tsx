@@ -208,7 +208,7 @@ function ReviewStep({
                 ))}
                 {item.note && (
                   <span className="text-[10px] italic text-stone-400">
-                    "{item.note}"
+                    &quot;{item.note}&quot;
                   </span>
                 )}
               </div>

@@ -5,6 +5,7 @@ import {
   DashboardAnalyticsData,
   getDashboardAnalyticsAction,
 } from "@/app/actions/analytics";
+import { DateRangePicker, type DateRange } from "@/components/ui/date-range-picker";
 import KpiCards from "./KpiCards";
 import RevenueChart from "./RevenueChart";
 import TopSellersTable from "./TopSellersTable";
@@ -25,7 +26,12 @@ export default function DashboardContainer({
   initialData,
 }: DashboardContainerProps) {
   const [data, setData] = useState<DashboardAnalyticsData>(initialData);
-  const [timeRange, setTimeRange] = useState<"today" | "7days" | "30days">("today");
+  const [timeRange, setTimeRange] = useState<"today" | "7days" | "30days" | "custom">("today");
+  const [customRange, setCustomRange] = useState<DateRange>({
+    from: new Date(),
+    to: new Date(),
+  });
+  const [customCompareRange, setCustomCompareRange] = useState<DateRange | undefined>(undefined);
   const [isPending, startTransition] = useTransition();
 
   const handleTimeRangeChange = (newRange: "today" | "7days" | "30days") => {
@@ -40,9 +46,38 @@ export default function DashboardContainer({
     });
   };
 
+  const handleCustomTimeRange = (range: DateRange, rangeCompare?: DateRange) => {
+    setTimeRange("custom");
+    setCustomRange(range);
+    setCustomCompareRange(rangeCompare);
+    startTransition(async () => {
+      const res = await getDashboardAnalyticsAction(
+        "custom",
+        range.from.toISOString(),
+        (range.to || range.from).toISOString(),
+        rangeCompare?.from.toISOString(),
+        rangeCompare?.to ? rangeCompare.to.toISOString() : undefined
+      );
+      if (res.success && res.data) {
+        setData(res.data);
+      } else {
+        toast.error(res.error || "Không thể tải báo cáo cho khoảng thời gian này.");
+      }
+    });
+  };
+
   const handleRefresh = () => {
     startTransition(async () => {
-      const res = await getDashboardAnalyticsAction(timeRange);
+      const res =
+        timeRange === "custom"
+          ? await getDashboardAnalyticsAction(
+              "custom",
+              customRange.from.toISOString(),
+              (customRange.to || customRange.from).toISOString(),
+              customCompareRange?.from.toISOString(),
+              customCompareRange?.to ? customCompareRange.to.toISOString() : undefined
+            )
+          : await getDashboardAnalyticsAction(timeRange);
       if (res.success && res.data) {
         setData(res.data);
         toast.success("Đã cập nhật số liệu mới nhất.");
@@ -57,7 +92,9 @@ export default function DashboardContainer({
       ? "hôm qua"
       : timeRange === "7days"
       ? "7 ngày trước"
-      : "30 ngày trước";
+      : timeRange === "30days"
+      ? "30 ngày trước"
+      : "kỳ trước";
 
   const profitAnalytics = data.profitAnalytics;
 
@@ -120,6 +157,25 @@ export default function DashboardContainer({
                 30 ngày qua
               </button>
             </div>
+
+            {/* Advanced DateRangePicker with compare support */}
+            <DateRangePicker
+              initialDateFrom={customRange.from}
+              initialDateTo={customRange.to}
+              initialCompareFrom={customCompareRange?.from}
+              initialCompareTo={customCompareRange?.to}
+              showCompare={true}
+              onUpdate={({ range, rangeCompare }) => {
+                handleCustomTimeRange(range, rangeCompare);
+              }}
+              size="sm"
+              placeholder="Chọn khoảng ngày..."
+              triggerClassName={
+                timeRange === "custom"
+                  ? "border-amber-800 bg-amber-50 text-amber-900 ring-1 ring-amber-800 font-bold"
+                  : ""
+              }
+            />
 
             <Button
               type="button"

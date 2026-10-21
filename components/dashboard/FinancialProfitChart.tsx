@@ -7,7 +7,7 @@ import { BarChart3 } from "lucide-react";
 
 interface FinancialProfitChartProps {
   timeSeries: FinancialTimeSeriesPoint[];
-  timeRange: "today" | "7days" | "30days";
+  timeRange: "today" | "7days" | "30days" | "custom";
 }
 
 export default function FinancialProfitChart({
@@ -75,7 +75,9 @@ export default function FinancialProfitChart({
               ? "Biểu đồ so sánh 3 chỉ số tài chính theo khung giờ hôm nay"
               : timeRange === "7days"
               ? "Tổng hợp và đối chiếu Doanh thu vs Giá vốn vs Lợi nhuận 7 ngày qua"
-              : "Tổng hợp và đối chiếu Doanh thu vs Giá vốn vs Lợi nhuận 30 ngày qua"}
+              : timeRange === "30days"
+              ? "Tổng hợp và đối chiếu Doanh thu vs Giá vốn vs Lợi nhuận 30 ngày qua"
+              : "Tổng hợp và đối chiếu Doanh thu vs Giá vốn vs Lợi nhuận theo khoảng thời gian đã chọn"}
           </p>
         </div>
 

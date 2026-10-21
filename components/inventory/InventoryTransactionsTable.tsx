@@ -16,6 +16,7 @@ import { InventoryTransactionWithDetails } from "@/app/actions/inventory";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { DateRangePicker, type DateRange } from "@/components/ui/date-range-picker";
 import {
   Table,
   TableBody,
@@ -107,6 +108,7 @@ export default function InventoryTransactionsTable({
 }: InventoryTransactionsTableProps) {
   const [globalFilter, setGlobalFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [sorting, setSorting] = useState<SortingState>([
     { id: "created_at", desc: true },
   ]);
@@ -115,11 +117,25 @@ export default function InventoryTransactionsTable({
     pageSize: 15,
   });
 
-  // Filtered by type
+  // Filtered by type and date range
   const filteredData = useMemo(() => {
-    if (typeFilter === "all") return transactions;
-    return transactions.filter((tx) => tx.transaction_type === typeFilter);
-  }, [transactions, typeFilter]);
+    return transactions.filter((tx) => {
+      if (typeFilter !== "all" && tx.transaction_type !== typeFilter) {
+        return false;
+      }
+      if (dateRange?.from) {
+        const txDate = new Date(tx.created_at);
+        const start = new Date(dateRange.from);
+        start.setHours(0, 0, 0, 0);
+        if (txDate < start) return false;
+
+        const end = new Date(dateRange.to || dateRange.from);
+        end.setHours(23, 59, 59, 999);
+        if (txDate > end) return false;
+      }
+      return true;
+    });
+  }, [transactions, typeFilter, dateRange]);
 
   const columns = useMemo(
     () => [
@@ -284,7 +300,7 @@ export default function InventoryTransactionsTable({
   return (
     <div className="space-y-4">
       {/* Search and Filters Bar */}
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-stone-400" />
           <Input
@@ -295,7 +311,31 @@ export default function InventoryTransactionsTable({
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <DateRangePicker
+            initialDateFrom={dateRange?.from}
+            initialDateTo={dateRange?.to}
+            onUpdate={({ range }) => setDateRange(range)}
+            size="sm"
+            placeholder="Lọc theo ngày..."
+            triggerClassName={
+              dateRange
+                ? "border-amber-800 bg-amber-50 text-amber-900 ring-1 ring-amber-800 font-bold"
+                : ""
+            }
+          />
+          {dateRange && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setDateRange(undefined)}
+              className="h-9 px-2 text-xs font-semibold text-stone-500 hover:text-stone-900 cursor-pointer"
+            >
+              Xóa ngày
+            </Button>
+          )}
+
           <Select value={typeFilter} onValueChange={setTypeFilter}>
             <SelectTrigger className="w-[180px] bg-white border-stone-200 text-xs font-bold text-stone-700">
               <SelectValue placeholder="Tất cả loại giao dịch" />

@@ -7,7 +7,9 @@ import { OrderStatus, PaymentMethod, OrderType, Payment, OrderItemTopping } from
 import { reverseInventoryForOrder } from './inventory';
 
 export interface OrderFilterOptions {
-  dateRange?: 'today' | 'yesterday' | 'week' | 'month' | 'all';
+  dateRange?: 'today' | 'yesterday' | 'week' | 'month' | 'all' | 'custom';
+  startDate?: string;
+  endDate?: string;
   status?: OrderStatus | 'all';
   paymentMethod?: PaymentMethod | 'all';
   orderType?: OrderType | 'all';
@@ -36,26 +38,39 @@ export async function getOrdersAction(
     // 2. Build date boundaries
     let query = supabase.from('orders').select('*');
 
-    const range = filterOptions?.dateRange || 'today';
-    const now = new Date();
+    if (filterOptions?.startDate || filterOptions?.endDate) {
+      if (filterOptions.startDate) {
+        const start = new Date(filterOptions.startDate);
+        start.setHours(0, 0, 0, 0);
+        query = query.gte('created_at', start.toISOString());
+      }
+      if (filterOptions.endDate) {
+        const end = new Date(filterOptions.endDate);
+        end.setHours(23, 59, 59, 999);
+        query = query.lte('created_at', end.toISOString());
+      }
+    } else {
+      const range = filterOptions?.dateRange || 'today';
+      const now = new Date();
 
-    if (range === 'today') {
-      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).toISOString();
-      query = query.gte('created_at', startOfDay);
-    } else if (range === 'yesterday') {
-      const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0);
-      const endOfYesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
-      query = query.gte('created_at', yesterday.toISOString()).lt('created_at', endOfYesterday.toISOString());
-    } else if (range === 'week') {
-      const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-      const startOfRange = new Date(sevenDaysAgo.getFullYear(), sevenDaysAgo.getMonth(), sevenDaysAgo.getDate(), 0, 0, 0).toISOString();
-      query = query.gte('created_at', startOfRange);
-    } else if (range === 'month') {
-      const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-      const startOfRange = new Date(thirtyDaysAgo.getFullYear(), thirtyDaysAgo.getMonth(), thirtyDaysAgo.getDate(), 0, 0, 0).toISOString();
-      query = query.gte('created_at', startOfRange);
+      if (range === 'today') {
+        const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).toISOString();
+        query = query.gte('created_at', startOfDay);
+      } else if (range === 'yesterday') {
+        const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0);
+        const endOfYesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+        query = query.gte('created_at', yesterday.toISOString()).lt('created_at', endOfYesterday.toISOString());
+      } else if (range === 'week') {
+        const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        const startOfRange = new Date(sevenDaysAgo.getFullYear(), sevenDaysAgo.getMonth(), sevenDaysAgo.getDate(), 0, 0, 0).toISOString();
+        query = query.gte('created_at', startOfRange);
+      } else if (range === 'month') {
+        const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        const startOfRange = new Date(thirtyDaysAgo.getFullYear(), thirtyDaysAgo.getMonth(), thirtyDaysAgo.getDate(), 0, 0, 0).toISOString();
+        query = query.gte('created_at', startOfRange);
+      }
+      // 'all' doesn't apply created_at filter
     }
-    // 'all' doesn't apply created_at filter
 
     // Order status filter
     if (filterOptions?.status && filterOptions.status !== 'all') {

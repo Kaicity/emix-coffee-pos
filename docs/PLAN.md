@@ -741,7 +741,13 @@
     - [x] Tạo reusable component `components/common/AccessDenied.tsx` áp dụng trên toàn bộ các trang (`/staff/drawer-shifts`, `/staff/shifts`, `/staff/attendance`, `/staff`, `/inventory`, `/dashboard`, `/menu/products`, `/kitchen`, `/orders`, `/pos`).
     - [x] Cập nhật helper `lib/action-permissions.ts` và Server Actions trả về error: `"Bạn không có quyền truy cập"`.
 
-- [ ] **Task 16.4: Kiểm Tra Toàn Diện Hệ Thống (Build & Quality Gate)**
-  - [ ] Kiểm tra hiệu năng giao diện POS, thời gian phản hồi trừ kho < 150ms.
-  - [ ] Chạy kiểm thử build production `npm run build` đảm bảo 0 lỗi TypeScript, 0 lỗi Linting.
+- [x] **Task 16.5: Chuẩn Hóa & Tích Hợp DateRangePicker Toàn Hệ Thống**
+  - [x] Sửa lỗi cú pháp TS2554 (`useRef` thiếu default value) trong `components/ui/date-range-picker.tsx`.
+  - [x] Việt hóa toàn diện DateRangePicker: preset ngày (Hôm nay, Hôm qua, 7 ngày qua, 14 ngày qua, 30 ngày qua, Tuần này, Tuần trước, Tháng này, Tháng trước), định dạng hiển thị `dd/MM/yyyy`, nhãn nút bấm "Áp Dụng", "Hủy", switch "So sánh kỳ trước".
+  - [x] Nâng cấp Server Action `getOrdersAction` và giao diện `OrdersTableContainer.tsx`: tích hợp `DateRangePicker` kết hợp các nút chọn nhanh, cho phép lọc đơn hàng theo khoảng ngày tùy ý.
+  - [x] Nâng cấp Server Action `getDashboardAnalyticsAction`, biểu đồ `FinancialProfitChart` và `DashboardContainer.tsx`: hỗ trợ lọc thống kê doanh thu & giá vốn theo khoảng ngày tùy ý và so sánh với kỳ trước (`showCompare`).
+  - [x] Tích hợp `DateRangePicker` thay thế bộ đôi `DatePicker` rời rạc trên `DrawerShiftsContainer.tsx` (quản lý ca tiền két) và `WeeklyRosterTab.tsx` (lịch phân ca làm việc).
+  - [x] Tích hợp `DateRangePicker` vào bộ lọc lịch sử biến động kho hàng `InventoryTransactionsTable.tsx`.
+  - [x] Chạy kiểm thử TypeScript và build `npm run build` thành công 100%, 0 lỗi.
+
 

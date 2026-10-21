@@ -557,7 +557,7 @@ export default function ProductRecipeModal({
                           Chưa có nguyên liệu nào cho {size.name}.
                         </p>
                         <p className="text-xs mt-1 text-stone-400 max-w-sm mx-auto">
-                          Ấn "Thêm nguyên liệu" bên dưới hoặc sao chép nhanh công thức từ size đã nhập để tiết kiệm thời gian.
+                          Ấn &quot;Thêm nguyên liệu&quot; bên dưới hoặc sao chép nhanh công thức từ size đã nhập để tiết kiệm thời gian.
                         </p>
 
                         {/* Quick copy buttons if any other size has recipes */}

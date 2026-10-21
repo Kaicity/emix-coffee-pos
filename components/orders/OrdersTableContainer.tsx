@@ -16,6 +16,7 @@ import { OrderWithDetails } from "@/types/pos";
 import { OrderStatus, PaymentMethod, OrderType, UserRole } from "@/types/database.types";
 import { formatCurrency } from "@/lib/utils";
 import { getOrdersAction, OrderFilterOptions } from "@/app/actions/orders";
+import { DateRangePicker, type DateRange } from "@/components/ui/date-range-picker";
 import OrderDetailModal from "./OrderDetailModal";
 import OrderReceiptReprint from "./OrderReceiptReprint";
 import {
@@ -98,7 +99,11 @@ export default function OrdersTableContainer({
   const [isPending, startTransition] = useTransition();
 
   // Filters state
-  const [dateRange, setDateRange] = useState<"today" | "yesterday" | "week" | "month" | "all">("today");
+  const [dateRange, setDateRange] = useState<"today" | "yesterday" | "week" | "month" | "all" | "custom">("today");
+  const [customRange, setCustomRange] = useState<DateRange>({
+    from: new Date(),
+    to: new Date(),
+  });
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<string>("all");
@@ -118,7 +123,7 @@ export default function OrdersTableContainer({
     pageSize: 15,
   });
 
-  // Fetch updated orders when dateRange changes
+  // Fetch updated orders when preset dateRange changes
   const fetchOrdersForRange = (newRange: "today" | "yesterday" | "week" | "month" | "all") => {
     setDateRange(newRange);
     startTransition(async () => {
@@ -131,9 +136,35 @@ export default function OrdersTableContainer({
     });
   };
 
+  // Fetch updated orders for custom date range from DateRangePicker
+  const handleCustomDateRange = (range: DateRange) => {
+    setDateRange("custom");
+    setCustomRange(range);
+    startTransition(async () => {
+      const res = await getOrdersAction({
+        dateRange: "custom",
+        startDate: range.from.toISOString(),
+        endDate: (range.to || range.from).toISOString(),
+      });
+      if (res.success) {
+        setOrders(res.data);
+      } else {
+        toast.error(res.error || "Không thể tải danh sách đơn hàng.");
+      }
+    });
+  };
+
   const handleRefresh = () => {
     startTransition(async () => {
-      const res = await getOrdersAction({ dateRange });
+      const filterOptions: OrderFilterOptions =
+        dateRange === "custom"
+          ? {
+              dateRange: "custom",
+              startDate: customRange.from.toISOString(),
+              endDate: (customRange.to || customRange.from).toISOString(),
+            }
+          : { dateRange };
+      const res = await getOrdersAction(filterOptions);
       if (res.success) {
         setOrders(res.data);
         toast.success("Đã làm mới danh sách đơn hàng.");
@@ -524,64 +555,80 @@ export default function OrdersTableContainer({
 
       {/* Filter Bar */}
       <div className="bg-white p-4 md:p-5 rounded-3xl border border-stone-200 shadow-xs space-y-4">
-        {/* Row 1: Time range tabs + Refresh button */}
+        {/* Row 1: Time range tabs + DateRangePicker + Refresh button */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 p-1 bg-stone-100 rounded-2xl overflow-x-auto">
-            <button
-              type="button"
-              onClick={() => fetchOrdersForRange("today")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                dateRange === "today"
-                  ? "bg-amber-800 text-white shadow-xs"
-                  : "text-stone-600 hover:text-stone-900"
-              }`}
-            >
-              Hôm nay
-            </button>
-            <button
-              type="button"
-              onClick={() => fetchOrdersForRange("yesterday")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                dateRange === "yesterday"
-                  ? "bg-amber-800 text-white shadow-xs"
-                  : "text-stone-600 hover:text-stone-900"
-              }`}
-            >
-              Hôm qua
-            </button>
-            <button
-              type="button"
-              onClick={() => fetchOrdersForRange("week")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                dateRange === "week"
-                  ? "bg-amber-800 text-white shadow-xs"
-                  : "text-stone-600 hover:text-stone-900"
-              }`}
-            >
-              7 ngày qua
-            </button>
-            <button
-              type="button"
-              onClick={() => fetchOrdersForRange("month")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                dateRange === "month"
-                  ? "bg-amber-800 text-white shadow-xs"
-                  : "text-stone-600 hover:text-stone-900"
-              }`}
-            >
-              Tháng này
-            </button>
-            <button
-              type="button"
-              onClick={() => fetchOrdersForRange("all")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                dateRange === "all"
-                  ? "bg-amber-800 text-white shadow-xs"
-                  : "text-stone-600 hover:text-stone-900"
-              }`}
-            >
-              Tất cả
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 p-1 bg-stone-100 rounded-2xl overflow-x-auto">
+              <button
+                type="button"
+                onClick={() => fetchOrdersForRange("today")}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  dateRange === "today"
+                    ? "bg-amber-800 text-white shadow-xs"
+                    : "text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                Hôm nay
+              </button>
+              <button
+                type="button"
+                onClick={() => fetchOrdersForRange("yesterday")}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  dateRange === "yesterday"
+                    ? "bg-amber-800 text-white shadow-xs"
+                    : "text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                Hôm qua
+              </button>
+              <button
+                type="button"
+                onClick={() => fetchOrdersForRange("week")}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  dateRange === "week"
+                    ? "bg-amber-800 text-white shadow-xs"
+                    : "text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                7 ngày qua
+              </button>
+              <button
+                type="button"
+                onClick={() => fetchOrdersForRange("month")}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  dateRange === "month"
+                    ? "bg-amber-800 text-white shadow-xs"
+                    : "text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                Tháng này
+              </button>
+              <button
+                type="button"
+                onClick={() => fetchOrdersForRange("all")}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  dateRange === "all"
+                    ? "bg-amber-800 text-white shadow-xs"
+                    : "text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                Tất cả
+              </button>
+            </div>
+
+            {/* Advanced DateRangePicker */}
+            <DateRangePicker
+              initialDateFrom={customRange.from}
+              initialDateTo={customRange.to}
+              onUpdate={({ range }) => handleCustomDateRange(range)}
+              size="sm"
+              placeholder="Chọn khoảng ngày..."
+              triggerClassName={
+                dateRange === "custom"
+                  ? "border-amber-800 bg-amber-50 text-amber-900 ring-1 ring-amber-800 font-bold"
+                  : ""
+              }
+            />
           </div>
 
           <Button

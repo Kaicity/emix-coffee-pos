@@ -145,7 +145,11 @@ export interface DashboardAnalyticsData {
  * Fetch complete analytics data (Sales + COGS & Profit) for Admin Dashboard
  */
 export async function getDashboardAnalyticsAction(
-  timeRange: 'today' | '7days' | '30days' = 'today'
+  timeRange: 'today' | '7days' | '30days' | 'custom' = 'today',
+  customStartDate?: string,
+  customEndDate?: string,
+  customCompareStartDate?: string,
+  customCompareEndDate?: string
 ): Promise<{ success: boolean; data?: DashboardAnalyticsData; error?: string }> {
   try {
     const supabase = await createClient();
@@ -179,16 +183,37 @@ export async function getDashboardAnalyticsAction(
     const endOfYesterday = new Date(startOfToday.getTime());
 
     let currentRangeStart: Date;
+    let currentRangeEnd: Date;
     let previousRangeStart: Date;
     let previousRangeEnd: Date;
 
-    if (timeRange === 'today') {
+    if (timeRange === 'custom' && customStartDate) {
+      currentRangeStart = new Date(customStartDate);
+      currentRangeStart.setHours(0, 0, 0, 0);
+
+      const toD = customEndDate ? new Date(customEndDate) : new Date(customStartDate);
+      currentRangeEnd = new Date(toD.getFullYear(), toD.getMonth(), toD.getDate(), 23, 59, 59, 999);
+
+      if (customCompareStartDate) {
+        previousRangeStart = new Date(customCompareStartDate);
+        previousRangeStart.setHours(0, 0, 0, 0);
+        const compTo = customCompareEndDate ? new Date(customCompareEndDate) : new Date(customCompareStartDate);
+        previousRangeEnd = new Date(compTo.getFullYear(), compTo.getMonth(), compTo.getDate(), 23, 59, 59, 999);
+      } else {
+        // Tự động lùi 1 chu kỳ tương đương thời lượng
+        const durationMs = currentRangeEnd.getTime() - currentRangeStart.getTime();
+        previousRangeEnd = new Date(currentRangeStart.getTime() - 1);
+        previousRangeStart = new Date(previousRangeEnd.getTime() - durationMs);
+      }
+    } else if (timeRange === 'today') {
       currentRangeStart = startOfToday;
+      currentRangeEnd = now;
       previousRangeStart = startOfYesterday;
       previousRangeEnd = endOfYesterday;
     } else if (timeRange === '7days') {
       currentRangeStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
       currentRangeStart.setHours(0, 0, 0, 0);
+      currentRangeEnd = now;
       previousRangeStart = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
       previousRangeStart.setHours(0, 0, 0, 0);
       previousRangeEnd = new Date(currentRangeStart.getTime());
@@ -196,6 +221,7 @@ export async function getDashboardAnalyticsAction(
       // 30days
       currentRangeStart = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
       currentRangeStart.setHours(0, 0, 0, 0);
+      currentRangeEnd = now;
       previousRangeStart = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
       previousRangeStart.setHours(0, 0, 0, 0);
       previousRangeEnd = new Date(currentRangeStart.getTime());
@@ -207,6 +233,7 @@ export async function getDashboardAnalyticsAction(
       .from('orders')
       .select('*')
       .gte('created_at', previousRangeStart.toISOString())
+      .lte('created_at', currentRangeEnd.toISOString())
       .order('created_at', { ascending: false });
 
     if (ordersError) {
@@ -392,6 +419,69 @@ export async function getDashboardAnalyticsAction(
           profitMargin: margin,
           orderCount: hourOrders.length,
         });
+      }
+    } else if (timeRange === 'custom') {
+      const isSingleDay =
+        currentRangeStart.getFullYear() === currentRangeEnd.getFullYear() &&
+        currentRangeStart.getMonth() === currentRangeEnd.getMonth() &&
+        currentRangeStart.getDate() === currentRangeEnd.getDate();
+
+      if (isSingleDay) {
+        // Phân bổ theo khung giờ trong ngày được chọn
+        for (let h = 6; h <= 22; h++) {
+          const hourLabel = `${String(h).padStart(2, '0')}:00`;
+          const hourOrders = currentOrders.filter((o) => new Date(o.created_at).getHours() === h);
+          const rev = hourOrders.reduce((sum, o) => sum + Number(o.total_amount), 0);
+          const cogs = hourOrders.reduce((sum, o) => sum + (orderCogsMap.get(o.id) || 0), 0);
+          const profit = Math.round((rev - cogs) * 100) / 100;
+          const margin = rev > 0 ? Math.round(((profit / rev) * 100) * 10) / 10 : 0;
+
+          timeSeries.push({
+            key: hourLabel,
+            label: hourLabel,
+            revenue: rev,
+            cogs,
+            grossProfit: profit,
+            profitMargin: margin,
+            orderCount: hourOrders.length,
+          });
+        }
+      } else {
+        // Duyệt từng ngày từ currentRangeStart đến currentRangeEnd
+        const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+        const cur = new Date(currentRangeStart);
+        while (cur <= currentRangeEnd) {
+          const targetDate = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), 0, 0, 0);
+          const nextDay = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1, 0, 0, 0);
+
+          const dayOrders = currentOrders.filter((o) => {
+            const d = new Date(o.created_at);
+            return d >= targetDate && d < nextDay;
+          });
+
+          const rev = dayOrders.reduce((sum, o) => sum + Number(o.total_amount), 0);
+          const cogs = dayOrders.reduce((sum, o) => sum + (orderCogsMap.get(o.id) || 0), 0);
+          const profit = Math.round((rev - cogs) * 100) / 100;
+          const margin = rev > 0 ? Math.round(((profit / rev) * 100) * 10) / 10 : 0;
+
+          const isToday = targetDate.toDateString() === now.toDateString();
+          const formattedDate = `${String(targetDate.getDate()).padStart(2, '0')}/${String(targetDate.getMonth() + 1).padStart(2, '0')}`;
+          const dayLabel = isToday
+            ? `Hôm nay (${formattedDate})`
+            : `${dayNames[targetDate.getDay()]} (${formattedDate})`;
+
+          timeSeries.push({
+            key: targetDate.toISOString().split('T')[0],
+            label: dayLabel,
+            revenue: rev,
+            cogs,
+            grossProfit: profit,
+            profitMargin: margin,
+            orderCount: dayOrders.length,
+          });
+
+          cur.setDate(cur.getDate() + 1);
+        }
       }
     } else {
       // Phân bổ theo từng ngày trong 7 ngày hoặc 30 ngày qua

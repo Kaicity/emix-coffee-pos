@@ -39,6 +39,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
 import {
   ChevronLeft,
   ChevronRight,
@@ -679,23 +680,17 @@ export default function WeeklyRosterTab({
             <span className="hidden sm:inline">Khoảng thời gian:</span>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <div className="w-[130px] sm:w-[145px]">
-              <DatePicker
-                value={startDate}
-                onChange={handleStartDateChange}
-                placeholder="Từ ngày"
-              />
-            </div>
-            <span className="text-stone-400 text-xs font-bold">➔</span>
-            <div className="w-[130px] sm:w-[145px]">
-              <DatePicker
-                value={endDate}
-                onChange={handleEndDateChange}
-                placeholder="Đến ngày"
-              />
-            </div>
-          </div>
+          <DateRangePicker
+            initialDateFrom={startDate}
+            initialDateTo={endDate}
+            onUpdate={({ range }) => {
+              setStartDate(formatDateISO(range.from));
+              setEndDate(formatDateISO(range.to || range.from));
+            }}
+            size="sm"
+            placeholder="Khoảng thời gian phân ca"
+            triggerClassName="h-8 text-xs font-medium"
+          />
 
           {/* Quick Presets */}
           <div className="flex items-center gap-1 border-l border-stone-200 pl-2">

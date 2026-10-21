@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   getToppingFoodCostAction,
@@ -230,7 +230,7 @@ export default function ToppingRecipeModal({
                     Chưa có nguyên liệu nào.
                   </p>
                   <p className="text-xs mt-1">
-                    Bam "Thêm nguyên liệu" để bắt đầu cấu hình định lượng.
+                    Bấm &quot;Thêm nguyên liệu&quot; để bắt đầu cấu hình định lượng.
                   </p>
                 </div>
               ) : (

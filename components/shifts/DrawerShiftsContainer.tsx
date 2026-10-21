@@ -5,6 +5,7 @@ import ShiftHandoverReceipt from "@/components/pos/ShiftHandoverReceipt";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatCurrency } from "@/lib/utils";
@@ -370,31 +371,28 @@ export default function DrawerShiftsContainer({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          {/* From Date */}
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold text-stone-500 uppercase">Từ ngày</span>
-            <DatePicker
-              value={fromDate}
-              onChange={(val) => {
-                setFromDate(val);
-                setPage(1);
-              }}
-              placeholder="Chọn ngày bắt đầu"
-              className="h-9 text-xs rounded-xl border-stone-200"
-            />
-          </div>
+          {/* Khoảng Thời Gian */}
+          <div className="space-y-1 sm:col-span-2">
+            <span className="text-[10px] font-bold text-stone-500 uppercase">Khoảng Thời Gian</span>
+            <DateRangePicker
+              initialDateFrom={fromDate ? fromDate : undefined}
+              initialDateTo={toDate ? toDate : undefined}
+              onUpdate={({ range }) => {
+                const yyyyF = range.from.getFullYear();
+                const mmF = String(range.from.getMonth() + 1).padStart(2, "0");
+                const ddF = String(range.from.getDate()).padStart(2, "0");
+                const toD = range.to || range.from;
+                const yyyyT = toD.getFullYear();
+                const mmT = String(toD.getMonth() + 1).padStart(2, "0");
+                const ddT = String(toD.getDate()).padStart(2, "0");
 
-          {/* To Date */}
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold text-stone-500 uppercase">Đến ngày</span>
-            <DatePicker
-              value={toDate}
-              onChange={(val) => {
-                setToDate(val);
+                setFromDate(`${yyyyF}-${mmF}-${ddF}`);
+                setToDate(`${yyyyT}-${mmT}-${ddT}`);
                 setPage(1);
               }}
-              placeholder="Chọn ngày kết thúc"
-              className="h-9 text-xs rounded-xl border-stone-200"
+              placeholder="Chọn khoảng ngày ca két..."
+              size="sm"
+              triggerClassName="h-9 w-full"
             />
           </div>
 
