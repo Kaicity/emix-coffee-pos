@@ -145,16 +145,20 @@ function ReceiptContent({
   const openingCash = Number(shift.opening_cash) || 0;
   const cashSales = Number(shift.system_cash_sales) || 0;
   const bankSales = Number(shift.system_bank_sales) || 0;
+  const breakdown = (shift.denomination_breakdown as Record<string, number>) || {};
+  const bankTransferDeduction = Number((breakdown as any)?.bank_transfer_deduction) || 0;
   const totalSales = cashSales + bankSales;
-  const expectedCash = openingCash + cashSales;
+  const rawExpectedCash = openingCash + cashSales;
+  const expectedCash = Math.max(0, rawExpectedCash - bankTransferDeduction);
   const actualCash = Number(shift.actual_cash_counted) || 0;
   const cashDifference = Number(shift.cash_difference) || 0;
 
   const openedDate = new Date(shift.opened_at);
   const closedDate = shift.closed_at ? new Date(shift.closed_at) : null;
 
-  const breakdown = (shift.denomination_breakdown as Record<string, number>) || {};
-  const hasBreakdown = Object.values(breakdown).some((qty) => Number(qty) > 0);
+  const hasBreakdown = Object.entries(breakdown).some(
+    ([key, qty]) => key !== "bank_transfer_deduction" && Number(qty) > 0
+  );
 
   return (
     <div className="text-black font-mono text-[11px] leading-tight select-none">
@@ -225,7 +229,17 @@ function ReceiptContent({
         <p className="font-bold text-[11px] uppercase mb-1">2. ĐỐI SOÁT KÉT TIỀN</p>
         <div className="space-y-0.5 text-[10px]">
           <ReceiptRow
-            label="Tiền mặt lý thuyết"
+            label="Tiền mặt ban đầu"
+            value={formatCurrency(rawExpectedCash)}
+          />
+          {bankTransferDeduction > 0 && (
+            <ReceiptRow
+              label="Trừ CK chụp màn hình"
+              value={`-${formatCurrency(bankTransferDeduction)}`}
+            />
+          )}
+          <ReceiptRow
+            label="Tiền mặt lý thuyết két"
             value={formatCurrency(expectedCash)}
           />
           <ReceiptRow

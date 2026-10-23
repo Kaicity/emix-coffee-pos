@@ -21,6 +21,7 @@ import {
   Loader2,
   Banknote,
   CreditCard,
+  QrCode,
 } from "lucide-react";
 
 interface DrawerShiftDetailModalProps {
@@ -74,12 +75,16 @@ export default function DrawerShiftDetailModal({
   const openingCash = Number(shift.opening_cash) || 0;
   const cashSales = Number(shift.system_cash_sales) || 0;
   const bankSales = Number(shift.system_bank_sales) || 0;
+  const breakdown = (shift.denomination_breakdown as Record<string, number>) || {};
+  const bankTransferDeduction = Number((breakdown as any)?.bank_transfer_deduction) || 0;
   const actualCash = Number(shift.actual_cash_counted) || 0;
-  const expectedCash = openingCash + cashSales;
+  const rawExpectedCash = openingCash + cashSales;
+  const expectedCash = Math.max(0, rawExpectedCash - bankTransferDeduction);
   const cashDifference = Number(shift.cash_difference) || 0;
 
-  const breakdown = (shift.denomination_breakdown as Record<string, number>) || {};
-  const hasBreakdown = Object.values(breakdown).some((qty) => Number(qty) > 0);
+  const hasBreakdown = Object.entries(breakdown).some(
+    ([key, qty]) => key !== "bank_transfer_deduction" && Number(qty) > 0
+  );
 
   return (
     <>
@@ -207,6 +212,28 @@ export default function DrawerShiftDetailModal({
                 </span>
               </div>
             </div>
+
+            {/* Bank Transfer Deduction Info if any */}
+            {bankTransferDeduction > 0 && (
+              <div className="p-3.5 rounded-2xl border border-sky-200 bg-sky-50 text-xs flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="size-6 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0">
+                    <QrCode className="size-3.5" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-sky-950 block">
+                      Khấu trừ chuyển khoản (chụp màn hình thủ công)
+                    </span>
+                    <span className="text-[11px] text-sky-700">
+                      Tiền mặt lý thuyết két đã trừ: {formatCurrency(rawExpectedCash)} - {formatCurrency(bankTransferDeduction)} = {formatCurrency(expectedCash)}
+                    </span>
+                  </div>
+                </div>
+                <span className="font-mono font-extrabold text-sky-900 text-sm">
+                  -{formatCurrency(bankTransferDeduction)}
+                </span>
+              </div>
+            )}
 
             {/* Notes if any */}
             {shift.notes && (

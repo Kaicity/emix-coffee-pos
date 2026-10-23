@@ -29,6 +29,8 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
@@ -647,15 +649,12 @@ export default function OrdersTableContainer({
         {/* Row 2: Search + Detailed Filter dropdowns */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Search Input */}
-          <div className="relative">
-            <Search className="size-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <Input
-              placeholder="Tìm theo Mã đơn, Thẻ rung, Thu ngân..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 rounded-2xl h-10 text-xs bg-stone-50 border-stone-200 focus:bg-white"
-            />
-          </div>
+          <SearchInput
+            placeholder="Tìm theo Mã đơn, Thẻ rung, Thu ngân..."
+            value={searchQuery}
+            onChange={setSearchQuery}
+            className="rounded-2xl h-10 text-xs bg-stone-50 border-stone-200 focus:bg-white"
+          />
 
           {/* Status Filter */}
           <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -736,7 +735,39 @@ export default function OrdersTableContainer({
               ))}
             </TableHeader>
             <TableBody className="divide-y divide-stone-100">
-              {table.getRowModel().rows.length > 0 ? (
+              {isPending ? (
+                Array.from({ length: 6 }).map((_, idx) => (
+                  <TableRow key={idx}>
+                    <TableCell className="py-4">
+                      <Skeleton className="h-4 w-20 rounded" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-12 rounded" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-10 rounded" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-5 w-24 rounded-full" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-16 rounded" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-20 rounded" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-20 rounded" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-24 rounded" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-7 w-16 rounded-lg" />
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : table.getRowModel().rows.length > 0 ? (
                 table.getRowModel().rows.map((row) => (
                   <TableRow
                     key={row.id}

@@ -10,6 +10,7 @@ import {
 } from "@/app/actions/staff";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import {
   Select,
   SelectContent,
@@ -330,13 +331,12 @@ export default function StaffContainer({
         <TabsContent value="staff_list" className="space-y-4">
           {/* Filters & Search Toolbar */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-stone-200 shadow-sm">
-            <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-stone-400" />
-              <Input
+            <div className="flex-1 max-w-sm">
+              <SearchInput
                 placeholder="Tìm tên, email hoặc số điện thoại..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 bg-stone-50 border-stone-200 text-xs focus-visible:ring-amber-500 h-9"
+                onChange={setSearchQuery}
+                className="bg-stone-50 border-stone-200 text-xs focus-visible:ring-amber-500 h-9"
               />
             </div>
 

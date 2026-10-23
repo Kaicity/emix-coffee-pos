@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { MonthPicker } from "@/components/ui/month-picker";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   Select,
   SelectContent,
@@ -546,7 +547,29 @@ export default function AttendanceContainer({
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {records.map((rec) => {
+              {loading ? (
+                Array.from({ length: 6 }).map((_, idx) => (
+                  <tr key={idx} className="animate-pulse">
+                    <td className="p-3.5">
+                      <div className="flex items-center gap-2">
+                        <div className="size-7 rounded-full bg-stone-200 shrink-0" />
+                        <div className="h-4 w-28 bg-stone-200 rounded" />
+                      </div>
+                    </td>
+                    <td className="p-3.5"><div className="h-4 w-20 bg-stone-200 rounded" /></td>
+                    <td className="p-3.5"><div className="h-4 w-16 bg-stone-200 rounded" /></td>
+                    <td className="p-3.5"><div className="h-4 w-16 bg-stone-200 rounded" /></td>
+                    <td className="p-3.5"><div className="h-4 w-16 bg-stone-200 rounded" /></td>
+                    <td className="p-3.5 text-right"><div className="h-4 w-12 bg-stone-200 rounded ml-auto" /></td>
+                    <td className="p-3.5 text-center"><div className="h-5 w-20 bg-stone-200 rounded-full mx-auto" /></td>
+                    <td className="p-3.5"><div className="h-4 w-24 bg-stone-200 rounded" /></td>
+                    {(hasEdit || hasDelete) && (
+                      <td className="p-3.5 text-right"><div className="h-6 w-12 bg-stone-200 rounded ml-auto" /></td>
+                    )}
+                  </tr>
+                ))
+              ) : (
+                records.map((rec) => {
                 const inDate = new Date(rec.check_in_at);
                 const outDate = rec.check_out_at
                   ? new Date(rec.check_out_at)
@@ -677,21 +700,20 @@ export default function AttendanceContainer({
                     )}
                   </tr>
                 );
-              })}
+              })
+            )}
 
-              {records.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={(hasEdit || hasDelete) ? 9 : 8}
-                    className="p-8 text-center text-stone-400 text-xs"
-                  >
-                    {loading
-                      ? "Đang tải dữ liệu chấm công..."
-                      : "Không tìm thấy dữ liệu chấm công nào trong tháng này."}
-                  </td>
-                </tr>
-              )}
-            </tbody>
+            {!loading && records.length === 0 && (
+              <tr>
+                <td
+                  colSpan={(hasEdit || hasDelete) ? 9 : 8}
+                  className="p-8 text-center text-stone-400 text-xs"
+                >
+                  Không tìm thấy dữ liệu chấm công nào trong tháng này.
+                </td>
+              </tr>
+            )}
+          </tbody>
           </table>
         </div>
       </div>
@@ -713,23 +735,23 @@ export default function AttendanceContainer({
               <label className="text-xs font-semibold text-stone-700 block mb-1">
                 Nhân Viên
               </label>
-              <Select
+              <SearchableSelect
+                size="sm"
                 value={formData.staff_id}
                 onValueChange={(val) =>
                   setFormData({ ...formData, staff_id: val })
                 }
-              >
-                <SelectTrigger className="bg-stone-50 border-stone-200 text-xs h-9 text-stone-900">
-                  <SelectValue placeholder="Chọn nhân viên" />
-                </SelectTrigger>
-                <SelectContent className="text-xs">
-                  {staffList.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.full_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                placeholder="Chọn nhân viên"
+                searchPlaceholder="Tìm tên, số điện thoại..."
+                emptyMessage="Không tìm thấy nhân viên"
+                triggerClassName="bg-stone-50 border-stone-200 text-xs h-9 text-stone-900"
+                options={staffList.map((s) => ({
+                  value: s.id,
+                  label: s.full_name,
+                  sublabel: s.phone ? `(${s.phone})` : (s.email ? `(${s.email})` : undefined),
+                  keywords: [s.phone || "", s.email || ""],
+                }))}
+              />
             </div>
 
             <div>

@@ -15,6 +15,7 @@ import {
 import { InventoryTransactionWithDetails } from "@/app/actions/inventory";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import { Button } from "@/components/ui/button";
 import { DateRangePicker, type DateRange } from "@/components/ui/date-range-picker";
 import {
@@ -301,13 +302,12 @@ export default function InventoryTransactionsTable({
     <div className="space-y-4">
       {/* Search and Filters Bar */}
       <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-stone-400" />
-          <Input
+        <div className="flex-1 max-w-md">
+          <SearchInput
             placeholder="Tìm theo nguyên liệu, mã SKU, ghi chú, người thực hiện..."
             value={globalFilter}
-            onChange={(e) => setGlobalFilter(e.target.value)}
-            className="pl-9 bg-white border-stone-200 text-xs font-medium focus:ring-amber-500"
+            onChange={setGlobalFilter}
+            className="bg-white border-stone-200 text-xs font-medium focus:ring-amber-500"
           />
         </div>
 

@@ -671,8 +671,12 @@
       - **Chênh lệch tiền mặt (Cash Difference)**:
         - Khớp tuyệt đối (0đ): Badge màu xanh lá "✓ Khớp tiền tuyệt đối".
         - Thừa tiền (> 0đ): Badge màu xanh dương "+X đ (Thừa tiền)".
-        - Thiếu tiền (< 0đ): Badge màu đỏ cảnh báo "-X đ (Thiếu tiền)".
-    - [x] Ô nhập ghi chú giải trình chênh lệch (bắt buộc khi có chênh lệch tiền mặt).
+    - [x] **Khấu trừ tiền chuyển khoản xác nhận thủ công / chụp màn hình (Bank Transfer Deduction)**:
+      - Hỗ trợ nhập số tiền chuyển khoản cần trừ khỏi két (khách chuyển khoản một số tiền khác hoặc nhân viên kiểm tra xác thực bằng chụp màn hình).
+      - Nút bấm nhanh điền toàn bộ doanh thu CK hệ thống hoặc đặt lại 0đ.
+      - Tự động trừ trực tiếp vào công thức đối soát két: `expectedCash = Math.max(0, openingCash + systemCashSales - bankTransferDeduction)`.
+      - Khi đã trừ số tiền chuyển khoản khớp thực tế (`cashDifference === 0`), hệ thống coi như cân bằng và cho phép chốt ca ngay không cần giải trình.
+    - [x] Ô nhập ghi chú giải trình chênh lệch (bắt buộc khi có chênh lệch tiền mặt sau khấu trừ).
     - [x] Nút xác nhận: "Xác Nhận Chốt Két & In Phiếu Bàn Giao".
 
 - [x] **Task 15.6: Mẫu In Phiếu Bàn Giao Kết Ca Chuẩn POS K80 (`components/pos/ShiftHandoverReceipt.tsx`)**
@@ -749,5 +753,59 @@
   - [x] Tích hợp `DateRangePicker` thay thế bộ đôi `DatePicker` rời rạc trên `DrawerShiftsContainer.tsx` (quản lý ca tiền két) và `WeeklyRosterTab.tsx` (lịch phân ca làm việc).
   - [x] Tích hợp `DateRangePicker` vào bộ lọc lịch sử biến động kho hàng `InventoryTransactionsTable.tsx`.
   - [x] Chạy kiểm thử TypeScript và build `npm run build` thành công 100%, 0 lỗi.
+
+- [x] **Task 16.6: Tối Ưu Hóa UI/UX Toàn Diện: SearchableSelect, SearchInput & Server-side Loading States**
+  - [x] **Component SearchableSelect thông minh ([components/ui/searchable-select.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/ui/searchable-select.tsx))**:
+    - [x] Giải quyết triệt để vấn đề dropdown dài khó cuộn tìm kiếm khi số lượng data lớn.
+    - [x] Hỗ trợ ô tìm kiếm từ khóa với icon clear nhanh, tự động chuẩn hóa tiếng Việt không dấu (gõ "sua" ra "Sữa tươi").
+    - [x] Tích hợp trên các modal điều chỉnh & phân công:
+      - [x] [StockAdjustmentModal.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/inventory/StockAdjustmentModal.tsx): Chọn nguyên liệu kiểm kê kho.
+      - [x] [StockImportModal.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/inventory/StockImportModal.tsx): Chọn nguyên liệu nhập kho.
+      - [x] [ProductRecipeModal.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/menu/ProductRecipeModal.tsx): Chọn nguyên liệu định lượng công thức món.
+      - [x] [ToppingRecipeModal.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/menu/ToppingRecipeModal.tsx): Chọn nguyên liệu định lượng topping.
+      - [x] [WeeklyRosterTab.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/shifts/WeeklyRosterTab.tsx): Chọn nhân viên phân ca làm việc.
+      - [x] [AttendanceContainer.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/attendance/AttendanceContainer.tsx): Chọn nhân viên bổ sung/sửa chấm công thủ công.
+  - [x] **Component SearchInput tích hợp nút Clear ([components/ui/search-input.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/ui/search-input.tsx))**:
+    - [x] Tự động hiển thị nút xóa (X) ở cuối input khi có nội dung và ẩn đi khi ô tìm kiếm rỗng.
+    - [x] Áp dụng đồng bộ trên toàn bộ các trang và bảng dữ liệu:
+      - [x] [OrdersTableContainer.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/orders/OrdersTableContainer.tsx) (Tìm mã đơn, thẻ rung, thu ngân).
+      - [x] [ProductsTableContainer.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/menu/products/ProductsTableContainer.tsx) (Tìm kiếm món ăn).
+      - [x] [ToppingsTableContainer.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/menu/toppings/ToppingsTableContainer.tsx) (Tìm kiếm topping).
+      - [x] [CategoriesTableContainer.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/menu/categories/CategoriesTableContainer.tsx) (Tìm kiếm danh mục).
+      - [x] [InventoryContainer.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/inventory/InventoryContainer.tsx) (Tìm nguyên liệu tồn kho).
+      - [x] [InventoryTransactionsTable.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/inventory/InventoryTransactionsTable.tsx) (Tìm lịch sử biến động kho).
+      - [x] [StaffContainer.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/staff/StaffContainer.tsx) (Tìm nhân sự).
+      - [x] [UserPermissionPanel.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/staff/UserPermissionPanel.tsx) (Tìm nhân viên phân quyền).
+      - [x] [ProductProfitAnalysisTable.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/dashboard/ProductProfitAnalysisTable.tsx) (Tìm món phân tích lợi nhuận).
+      - [x] [ProductSearch.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/pos/ProductSearch.tsx) (Tìm món quầy bán hàng POS).
+      - [x] [MenuManagementContainer.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/menu/MenuManagementContainer.tsx).
+  - [x] **Bổ sung Loading States & Route Skeletons cho các phần còn thiếu**:
+    - [x] Tạo file loading route chuyên dụng:
+      - [x] [app/(dashboard)/staff/shifts/loading.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/app/%28dashboard%29/staff/shifts/loading.tsx) cho route ca làm việc & lịch trực.
+      - [x] [app/(dashboard)/staff/attendance/loading.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/app/%28dashboard%29/staff/attendance/loading.tsx) cho route chấm công & điểm danh.
+      - [x] [app/(dashboard)/staff/drawer-shifts/loading.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/app/%28dashboard%29/staff/drawer-shifts/loading.tsx) cho route két tiền & chốt ca.
+    - [x] Bổ sung skeleton / spinner phản hồi trực quan khi fetch dữ liệu từ server:
+      - [x] [OrdersTableContainer.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/orders/OrdersTableContainer.tsx): Table row skeleton khi đổi khoảng ngày / làm mới.
+      - [x] [WeeklyRosterTab.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/shifts/WeeklyRosterTab.tsx): Roster grid skeleton khi chuyển tuần hoặc dời ngày.
+      - [x] [AttendanceContainer.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/attendance/AttendanceContainer.tsx): Table skeleton khi chuyển tháng / bộ lọc nhân viên / ca làm việc.
+      - [x] [DashboardContainer.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/dashboard/DashboardContainer.tsx): Hiệu ứng làm mờ chuyển tiếp (`isPending`) khi tính toán lại số liệu COGS và doanh thu.
+  - [x] Chạy `npm run build` xác thực 100% pass, 0 lỗi TypeScript, 0 lỗi Linting.
+
+---
+
+## Cải Tiến UX Xuất Dữ Liệu Excel/CSV
+
+- [x] **Tạo component `ExportExcelDialog` dùng chung** ([export-excel-dialog.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/ui/export-excel-dialog.tsx)):
+  - [x] Modal preview trước khi tải xuống: user thấy cấu trúc file, danh sách sheet, số dòng dữ liệu và các cột.
+  - [x] Toggle chọn sheet nào muốn xuất (checkbox per sheet, hỗ trợ sheet bắt buộc `required`).
+  - [x] Chọn định dạng: Excel (.xlsx) hoặc CSV (.csv); CSV hiển thị cảnh báo chỉ xuất sheet đầu tiên.
+  - [x] Preview tên file kèm extension; loading state trong nút "Tải xuống"; đóng bằng Escape/backdrop/Hủy.
+
+- [x] **Tích hợp vào `ProductProfitAnalysisTable`** ([ProductProfitAnalysisTable.tsx](file:///d:/IT/PROJECT/emix-coffee-pos/components/dashboard/ProductProfitAnalysisTable.tsx)):
+  - [x] Thay 2 nút riêng biệt "Xuất Excel" + "CSV" bằng 1 nút "Xuất dữ liệu" mở dialog.
+  - [x] Refactor thành 3 builder functions: `buildProductSheetData`, `buildCategorySheetData`, `buildSummarySheetData`.
+  - [x] Unified `handleExport` handler xử lý cả xlsx (chọn lọc sheet) và csv (sheet đầu tiên).
+
+
 
 

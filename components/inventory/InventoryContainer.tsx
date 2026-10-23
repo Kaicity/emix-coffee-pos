@@ -23,6 +23,7 @@ import {
 } from "@/app/actions/inventory";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -658,13 +659,12 @@ export default function InventoryContainer({
         >
           {/* Search & Filter Pills */}
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-stone-400" />
-              <Input
+            <div className="flex-1 max-w-md">
+              <SearchInput
                 placeholder="Tìm nhanh tên nguyên liệu, mã SKU, đơn vị..."
                 value={globalFilter}
-                onChange={(e) => setGlobalFilter(e.target.value)}
-                className="pl-9 bg-white border-stone-200 text-xs font-medium focus:ring-amber-500"
+                onChange={setGlobalFilter}
+                className="bg-white border-stone-200 text-xs font-medium focus:ring-amber-500"
               />
             </div>
 

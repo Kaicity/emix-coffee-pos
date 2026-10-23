@@ -1,17 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
-import {
-  StaffUser,
-  UserPermission,
-  ModuleKey,
-  ActionKey,
-  RoleWithPermissions,
-} from "@/types/database.types";
-import { Button } from "@/components/ui/button";
+import { getUserPermissionsAction, updateUserPermissionsAction } from "@/app/actions/staff";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import {
   Table,
   TableBody,
@@ -20,29 +14,32 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
-  ShoppingBag,
-  Coffee,
-  Receipt,
-  UtensilsCrossed,
-  Package,
-  Layers,
+  ActionKey,
+  ModuleKey,
+  RoleWithPermissions,
+  StaffUser
+} from "@/types/database.types";
+import {
   BarChart3,
-  Users,
-  Clock,
   CalendarDays,
-  Coins,
-  Save,
-  Loader2,
-  Search,
-  ShieldCheck,
-  Shield,
   CheckCircle2,
-  Lock,
+  Coffee,
+  Coins,
   Info,
+  Layers,
+  Loader2,
+  Lock,
+  Package,
+  Receipt,
+  Save,
+  Shield,
+  ShieldCheck,
+  ShoppingBag,
+  Users,
+  UtensilsCrossed
 } from "lucide-react";
-import { getUserPermissionsAction, updateUserPermissionsAction } from "@/app/actions/staff";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 interface UserPermissionPanelProps {
@@ -262,15 +259,12 @@ export default function UserPermissionPanel({
           <div className="text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">
             Chọn Nhân Viên
           </div>
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-stone-400" />
-            <Input
-              placeholder="Tìm nhân viên..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 h-8 text-xs bg-white border-stone-200 focus-visible:ring-amber-500"
-            />
-          </div>
+          <SearchInput
+            placeholder="Tìm nhân viên..."
+            value={searchQuery}
+            onChange={setSearchQuery}
+            className="h-8 text-xs bg-white border-stone-200 focus-visible:ring-amber-500 rounded-xl"
+          />
         </div>
 
         <div className="flex-1 overflow-y-auto">
@@ -291,11 +285,10 @@ export default function UserPermissionPanel({
                     }
                     setSelectedUserId(staff.id);
                   }}
-                  className={`w-full flex items-center gap-2.5 p-3 text-left border-b border-stone-50 transition-all ${
-                    isSelected
+                  className={`w-full flex items-center gap-2.5 p-3 text-left border-b border-stone-50 transition-all ${isSelected
                       ? "bg-amber-50 border-l-2 border-l-amber-500"
                       : "hover:bg-stone-50 border-l-2 border-l-transparent"
-                  }`}
+                    }`}
                 >
                   <Avatar className="size-8 shrink-0">
                     <AvatarFallback className={`text-[10px] font-bold ${isSelected ? "bg-amber-100 text-amber-800" : "bg-stone-100 text-stone-600"}`}>
@@ -373,11 +366,10 @@ export default function UserPermissionPanel({
                 <Button
                   onClick={handleSave}
                   disabled={isSaving || !hasChanges || isLoading}
-                  className={`text-xs font-semibold px-4 ${
-                    hasChanges
+                  className={`text-xs font-semibold px-4 ${hasChanges
                       ? "bg-amber-600 hover:bg-amber-700 text-white animate-pulse"
                       : "bg-stone-200 text-stone-500 hover:bg-stone-200"
-                  }`}
+                    }`}
                 >
                   {isSaving ? <Loader2 className="size-3.5 mr-1.5 animate-spin" /> : <Save className="size-3.5 mr-1.5" />}
                   {hasChanges ? "Lưu Quyền" : "Đã Lưu"}

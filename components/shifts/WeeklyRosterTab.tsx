@@ -31,6 +31,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import {
   Select,
   SelectContent,
@@ -167,18 +168,21 @@ const AssignModal = memo(function AssignModal({
             <label className="text-xs font-semibold text-stone-700 block mb-1">
               Nhân Viên <span className="text-rose-600">*</span>
             </label>
-            <Select value={staffId} onValueChange={setStaffId}>
-              <SelectTrigger className="bg-stone-50 border-stone-200 text-xs h-9 text-stone-900 focus-visible:ring-amber-500">
-                <SelectValue placeholder="Chọn nhân viên" />
-              </SelectTrigger>
-              <SelectContent className="text-xs">
-                {staffList.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.full_name} {s.phone ? `(${s.phone})` : ''}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              size="sm"
+              value={staffId}
+              onValueChange={setStaffId}
+              placeholder="Chọn nhân viên"
+              searchPlaceholder="Tìm tên, số điện thoại..."
+              emptyMessage="Không tìm thấy nhân viên"
+              triggerClassName="bg-stone-50 border-stone-200 text-xs h-9 text-stone-900"
+              options={staffList.map((s) => ({
+                value: s.id,
+                label: s.full_name,
+                sublabel: s.phone ? `(${s.phone})` : (s.email ? `(${s.email})` : undefined),
+                keywords: [s.phone || '', s.email || ''],
+              }))}
+            />
           </div>
 
           {/* Ngày + Ca */}
@@ -776,7 +780,27 @@ export default function WeeklyRosterTab({
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {displayStaffList.map((staff) => (
+              {loading ? (
+                Array.from({ length: Math.max(displayStaffList.length, 3) }).map((_, rIdx) => (
+                  <tr key={rIdx} className="animate-pulse">
+                    <td className="p-3 border-r border-stone-200 bg-stone-50/60 sticky left-0 z-10">
+                      <div className="flex items-center gap-2.5">
+                        <div className="size-8 rounded-full bg-stone-200 shrink-0" />
+                        <div className="space-y-1.5 flex-1 min-w-0">
+                          <div className="h-3.5 w-24 bg-stone-200 rounded" />
+                          <div className="h-2.5 w-16 bg-stone-100 rounded" />
+                        </div>
+                      </div>
+                    </td>
+                    {rosterDays.map((day) => (
+                      <td key={day.dateStr} className="p-2 border-r border-stone-100 last:border-r-0">
+                        <div className="h-14 bg-stone-100/70 rounded-lg" />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : (
+                displayStaffList.map((staff) => (
                 <tr key={staff.id} className="hover:bg-amber-50/10 transition-colors">
                   {/* Staff Info Cell (Sticky left on desktop) */}
                   <td className="p-3 border-r border-stone-200 bg-stone-50/60 sticky left-0 z-10">
@@ -848,16 +872,17 @@ export default function WeeklyRosterTab({
                     );
                   })}
                 </tr>
-              ))}
+              ))
+            )}
 
-              {displayStaffList.length === 0 && (
-                <tr>
-                  <td colSpan={rosterDays.length + 1} className="p-8 text-center text-stone-400 text-xs">
-                    Chưa có nhân viên trực ca nào trong hệ thống.
-                  </td>
-                </tr>
-              )}
-            </tbody>
+            {!loading && displayStaffList.length === 0 && (
+              <tr>
+                <td colSpan={rosterDays.length + 1} className="p-8 text-center text-stone-400 text-xs">
+                  Chưa có nhân viên trực ca nào trong hệ thống.
+                </td>
+              </tr>
+            )}
+          </tbody>
           </table>
         </div>
       </div>

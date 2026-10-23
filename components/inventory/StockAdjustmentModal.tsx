@@ -18,13 +18,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -175,24 +169,19 @@ export default function StockAdjustmentModal({
             <Label className="text-xs font-bold text-stone-700">
               Nguyên liệu kiểm kê <span className="text-rose-500">*</span>
             </Label>
-            <Select
+            <SearchableSelect
               value={selectedIngredientId}
               onValueChange={handleIngredientChange}
-            >
-              <SelectTrigger className="w-full bg-stone-50 border-stone-200 text-stone-900 text-sm font-semibold">
-                <SelectValue placeholder="-- Chọn nguyên liệu --" />
-              </SelectTrigger>
-              <SelectContent className="max-h-60 bg-white border-stone-200">
-                {activeIngredients.map((ing) => (
-                  <SelectItem key={ing.id} value={ing.id} className="text-xs">
-                    <span className="font-bold text-stone-900">{ing.name}</span>
-                    <span className="text-stone-500 ml-2">
-                      (Tồn hiện tại: {ing.current_stock} {ing.unit})
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              placeholder="-- Chọn nguyên liệu kiểm kê --"
+              searchPlaceholder="Tìm kiếm tên nguyên liệu, mã SKU..."
+              emptyMessage="Không tìm thấy nguyên liệu nào"
+              options={activeIngredients.map((ing) => ({
+                value: ing.id,
+                label: ing.name,
+                sublabel: `(Tồn: ${ing.current_stock} ${ing.unit}${ing.sku ? ` • SKU: ${ing.sku}` : ""})`,
+                keywords: [ing.sku || ""],
+              }))}
+            />
             {errors.ingredient_id && (
               <p className="text-rose-500 text-xs font-medium">
                 {errors.ingredient_id.message}

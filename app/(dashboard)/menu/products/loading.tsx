@@ -3,7 +3,7 @@ import { UtensilsCrossed } from "lucide-react";
 
 export default function MenuProductsLoading() {
   return (
-    <div className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto space-y-6 animate-fadeIn">
+    <div className="flex-1 p-4 md:p-8 w-full mx-auto space-y-6 animate-fadeIn">
       {/* Products Header Skeleton */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-stone-200">
         <div>

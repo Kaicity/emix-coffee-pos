@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -333,13 +334,15 @@ export default function CategoriesTableContainer({
       {/* Search Bar */}
       <div className="bg-white p-4 rounded-2xl border border-stone-200/80 shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-stone-400" />
-            <Input
+          <div className="flex-1">
+            <SearchInput
               value={globalFilter}
-              onChange={(e) => setGlobalFilter(e.target.value)}
+              onChange={(val) => {
+                setGlobalFilter(val);
+                table.setPageIndex(0);
+              }}
               placeholder="Tìm kiếm danh mục theo tên..."
-              className="pl-10 h-10 text-sm bg-stone-50/50 border-stone-200"
+              className="h-10 text-sm bg-stone-50/50 border-stone-200"
             />
           </div>
           <div className="w-36">

@@ -13,13 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/utils";
@@ -255,32 +249,25 @@ export default function ToppingRecipeModal({
                       >
                         {/* Ingredient */}
                         <div className="col-span-5">
-                          <div className="col-span-5">
-                            <Select
-                              value={line.ingredient_id}
-                              onValueChange={(value) =>
-                                updateLine(idx, "ingredient_id", value)
-                              }
-                            >
-                              <SelectTrigger className="h-8 w-full rounded-lg border-stone-200 bg-stone-50 px-2 text-xs font-medium text-stone-800 focus:ring-2 focus:ring-amber-500/40">
-                                <SelectValue placeholder="-- Chọn nguyên liệu --" />
-                              </SelectTrigger>
-
-                              <SelectContent>
-                                {ingredients
-                                  .filter((ing) => ing.is_active)
-                                  .map((ing) => (
-                                    <SelectItem
-                                      key={ing.id}
-                                      value={ing.id}
-                                      className="text-xs"
-                                    >
-                                      {ing.name} ({ing.unit})
-                                    </SelectItem>
-                                  ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
+                          <SearchableSelect
+                            size="sm"
+                            value={line.ingredient_id}
+                            onValueChange={(value) =>
+                              updateLine(idx, "ingredient_id", value)
+                            }
+                            placeholder="-- Chọn nguyên liệu --"
+                            searchPlaceholder="Tìm nguyên liệu..."
+                            emptyMessage="Không tìm thấy nguyên liệu"
+                            triggerClassName="h-8 rounded-lg border-stone-200 bg-stone-50 px-2 text-xs font-medium text-stone-800"
+                            options={ingredients
+                              .filter((ing) => ing.is_active)
+                              .map((ing) => ({
+                                value: ing.id,
+                                label: ing.name,
+                                sublabel: `(${ing.unit})`,
+                                keywords: [ing.sku || ""],
+                              }))}
+                          />
                         </div>
 
                         {/* Unit */}

@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
@@ -75,6 +76,7 @@ import {
   ChevronsRight,
   Settings2,
   FilterX,
+  UtensilsCrossed,
 } from "lucide-react";
 
 interface ProductsTableContainerProps {
@@ -306,11 +308,10 @@ export default function ProductsTableContainer({
                 sizes.map((s, idx) => (
                   <span
                     key={idx}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
-                      s.is_default
-                        ? "bg-amber-100/70 border-amber-300 text-amber-900"
-                        : "bg-stone-50 border-stone-200 text-stone-600"
-                    }`}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${s.is_default
+                      ? "bg-amber-100/70 border-amber-300 text-amber-900"
+                      : "bg-stone-50 border-stone-200 text-stone-600"
+                      }`}
                   >
                     {s.name.replace(/Size\s*/i, "")}
                     {s.price_adjustment > 0 &&
@@ -432,6 +433,22 @@ export default function ProductsTableContainer({
 
   return (
     <div className="flex-1 flex flex-col p-4 md:p-6 lg:p-8 mx-auto w-full gap-4">
+      {/* Products Header Skeleton */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-stone-200">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-2xl bg-amber-100 text-amber-900 border border-amber-200 shadow-xs inline-flex">
+              <UtensilsCrossed className="size-6 text-amber-800" />
+            </div>
+            <h1 className="text-2xl md:text-3xl font-black font-display text-stone-900 tracking-tight">
+              Quản Lý Món Ăn
+            </h1>
+          </div>
+          <p className="text-stone-500 text-xs md:text-sm mt-1">
+            Danh sách đồ uống và bánh, thiết lập size, topping và công thức định lượng (BOM).
+          </p>
+        </div>
+      </div>
       {/* Top Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-stone-200/80 shadow-xs">
         <div>
@@ -459,16 +476,15 @@ export default function ProductsTableContainer({
       <div className="bg-white p-4 rounded-2xl border border-stone-200/80 shadow-xs flex flex-col gap-3">
         <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
           {/* Global Search */}
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-stone-400" />
-            <Input
+          <div className="flex-1">
+            <SearchInput
               value={globalFilter}
-              onChange={(e) => {
-                setGlobalFilter(e.target.value);
+              onChange={(val) => {
+                setGlobalFilter(val);
                 setPagination((p) => ({ ...p, pageIndex: 0 }));
               }}
               placeholder="Tìm kiếm theo tên món, mô tả..."
-              className="pl-10 h-10 text-sm bg-stone-50/50 border-stone-200"
+              className="h-10 text-sm bg-stone-50/50 border-stone-200"
             />
           </div>
 
@@ -572,11 +588,10 @@ export default function ProductsTableContainer({
               setSelectedCategory("all");
               setPagination((p) => ({ ...p, pageIndex: 0 }));
             }}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-              selectedCategory === "all"
-                ? "bg-amber-600 text-white shadow-xs"
-                : "bg-stone-100 text-stone-600 hover:bg-stone-200/70"
-            }`}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${selectedCategory === "all"
+              ? "bg-amber-600 text-white shadow-xs"
+              : "bg-stone-100 text-stone-600 hover:bg-stone-200/70"
+              }`}
           >
             Tất cả ({combinedProducts.length})
           </button>
@@ -592,11 +607,10 @@ export default function ProductsTableContainer({
                   setSelectedCategory(cat.id);
                   setPagination((p) => ({ ...p, pageIndex: 0 }));
                 }}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                  selectedCategory === cat.id
-                    ? "bg-amber-600 text-white shadow-xs"
-                    : "bg-stone-100 text-stone-600 hover:bg-stone-200/70"
-                }`}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${selectedCategory === cat.id
+                  ? "bg-amber-600 text-white shadow-xs"
+                  : "bg-stone-100 text-stone-600 hover:bg-stone-200/70"
+                  }`}
               >
                 {cat.name} ({count})
               </button>
@@ -618,12 +632,10 @@ export default function ProductsTableContainer({
                   {headerGroup.headers.map((header) => (
                     <TableHead
                       key={header.id}
-                      className={`text-xs font-bold text-stone-600 ${
-                        header.column.getCanSort()
-                          ? "cursor-pointer select-none"
-                          : ""
-                      } ${
-                        header.id === "image"
+                      className={`text-xs font-bold text-stone-600 ${header.column.getCanSort()
+                        ? "cursor-pointer select-none"
+                        : ""
+                        } ${header.id === "image"
                           ? "w-14 text-center"
                           : header.id === "actions"
                             ? "text-right"
@@ -632,19 +644,18 @@ export default function ProductsTableContainer({
                               : header.id === "is_active"
                                 ? "text-center"
                                 : ""
-                      }`}
+                        }`}
                       onClick={header.column.getToggleSortingHandler()}
                     >
                       {header.isPlaceholder ? null : (
                         <div
-                          className={`flex items-center gap-1 ${
-                            header.id === "base_price" ||
+                          className={`flex items-center gap-1 ${header.id === "base_price" ||
                             header.id === "actions"
-                              ? "justify-end"
-                              : header.id === "is_active"
-                                ? "justify-center"
-                                : ""
-                          }`}
+                            ? "justify-end"
+                            : header.id === "is_active"
+                              ? "justify-center"
+                              : ""
+                            }`}
                         >
                           {flexRender(
                             header.column.columnDef.header,
@@ -706,17 +717,16 @@ export default function ProductsTableContainer({
                     {row.getVisibleCells().map((cell) => (
                       <TableCell
                         key={cell.id}
-                        className={`py-2.5 ${
-                          cell.column.id === "image"
-                            ? "p-2 text-center"
-                            : cell.column.id === "base_price"
-                              ? "text-right"
-                              : cell.column.id === "is_active"
-                                ? "text-center"
-                                : cell.column.id === "actions"
-                                  ? "text-right"
-                                  : ""
-                        }`}
+                        className={`py-2.5 ${cell.column.id === "image"
+                          ? "p-2 text-center"
+                          : cell.column.id === "base_price"
+                            ? "text-right"
+                            : cell.column.id === "is_active"
+                              ? "text-center"
+                              : cell.column.id === "actions"
+                                ? "text-right"
+                                : ""
+                          }`}
                       >
                         {flexRender(
                           cell.column.columnDef.cell,
@@ -745,7 +755,7 @@ export default function ProductsTableContainer({
               <span className="font-bold text-stone-800">
                 {Math.min(
                   (table.getState().pagination.pageIndex + 1) *
-                    table.getState().pagination.pageSize,
+                  table.getState().pagination.pageSize,
                   totalRows,
                 )}
               </span>{" "}

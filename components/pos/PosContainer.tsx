@@ -234,7 +234,7 @@ export default function PosContainer({
       </div>
 
       {/* RIGHT COLUMN: Desktop Fixed Cart Sheet (320px - 420px width) */}
-      <div className="hidden lg:flex w-84 xl:w-96 2xl:w-[410px] h-full shrink-0 flex-col">
+      <div className="hidden lg:flex w-84 xl:w-96 2xl:w-[410px] bg-amber-400 shrink-0 flex-col">
         <CartSheet
           onCheckout={handleCheckout}
           occupiedPagers={occupiedPagers}

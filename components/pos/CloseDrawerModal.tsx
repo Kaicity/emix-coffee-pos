@@ -21,6 +21,7 @@ import {
   ArrowRight,
   Plus,
   Minus,
+  QrCode,
 } from "lucide-react";
 
 interface CloseDrawerModalProps {
@@ -51,6 +52,8 @@ export default function CloseDrawerModal({
   const [activeTab, setActiveTab] = useState<"counter" | "manual">("counter");
   const [denominations, setDenominations] = useState<Record<string, number>>({});
   const [manualCashInput, setManualCashInput] = useState<string>("");
+  const [bankTransferDeduction, setBankTransferDeduction] = useState<number>(0);
+  const [bankTransferInput, setBankTransferInput] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
@@ -69,6 +72,8 @@ export default function CloseDrawerModal({
         "1000": 0,
       });
       setManualCashInput("");
+      setBankTransferDeduction(0);
+      setBankTransferInput("");
       setNotes("");
       setActiveTab("counter");
     }
@@ -78,7 +83,8 @@ export default function CloseDrawerModal({
   const openingCash = Number(shift?.opening_cash) || 0;
   const systemCashSales = currentShiftStatus?.tempCashSales || 0;
   const systemBankSales = currentShiftStatus?.tempBankSales || 0;
-  const expectedCash = openingCash + systemCashSales;
+  const rawExpectedCash = openingCash + systemCashSales;
+  const expectedCash = Math.max(0, rawExpectedCash - bankTransferDeduction);
 
   // Calculate counted cash
   const calculatedFromDenominations = useMemo(() => {
@@ -114,6 +120,27 @@ export default function CloseDrawerModal({
     }
   };
 
+  const handleBankTransferChange = (valStr: string) => {
+    const num = parseInt(valStr.replace(/\D/g, ""), 10);
+    if (isNaN(num) || num <= 0) {
+      setBankTransferInput("");
+      setBankTransferDeduction(0);
+    } else {
+      setBankTransferInput(num.toLocaleString("vi-VN"));
+      setBankTransferDeduction(num);
+    }
+  };
+
+  const setDeductionPreset = (amount: number) => {
+    if (amount <= 0) {
+      setBankTransferInput("");
+      setBankTransferDeduction(0);
+    } else {
+      setBankTransferInput(amount.toLocaleString("vi-VN"));
+      setBankTransferDeduction(amount);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!shift?.id) {
@@ -126,9 +153,10 @@ export default function CloseDrawerModal({
       return;
     }
 
+    // Khi đã trừ số tiền chuyển khoản khớp thực tế (cashDifference === 0), coi như cân bằng và cho phép chốt ca ngay không cần giải trình
     if (isDiscrepant && (!notes || notes.trim() === "")) {
       toast.error(
-        `Két tiền đang ${cashDifference > 0 ? "thừa" : "thiếu"} ${Math.abs(cashDifference).toLocaleString("vi-VN")} đ. Bắt buộc nhập lý do giải trình.`
+        `Két tiền đang ${cashDifference > 0 ? "thừa" : "thiếu"} ${Math.abs(cashDifference).toLocaleString("vi-VN")} đ (sau khi trừ chuyển khoản ${bankTransferDeduction.toLocaleString("vi-VN")} đ). Bắt buộc nhập lý do giải trình.`
       );
       return;
     }
@@ -139,6 +167,7 @@ export default function CloseDrawerModal({
         shiftDrawerId: shift.id,
         actualCashCounted,
         denominationBreakdown: activeTab === "counter" ? denominations : {},
+        bankTransferDeduction,
         notes: notes.trim() || null,
       });
 
@@ -148,8 +177,16 @@ export default function CloseDrawerModal({
         return;
       }
 
+      const descDetails = [
+        `Tiền mặt: ${formatCurrency(systemCashSales)}`,
+        `CK hệ thống: ${formatCurrency(systemBankSales)}`,
+        bankTransferDeduction > 0 ? `Trừ CK: ${formatCurrency(bankTransferDeduction)}` : null,
+      ]
+        .filter(Boolean)
+        .join(" | ");
+
       toast.success("Chốt két ca thành công! Chuẩn bị in biên bản bàn giao...", {
-        description: `Doanh thu tiền mặt: ${formatCurrency(systemCashSales)} | CK: ${formatCurrency(systemBankSales)}`,
+        description: descDetails,
       });
 
       if (res.data) {
@@ -224,6 +261,68 @@ export default function CloseDrawerModal({
                 +{formatCurrency(systemBankSales)}
               </span>
             </div>
+          </div>
+
+          {/* BANK TRANSFER DEDUCTION SECTION (CHỤP MÀN HÌNH THỦ CÔNG) */}
+          <div className="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200 space-y-2.5 shadow-2xs">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+              <div className="flex items-center gap-2">
+                <div className="size-7 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <QrCode className="size-3.5" />
+                </div>
+                <div>
+                  <Label className="text-xs font-bold text-sky-950 block">
+                    Khấu Trừ Tiền Chuyển Khoản / Chụp Màn Hình
+                  </Label>
+                  <span className="text-[11px] text-sky-700 block">
+                    Trừ số tiền khách chuyển khoản để đếm tiền mặt két chuẩn xác
+                  </span>
+                </div>
+              </div>
+
+              {/* Quick Presets */}
+              <div className="flex items-center gap-1.5 self-end sm:self-auto">
+                {systemBankSales > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setDeductionPreset(systemBankSales)}
+                    className="h-7 px-2 text-[11px] font-bold border-sky-300 text-sky-800 bg-white hover:bg-sky-100 rounded-lg cursor-pointer"
+                  >
+                    Khách CK đủ ({formatCurrency(systemBankSales)})
+                  </Button>
+                )}
+                {bankTransferDeduction > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDeductionPreset(0)}
+                    className="h-7 px-2 text-[11px] text-stone-500 hover:text-stone-700 hover:bg-stone-200/60 rounded-lg cursor-pointer"
+                  >
+                    Bỏ trừ (0 đ)
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <div className="relative">
+              <Input
+                type="text"
+                inputMode="numeric"
+                value={bankTransferInput}
+                onChange={(e) => handleBankTransferChange(e.target.value)}
+                placeholder="Nhập số tiền chuyển khoản cần trừ khỏi két (khách CK số tiền khác / chụp màn hình)..."
+                className="h-10 pl-3 pr-12 text-sm font-bold font-mono rounded-xl border-sky-200 bg-white text-stone-900 focus-visible:ring-sky-500/30"
+              />
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-sky-600 font-mono">
+                VND
+              </span>
+            </div>
+            <p className="text-[10.5px] text-sky-800/80 leading-relaxed">
+              💡 <span className="font-semibold">Áp dụng:</span> Khi khách chuyển khoản một số tiền khác hoặc nhân viên kiểm tra bằng ảnh chụp màn hình điện thoại của khách. Số tiền này sẽ được khấu trừ vào công thức đối soát két giúp việc chốt két dễ dàng hơn.
+            </p>
           </div>
 
           {/* Counting Mode Tabs */}
@@ -353,8 +452,22 @@ export default function CloseDrawerModal({
 
             <div className="space-y-1.5 text-xs">
               <div className="flex justify-between text-stone-600">
-                <span>Tiền mặt lý thuyết phải có (Đầu ca + Doanh thu mặt):</span>
-                <span className="font-mono font-bold text-stone-900">
+                <span>Tiền mặt ban đầu (Đầu ca + Doanh thu mặt):</span>
+                <span className="font-mono font-bold text-stone-800">
+                  {formatCurrency(rawExpectedCash)}
+                </span>
+              </div>
+              {bankTransferDeduction > 0 && (
+                <div className="flex justify-between text-sky-700 font-medium bg-sky-100/60 px-2 py-1 rounded-lg">
+                  <span>- Trừ chuyển khoản (chụp màn hình thủ công):</span>
+                  <span className="font-mono font-bold text-sky-800">
+                    -{formatCurrency(bankTransferDeduction)}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between text-stone-800 font-bold pt-1 border-t border-amber-900/10">
+                <span>Tiền mặt lý thuyết phải có trong két:</span>
+                <span className="font-mono font-extrabold text-stone-950 text-sm">
                   {formatCurrency(expectedCash)}
                 </span>
               </div>
@@ -372,7 +485,9 @@ export default function CloseDrawerModal({
                   {cashDifference === 0 ? (
                     <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-2.5 py-1 gap-1">
                       <CheckCircle2 className="size-3.5" />
-                      Khớp tiền tuyệt đối (0 đ)
+                      {bankTransferDeduction > 0
+                        ? "Đã cân bằng sau khấu trừ CK (0 đ)"
+                        : "Khớp tiền tuyệt đối (0 đ)"}
                     </Badge>
                   ) : cashDifference > 0 ? (
                     <Badge className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-2.5 py-1 gap-1">
@@ -407,6 +522,8 @@ export default function CloseDrawerModal({
               placeholder={
                 isDiscrepant
                   ? "Bắt buộc giải trình nguyên nhân thừa/thiếu tiền (ví dụ: trả nhầm tiền thừa cho khách bàn số 4, tiền tip khách để lại...)"
+                  : bankTransferDeduction > 0
+                  ? "Đã cân bằng sau khi trừ tiền chuyển khoản xác nhận thủ công (có thể ghi chú thêm chi tiết nếu cần)..."
                   : "Ghi chú thêm về ca bán hàng (nếu có)..."
               }
               className={`rounded-2xl border resize-none h-18 text-xs text-stone-800 ${

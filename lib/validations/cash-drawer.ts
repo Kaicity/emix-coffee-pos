@@ -20,6 +20,13 @@ export const closeDrawerSchema = z.object({
     })
     .min(0, 'Tiền mặt thực tế không thể là số âm.'),
   denominationBreakdown: z.record(z.string(), z.number()).optional().default({}),
+  bankTransferDeduction: z
+    .number({
+      error: 'Tiền chuyển khoản khấu trừ phải là số.',
+    })
+    .min(0, 'Tiền chuyển khoản khấu trừ không thể là số âm.')
+    .optional()
+    .default(0),
   notes: z.string().max(1000, 'Ghi chú giải trình không được vượt quá 1000 ký tự.').optional().nullable(),
 });
 

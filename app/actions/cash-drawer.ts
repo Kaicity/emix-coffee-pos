@@ -254,6 +254,7 @@ export async function closeDrawerShiftAction(payload: CloseDrawerInput): Promise
     openingCash: number;
     systemCashSales: number;
     systemBankSales: number;
+    bankTransferDeduction: number;
     expectedCash: number;
     actualCashCounted: number;
     cashDifference: number;
@@ -270,7 +271,7 @@ export async function closeDrawerShiftAction(payload: CloseDrawerInput): Promise
       };
     }
 
-    const { shiftDrawerId, actualCashCounted, denominationBreakdown, notes } = validated.data;
+    const { shiftDrawerId, actualCashCounted, denominationBreakdown, bankTransferDeduction, notes } = validated.data;
 
     const perm = await verifyPermission('cash_drawer', 'edit');
     if (!perm.authorized) {
@@ -337,17 +338,35 @@ export async function closeDrawerShiftAction(payload: CloseDrawerInput): Promise
       }
     }
 
-    // 3. Công thức đối soát két tiền
+    // 3. Công thức đối soát két tiền có khấu trừ tiền chuyển khoản
     const openingCash = Number(shiftData.opening_cash) || 0;
-    const expectedCash = openingCash + systemCashSales;
+    const transferDeduction = Number(bankTransferDeduction) || 0;
+    // Tiền mặt lý thuyết phải có sau khi trừ số tiền chuyển khoản đã kiểm tra thủ công
+    const expectedCash = Math.max(0, openingCash + systemCashSales - transferDeduction);
     const cashDifference = actualCashCounted - expectedCash;
 
-    // Bắt buộc nhập lý do giải trình nếu có chênh lệch tiền mặt
+    // Khi đã trừ số tiền chuyển khoản khớp thực tế (cashDifference === 0), coi như cân bằng và cho phép chốt ca ngay không cần giải trình
     if (Math.abs(cashDifference) > 0 && (!notes || notes.trim() === '')) {
       return {
         success: false,
-        error: `Két tiền bị ${cashDifference > 0 ? 'thừa' : 'thiếu'} ${Math.abs(cashDifference).toLocaleString('vi-VN')} đ. Bắt buộc nhập ghi chú giải trình lý do chênh lệch trước khi hoàn tất đóng ca.`,
+        error: `Két tiền bị ${cashDifference > 0 ? 'thừa' : 'thiếu'} ${Math.abs(cashDifference).toLocaleString('vi-VN')} đ (sau khi trừ chuyển khoản ${transferDeduction.toLocaleString('vi-VN')} đ). Bắt buộc nhập ghi chú giải trình lý do chênh lệch trước khi hoàn tất đóng ca.`,
       };
+    }
+
+    // Đính kèm metadata khấu trừ chuyển khoản vào denomination_breakdown (JSONB)
+    const breakdownPayload = {
+      ...(denominationBreakdown || {}),
+      bank_transfer_deduction: transferDeduction,
+    };
+
+    let shiftNotes = notes?.trim() || null;
+    if (transferDeduction > 0) {
+      const deductionPrefix = `[Khấu trừ CK thủ công: ${transferDeduction.toLocaleString('vi-VN')} đ]`;
+      if (!shiftNotes) {
+        shiftNotes = deductionPrefix;
+      } else if (!shiftNotes.includes(deductionPrefix)) {
+        shiftNotes = `${deductionPrefix} ${shiftNotes}`;
+      }
     }
 
     // 4. Cập nhật trạng thái ca sang 'closed'
@@ -358,8 +377,8 @@ export async function closeDrawerShiftAction(payload: CloseDrawerInput): Promise
       system_bank_sales: systemBankSales,
       actual_cash_counted: actualCashCounted,
       cash_difference: cashDifference,
-      denomination_breakdown: denominationBreakdown || {},
-      notes: notes?.trim() || null,
+      denomination_breakdown: breakdownPayload,
+      notes: shiftNotes,
       updated_at: closedAt,
     };
 
@@ -391,6 +410,7 @@ export async function closeDrawerShiftAction(payload: CloseDrawerInput): Promise
         openingCash,
         systemCashSales,
         systemBankSales,
+        bankTransferDeduction: transferDeduction,
         expectedCash,
         actualCashCounted,
         cashDifference,

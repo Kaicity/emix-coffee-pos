@@ -192,7 +192,12 @@ export default function DashboardContainer({
         </div>
 
         {/* ── TAB 1: GIÁ VỐN & BÁO CÁO LỢI NHUẬN (PHASE 12) ── */}
-        <TabsContent value="profit" className="space-y-6 m-0">
+        <TabsContent
+          value="profit"
+          className={`space-y-6 m-0 transition-opacity duration-200 ${
+            isPending ? "opacity-50 pointer-events-none" : "opacity-100"
+          }`}
+        >
           {/* 1. Thẻ KPI Tài Chính Nâng Cao (Task 12.2) */}
           <FinancialKpiCards
             kpis={profitAnalytics.kpis}
@@ -214,7 +219,12 @@ export default function DashboardContainer({
         </TabsContent>
 
         {/* ── TAB 2: TỔNG QUAN BÁN HÀNG & VẬN HÀNH ── */}
-        <TabsContent value="overview" className="space-y-6 m-0">
+        <TabsContent
+          value="overview"
+          className={`space-y-6 m-0 transition-opacity duration-200 ${
+            isPending ? "opacity-50 pointer-events-none" : "opacity-100"
+          }`}
+        >
           {/* Operational KPI Cards */}
           <KpiCards
             todayRevenue={data.todayRevenue}

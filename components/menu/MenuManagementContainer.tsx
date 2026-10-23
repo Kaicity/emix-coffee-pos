@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
 import {
@@ -223,13 +224,12 @@ export default function MenuManagementContainer({
       <div className="bg-white p-4 md:p-5 rounded-3xl border border-stone-200/80 shadow-xs space-y-4">
         <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
           {/* Search Input */}
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-stone-400" />
-            <Input
+          <div className="flex-1">
+            <SearchInput
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={setSearchQuery}
               placeholder="Tìm kiếm theo tên món, mô tả..."
-              className="pl-10 h-10 text-sm bg-stone-50/50 border-stone-200"
+              className="h-10 text-sm bg-stone-50/50 border-stone-200"
             />
           </div>
 
