@@ -806,6 +806,29 @@
   - [x] Refactor thành 3 builder functions: `buildProductSheetData`, `buildCategorySheetData`, `buildSummarySheetData`.
   - [x] Unified `handleExport` handler xử lý cả xlsx (chọn lọc sheet) và csv (sheet đầu tiên).
 
+---
+
+## Phase 17: Đóng Gói Database Final & Tài Liệu Bàn Giao Triển Khai Hệ Thống
+
+- [x] **Task 17.1: Tổng Hợp Cơ Sở Dữ Liệu Hoàn Chỉnh (`emix_coffee_db_final.sql`)**
+  - [x] Hợp nhất toàn bộ 18 migrations từ trước đến nay thành 1 file SQL duy nhất chạy được độc lập.
+  - [x] Đầy đủ 22 bảng, enums, khóa ngoại, chỉ mục hiệu năng (indexes), storage buckets (`product-images`).
+  - [x] Bảo mật RLS toàn diện và các hàm Security Definer: `is_admin()`, `has_module_permission()`, `get_registered_staff_face_descriptors()`, `cleanup_checkin_sessions()`.
+  - [x] Phân định rõ ràng 2 nhóm seed data: Seed hệ thống bắt buộc (Roles, 40 quyền RBAC, Ca làm việc, Checkin Slot) và Seed thực đơn mẫu khởi tạo.
+  - [x] Hướng dẫn query SQL gắn tài khoản Admin đầu tiên vào `profiles`.
+  - [x] Đặt file tại cả thư mục gốc `emix_coffee_db_final.sql` và `supabase/emix_coffee_db_final.sql`.
+
+- [x] **Task 17.2: Viết Tài Liệu Hướng Dẫn Cài Đặt & Vận Hành Bàn Giao Đa Thiết Bị (`README.md`)**
+  - [x] Viết tài liệu tiếng Việt chi tiết, bài bản chuẩn quản trị viên và kỹ thuật viên triển khai.
+  - [x] Hướng dẫn cấu hình biến môi trường `.env.local` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`).
+  - [x] Hướng dẫn chạy SQL trên Supabase Dashboard và thiết lập tài khoản Admin đầu tiên.
+  - [x] Hướng dẫn cài đặt trạm máy thực tế: Trạm thu ngân POS Kiosk, Màn hình Barista KDS, Tablet điểm danh chấm công Face AI / QR, Máy tính quản lý.
+  - [x] Hướng dẫn cấu hình máy in hóa đơn nhiệt K80 và ngăn kéo đựng tiền tự động bật mở.
+  - [x] Hướng dẫn chi tiết quy trình nghiệp vụ 8 bước: Mở két đầu ca ➔ Bán hàng ➔ Điều phối KDS ➔ Quản lý menu & BOM ➔ Trừ kho tự động ➔ Báo cáo lãi gộp ➔ Nhân sự & chấm công ➔ Chốt két cuối ca đối soát tiền mặt.
+  - [x] Hướng dẫn lệnh khởi chạy production và tự động chạy cùng Windows (PM2 / Startup).
+  - [x] Bộ câu hỏi xử lý sự cố thường gặp (Troubleshooting / FAQ).
+
+
 
 
 
