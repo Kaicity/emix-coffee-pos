@@ -121,23 +121,89 @@ body {
   touch-action: manipulation;
 }
 
-/* Custom scrollbars for POS touch screens */
+/* ==========================================================================
+   Custom scrollbars - Modern, sleek & seamless integration with modals
+   ========================================================================== */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(168, 162, 158, 0.4) transparent;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1eae5;
+  background: transparent;
+  margin-block: 6px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d6c7be;
+  background-color: rgba(168, 162, 158, 0.35);
   border-radius: 9999px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  transition: background-color 0.2s ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #bfaea3;
+  background-color: rgba(120, 113, 108, 0.65);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Modal Dialog & Overlay scrollbars - Seamless padding and sleek thumb */
+.modal-content,
+[role="dialog"] [class*="overflow-y-auto"],
+[data-radix-dialog-content] [class*="overflow-y-auto"] {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(168, 162, 158, 0.4) transparent;
+  overscroll-behavior: contain;
+}
+
+.modal-content::-webkit-scrollbar,
+[role="dialog"] [class*="overflow-y-auto"]::-webkit-scrollbar,
+[data-radix-dialog-content] [class*="overflow-y-auto"]::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.modal-content::-webkit-scrollbar-track,
+[role="dialog"] [class*="overflow-y-auto"]::-webkit-scrollbar-track,
+[data-radix-dialog-content] [class*="overflow-y-auto"]::-webkit-scrollbar-track {
+  background: transparent !important;
+  margin-block: 8px; /* Avoid clipping into modal rounded corners */
+}
+
+.modal-content::-webkit-scrollbar-thumb,
+[role="dialog"] [class*="overflow-y-auto"]::-webkit-scrollbar-thumb,
+[data-radix-dialog-content] [class*="overflow-y-auto"]::-webkit-scrollbar-thumb {
+  background-color: rgba(168, 162, 158, 0.35);
+  border-radius: 9999px;
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+}
+
+.modal-content::-webkit-scrollbar-thumb:hover,
+[role="dialog"] [class*="overflow-y-auto"]::-webkit-scrollbar-thumb:hover,
+[data-radix-dialog-content] [class*="overflow-y-auto"]::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(120, 113, 108, 0.7);
+}
+
+/* Dark dialog modal scrollbars */
+.dark .modal-content::-webkit-scrollbar-thumb,
+[role="dialog"].bg-stone-900 [class*="overflow-y-auto"]::-webkit-scrollbar-thumb,
+.dark [role="dialog"] [class*="overflow-y-auto"]::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.dark .modal-content::-webkit-scrollbar-thumb:hover,
+[role="dialog"].bg-stone-900 [class*="overflow-y-auto"]::-webkit-scrollbar-thumb:hover,
+.dark [role="dialog"] [class*="overflow-y-auto"]::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.4);
 }
 
 /* Kitchen KDS Animations */

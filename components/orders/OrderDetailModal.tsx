@@ -129,9 +129,9 @@ export default function OrderDetailModal({
   return (
     <>
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] overflow-y-auto p-0 rounded-3xl bg-white border border-stone-200 shadow-2xl">
+        <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] flex flex-col p-0 rounded-3xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
           {/* Header Banner */}
-          <div className="bg-stone-900 text-stone-100 p-6 rounded-t-3xl relative">
+          <div className="bg-stone-900 text-stone-100 p-6 shrink-0 relative">
             <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
@@ -209,7 +209,7 @@ export default function OrderDetailModal({
             </div>
           </div>
 
-          <div className="p-6 space-y-6">
+          <div className="flex-1 overflow-y-auto p-6 space-y-6 modal-content">
             {/* Cancelled Banner if applicable */}
             {isCancelled && (
               <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-3">
@@ -377,9 +377,11 @@ export default function OrderDetailModal({
                 </div>
               )}
             </div>
+          </div>
 
-            {/* Action Buttons */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          {/* Action Buttons */}
+          <div className="p-4 border-t border-stone-100 bg-stone-50/70 shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 {canCancel && (
                   <Button

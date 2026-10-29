@@ -236,8 +236,8 @@ export default function IngredientModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto bg-white border-stone-200">
-        <DialogHeader>
+      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden bg-white border-stone-200 rounded-3xl shadow-2xl">
+        <DialogHeader className="px-6 py-4 border-b border-stone-100 shrink-0">
           <DialogTitle className="text-lg font-black font-display text-stone-900">
             {isEditing ? "Chỉnh Sửa Nguyên Liệu" : "Thêm Nguyên Liệu Mới"}
           </DialogTitle>
@@ -245,8 +245,9 @@ export default function IngredientModal({
 
         <form
           onSubmit={handleSubmit((data) => onSubmit(data))}
-          className="space-y-4 py-2"
+          className="flex-1 flex flex-col min-h-0 overflow-hidden"
         >
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 modal-content">
           {/* Tên nguyên liệu */}
           <div className="space-y-1.5">
             <Label htmlFor="name" className="text-xs font-bold text-stone-700">
@@ -671,7 +672,9 @@ export default function IngredientModal({
             />
           </div>
 
-          <DialogFooter className="pt-2 gap-2">
+          </div>
+
+          <DialogFooter className="px-6 py-3.5 border-t border-stone-100 bg-stone-50/70 shrink-0 gap-2 flex flex-col-reverse sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"

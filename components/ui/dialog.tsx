@@ -44,7 +44,7 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-xl p-2 text-stone-400 opacity-70 transition-opacity hover:opacity-100 hover:bg-stone-100 hover:text-stone-700 focus:outline-none disabled:pointer-events-none cursor-pointer">
+      <DialogPrimitive.Close className="absolute right-4 top-4 z-20 rounded-xl p-2 text-stone-400 opacity-70 transition-opacity hover:opacity-100 hover:bg-stone-100 hover:text-stone-700 focus:outline-none disabled:pointer-events-none cursor-pointer">
         <X className="size-4" />
         <span className="sr-only">Đóng</span>
       </DialogPrimitive.Close>
@@ -66,6 +66,20 @@ const DialogHeader = ({
   />
 );
 DialogHeader.displayName = "DialogHeader";
+
+const DialogBody = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn(
+      "flex-1 overflow-y-auto modal-content overscroll-contain",
+      className
+    )}
+    {...props}
+  />
+);
+DialogBody.displayName = "DialogBody";
 
 const DialogFooter = ({
   className,
@@ -116,6 +130,7 @@ export {
   DialogTrigger,
   DialogContent,
   DialogHeader,
+  DialogBody,
   DialogFooter,
   DialogTitle,
   DialogDescription,

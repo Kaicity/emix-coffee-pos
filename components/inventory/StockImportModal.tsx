@@ -198,8 +198,8 @@ export default function StockImportModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto modal-content bg-white border-stone-200">
-        <DialogHeader>
+      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden bg-white border-stone-200 rounded-3xl shadow-2xl">
+        <DialogHeader className="px-6 py-4 border-b border-stone-100 shrink-0">
           <DialogTitle className="text-lg font-black font-display text-stone-900 flex items-center gap-2">
             <div className="p-1.5 rounded-lg bg-emerald-100 text-emerald-800 inline-flex">
               <PlusCircle className="size-4" />
@@ -208,7 +208,8 @@ export default function StockImportModal({
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit((data) => onSubmit(data))} className="space-y-4 py-2">
+        <form onSubmit={handleSubmit((data) => onSubmit(data))} className="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 modal-content">
           {/* Chọn nguyên liệu */}
           <div className="space-y-1.5">
             <Label className="text-xs font-bold text-stone-700">
@@ -530,7 +531,9 @@ export default function StockImportModal({
             />
           </div>
 
-          <DialogFooter className="pt-2 gap-2">
+          </div>
+
+          <DialogFooter className="px-6 py-3.5 border-t border-stone-100 bg-stone-50/70 shrink-0 gap-2 flex flex-col-reverse sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
