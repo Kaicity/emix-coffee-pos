@@ -153,7 +153,7 @@ export default function StockAdjustmentModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto bg-white border-stone-200">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-white border-stone-200">
         <DialogHeader>
           <DialogTitle className="text-lg font-black font-display text-stone-900 flex items-center gap-2">
             <div className="p-1.5 rounded-lg bg-amber-100 text-amber-800 inline-flex">
@@ -197,11 +197,10 @@ export default function StockAdjustmentModal({
                 setValue("mode", "actual_stock");
                 setValue("actual_stock", currentStock);
               }}
-              className={`py-1.5 text-xs font-bold rounded-lg transition-all ${
-                mode === "actual_stock"
+              className={`py-1.5 text-xs font-bold rounded-lg transition-all ${mode === "actual_stock"
                   ? "bg-white text-stone-900 shadow-xs"
                   : "text-stone-600 hover:text-stone-900"
-              }`}
+                }`}
             >
               Nhập tồn thực tế kiểm đếm
             </button>
@@ -211,11 +210,10 @@ export default function StockAdjustmentModal({
                 setValue("mode", "quantity_delta");
                 setValue("quantity_delta", 0);
               }}
-              className={`py-1.5 text-xs font-bold rounded-lg transition-all ${
-                mode === "quantity_delta"
+              className={`py-1.5 text-xs font-bold rounded-lg transition-all ${mode === "quantity_delta"
                   ? "bg-white text-stone-900 shadow-xs"
                   : "text-stone-600 hover:text-stone-900"
-              }`}
+                }`}
             >
               Nhập lượng chênh lệch (+/-)
             </button>
@@ -279,13 +277,12 @@ export default function StockAdjustmentModal({
             <div className="pt-2 border-t border-stone-200 flex justify-between items-center">
               <span className="font-bold text-stone-700">Chênh lệch:</span>
               <span
-                className={`font-black ${
-                  diff > 0
+                className={`font-black ${diff > 0
                     ? "text-emerald-600"
                     : diff < 0
-                    ? "text-rose-600"
-                    : "text-stone-500"
-                }`}
+                      ? "text-rose-600"
+                      : "text-stone-500"
+                  }`}
               >
                 {diff > 0 ? `+${diff}` : diff}{" "}
                 {selectedIngredient?.unit || ""}{" "}
@@ -307,22 +304,20 @@ export default function StockAdjustmentModal({
               <button
                 type="button"
                 onClick={() => setValue("adjustment_type", "adjustment")}
-                className={`p-2.5 rounded-xl border text-left text-xs transition-colors ${
-                  adjustmentType === "adjustment"
+                className={`p-2.5 rounded-xl border text-left text-xs transition-colors ${adjustmentType === "adjustment"
                     ? "bg-amber-500/10 border-amber-500 text-amber-950 font-bold"
                     : "bg-white border-stone-200 text-stone-600 hover:bg-stone-50 font-medium"
-                }`}
+                  }`}
               >
                 Cân chỉnh kiểm kê
               </button>
               <button
                 type="button"
                 onClick={() => setValue("adjustment_type", "waste")}
-                className={`p-2.5 rounded-xl border text-left text-xs transition-colors ${
-                  adjustmentType === "waste"
+                className={`p-2.5 rounded-xl border text-left text-xs transition-colors ${adjustmentType === "waste"
                     ? "bg-rose-500/10 border-rose-500 text-rose-950 font-bold"
                     : "bg-white border-stone-200 text-stone-600 hover:bg-stone-50 font-medium"
-                }`}
+                  }`}
               >
                 Hao hụt & Đổ vỡ / Hỏng
               </button>
@@ -340,11 +335,10 @@ export default function StockAdjustmentModal({
                   key={r}
                   type="button"
                   onClick={() => setValue("reason", r, { shouldValidate: true })}
-                  className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition-colors ${
-                    selectedReason === r
+                  className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition-colors ${selectedReason === r
                       ? "bg-stone-900 text-stone-100 border-stone-900"
                       : "bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100"
-                  }`}
+                    }`}
                 >
                   {r}
                 </button>

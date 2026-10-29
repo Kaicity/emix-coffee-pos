@@ -38,7 +38,7 @@ export default async function DashboardLayout({
         <SidebarInset className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#faf7f5]">
           <Header userProfile={profile} />
 
-          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto modal-content">
             {children}
           </main>
         </SidebarInset>

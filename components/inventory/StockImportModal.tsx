@@ -23,8 +23,22 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, Calculator, Package } from "lucide-react";
+
+const COMMON_PURCHASE_UNITS = [
+  "hộp",
+  "thùng",
+  "bao",
+  "can",
+  "lốc",
+  "gói",
+  "chai",
+  "két",
+  "túi",
+  "cây",
+];
 
 interface StockImportModalProps {
   isOpen: boolean;
@@ -42,6 +56,13 @@ export default function StockImportModal({
   onSuccess,
 }: StockImportModalProps) {
   const [isPending, startTransition] = useTransition();
+
+  // Công cụ quy đổi đơn vị mua & tự tính giá vốn
+  const [enableConversion, setEnableConversion] = useState(false);
+  const [purchaseQty, setPurchaseQty] = useState<number | string>(10);
+  const [purchaseUnit, setPurchaseUnit] = useState<string>("hộp");
+  const [purchasePrice, setPurchasePrice] = useState<number | string>(75000);
+  const [packageSize, setPackageSize] = useState<number | string>(14);
 
   const activeIngredients = useMemo(
     () => ingredients.filter((i) => i.is_active),
@@ -77,6 +98,52 @@ export default function StockImportModal({
     (i) => i.id === selectedIngredientId
   );
 
+  // Tính toán quy đổi tự động từ đơn vị mua sang đơn vị chuẩn
+  const conversionResult = useMemo(() => {
+    const qty = Math.max(0, Number(purchaseQty) || 0);
+    const price = Math.max(0, Number(purchasePrice) || 0);
+    const size = Math.max(0, Number(packageSize) || 0);
+
+    const totalPurchaseCost = qty * price;
+    const totalStandardQty = qty * size;
+    const unitCost = size > 0 ? Math.round(price / size) : 0;
+
+    return {
+      qty,
+      price,
+      size,
+      totalPurchaseCost,
+      totalStandardQty,
+      unitCost,
+    };
+  }, [purchaseQty, purchasePrice, packageSize]);
+
+  // Đồng bộ khi quy đổi bật
+  useEffect(() => {
+    if (!enableConversion) return;
+
+    if (conversionResult.totalStandardQty > 0) {
+      setValue("quantity", conversionResult.totalStandardQty, {
+        shouldValidate: true,
+      });
+    }
+    if (conversionResult.unitCost > 0) {
+      setValue("unit_cost", conversionResult.unitCost, {
+        shouldValidate: true,
+      });
+    }
+    const pUnit = purchaseUnit?.trim() || "hộp";
+    const sUnit = selectedIngredient?.unit || "đv";
+    const note = `Nhập ${conversionResult.qty} ${pUnit} (đơn giá ${conversionResult.price.toLocaleString("vi-VN")} đ/${pUnit}, quy cách 1 ${pUnit} = ${conversionResult.size} ${sUnit})`;
+    setValue("note", note);
+  }, [
+    enableConversion,
+    conversionResult,
+    purchaseUnit,
+    selectedIngredient,
+    setValue,
+  ]);
+
   useEffect(() => {
     if (isOpen) {
       const defaultId =
@@ -92,6 +159,11 @@ export default function StockImportModal({
         supplier: "",
         note: "",
       });
+      setEnableConversion(false);
+      setPurchaseQty(10);
+      setPurchaseUnit("hộp");
+      setPurchasePrice(found ? found.cost_price * 14 : 75000);
+      setPackageSize(14);
     }
   }, [isOpen, initialIngredientId, activeIngredients, reset]);
 
@@ -126,7 +198,7 @@ export default function StockImportModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto bg-white border-stone-200">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto modal-content bg-white border-stone-200">
         <DialogHeader>
           <DialogTitle className="text-lg font-black font-display text-stone-900 flex items-center gap-2">
             <div className="p-1.5 rounded-lg bg-emerald-100 text-emerald-800 inline-flex">
@@ -180,16 +252,182 @@ export default function StockImportModal({
             </div>
           )}
 
+          {/* ─── CÔNG CỤ QUY ĐỔI ĐƠN VỊ MUA KHI NHẬP HÀNG ─── */}
+          <div className="rounded-2xl border border-emerald-200/90 bg-emerald-50/50 p-3.5 space-y-3 shadow-2xs">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-emerald-600 text-white font-bold shrink-0">
+                  <Calculator className="size-4" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <Label
+                      htmlFor="toggle-import-conversion"
+                      className="text-xs font-black text-stone-900 cursor-pointer"
+                    >
+                      Quy Đổi Đơn Vị Mua & Tự Tính Giá Vốn
+                    </Label>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-200 text-emerald-900">
+                      Tự động
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-stone-500">
+                    Nhập theo số hộp/thùng/can đã mua để hệ thống tự quy đổi số lượng & đơn giá nhập
+                  </p>
+                </div>
+              </div>
+              <Switch
+                id="toggle-import-conversion"
+                checked={enableConversion}
+                onCheckedChange={setEnableConversion}
+              />
+            </div>
+
+            {enableConversion && (
+              <div className="space-y-3 pt-2.5 border-t border-emerald-200/70">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Số lượng mua */}
+                  <div className="space-y-1">
+                    <Label htmlFor="import_purchase_qty" className="text-xs font-bold text-stone-700">
+                      Số lượng mua
+                    </Label>
+                    <Input
+                      id="import_purchase_qty"
+                      type="number"
+                      min="0.001"
+                      step="any"
+                      value={purchaseQty}
+                      onChange={(e) => setPurchaseQty(e.target.value)}
+                      placeholder="VD: 10"
+                      className="bg-white border-emerald-200 focus:bg-white text-stone-900 text-sm font-bold"
+                    />
+                  </div>
+
+                  {/* Đơn vị mua */}
+                  <div className="space-y-1">
+                    <Label htmlFor="import_purchase_unit" className="text-xs font-bold text-stone-700">
+                      Đơn vị mua (đóng gói)
+                    </Label>
+                    <Input
+                      id="import_purchase_unit"
+                      type="text"
+                      value={purchaseUnit}
+                      onChange={(e) => setPurchaseUnit(e.target.value)}
+                      placeholder="VD: hộp, thùng, can, bao..."
+                      className="bg-white border-emerald-200 focus:bg-white text-stone-900 text-sm font-bold"
+                    />
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {COMMON_PURCHASE_UNITS.slice(0, 6).map((pu) => (
+                        <button
+                          key={pu}
+                          type="button"
+                          onClick={() => setPurchaseUnit(pu)}
+                          className={`text-[10px] px-1.5 py-0.5 rounded border font-medium transition-colors ${purchaseUnit === pu
+                            ? "bg-emerald-600 text-white border-emerald-600 font-bold"
+                            : "bg-white text-stone-600 border-emerald-200 hover:bg-emerald-100"
+                            }`}
+                        >
+                          {pu}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Đơn giá mua */}
+                  <div className="space-y-1">
+                    <Label htmlFor="import_purchase_price" className="text-xs font-bold text-stone-700">
+                      Đơn giá mua (VNĐ / {purchaseUnit || "hộp"})
+                    </Label>
+                    <Input
+                      id="import_purchase_price"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={purchasePrice}
+                      onChange={(e) => setPurchasePrice(e.target.value)}
+                      placeholder="VD: 75000"
+                      className="bg-white border-emerald-200 focus:bg-white text-stone-900 text-sm font-bold"
+                    />
+                    <span className="text-[10px] font-medium text-stone-500">
+                      = {(Number(purchasePrice) || 0).toLocaleString("vi-VN")} đ / {purchaseUnit || "đv mua"}
+                    </span>
+                  </div>
+
+                  {/* Quy cách đóng gói */}
+                  <div className="space-y-1">
+                    <Label htmlFor="import_package_size" className="text-xs font-bold text-stone-700">
+                      Quy cách (1 {purchaseUnit || "hộp"} = ? {selectedIngredient?.unit || "đv"})
+                    </Label>
+                    <Input
+                      id="import_package_size"
+                      type="number"
+                      min="0.001"
+                      step="any"
+                      value={packageSize}
+                      onChange={(e) => setPackageSize(e.target.value)}
+                      placeholder="VD: 14"
+                      className="bg-white border-emerald-200 focus:bg-white text-stone-900 text-sm font-bold text-emerald-900"
+                    />
+                    <span className="text-[10px] font-medium text-stone-500">
+                      Số {selectedIngredient?.unit || "đơn vị chuẩn"} trong 1 {purchaseUnit || "hộp"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Hộp tóm tắt kết quả tính toán tự động */}
+                <div className="rounded-xl border border-emerald-300 bg-white p-3 space-y-2 text-xs shadow-xs">
+                  <div className="flex items-center justify-between text-stone-600">
+                    <span>
+                      Tổng tiền mua ({conversionResult.qty} {purchaseUnit} ×{" "}
+                      {conversionResult.price.toLocaleString("vi-VN")} đ):
+                    </span>
+                    <span className="font-extrabold text-stone-900 font-display text-sm">
+                      {conversionResult.totalPurchaseCost.toLocaleString("vi-VN")} đ
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-stone-600 pt-1 border-t border-stone-100">
+                    <span>
+                      Số lượng nhập quy đổi ({conversionResult.qty} {purchaseUnit} ×{" "}
+                      {conversionResult.size} {selectedIngredient?.unit || "đv"}):
+                    </span>
+                    <span className="font-black text-emerald-700 font-display text-sm">
+                      +{conversionResult.totalStandardQty.toLocaleString("vi-VN")}{" "}
+                      {selectedIngredient?.unit || "đv"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-stone-600 pt-1 border-t border-stone-100">
+                    <span>
+                      Đơn giá nhập tính trên 1 {selectedIngredient?.unit || "đv"} ({conversionResult.price.toLocaleString("vi-VN")} đ /{" "}
+                      {conversionResult.size}):
+                    </span>
+                    <span className="font-black text-emerald-800 font-display text-sm">
+                      {conversionResult.unitCost.toLocaleString("vi-VN")} đ / {selectedIngredient?.unit || "đv"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Số lượng nhập & Đơn giá nhập */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label
-                htmlFor="quantity"
-                className="text-xs font-bold text-stone-700"
-              >
-                Số lượng nhập ({selectedIngredient?.unit || "đơn vị"}){" "}
-                <span className="text-rose-500">*</span>
-              </Label>
+              <div className="flex items-center justify-between">
+                <Label
+                  htmlFor="quantity"
+                  className="text-xs font-bold text-stone-700"
+                >
+                  Số lượng nhập ({selectedIngredient?.unit || "đơn vị"}){" "}
+                  <span className="text-rose-500">*</span>
+                </Label>
+                {enableConversion && conversionResult.totalStandardQty > 0 && (
+                  <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded">
+                    ⚡ Tự tính: {conversionResult.totalStandardQty.toLocaleString("vi-VN")} {selectedIngredient?.unit || "đv"}
+                  </span>
+                )}
+              </div>
               <Input
                 id="quantity"
                 type="number"
@@ -206,13 +444,20 @@ export default function StockImportModal({
             </div>
 
             <div className="space-y-1.5">
-              <Label
-                htmlFor="unit_cost"
-                className="text-xs font-bold text-stone-700"
-              >
-                Đơn giá nhập (VNĐ/{selectedIngredient?.unit || "đv"}){" "}
-                <span className="text-rose-500">*</span>
-              </Label>
+              <div className="flex items-center justify-between">
+                <Label
+                  htmlFor="unit_cost"
+                  className="text-xs font-bold text-stone-700"
+                >
+                  Đơn giá nhập (VNĐ/{selectedIngredient?.unit || "đv"}){" "}
+                  <span className="text-rose-500">*</span>
+                </Label>
+                {enableConversion && conversionResult.unitCost > 0 && (
+                  <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded">
+                    ⚡ Tự tính: {conversionResult.unitCost.toLocaleString("vi-VN")} đ
+                  </span>
+                )}
+              </div>
               <Input
                 id="unit_cost"
                 type="number"

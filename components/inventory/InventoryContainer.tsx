@@ -52,6 +52,7 @@ import {
   Package,
   Plus,
   PlusCircle,
+  MinusCircle,
   SlidersHorizontal,
   Search,
   MoreVertical,
@@ -76,6 +77,7 @@ import {
 } from "lucide-react";
 import IngredientModal from "./IngredientModal";
 import StockImportModal from "./StockImportModal";
+import StockExportModal from "./StockExportModal";
 import StockAdjustmentModal from "./StockAdjustmentModal";
 import DeleteIngredientModal from "./DeleteIngredientModal";
 import InventoryTransactionsTable from "./InventoryTransactionsTable";
@@ -125,6 +127,11 @@ export default function InventoryContainer({
 
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [importTargetIngredientId, setImportTargetIngredientId] = useState<
+    string | null
+  >(null);
+
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [exportTargetIngredientId, setExportTargetIngredientId] = useState<
     string | null
   >(null);
 
@@ -385,6 +392,17 @@ export default function InventoryContainer({
 
                   <DropdownMenuItem
                     onClick={() => {
+                      setExportTargetIngredientId(ing.id);
+                      setIsExportModalOpen(true);
+                    }}
+                    className="text-xs font-bold text-orange-700 cursor-pointer gap-2"
+                  >
+                    <MinusCircle className="size-3.5" />
+                    Xuất kho nhanh
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem
+                    onClick={() => {
                       setAdjustmentTargetIngredientId(ing.id);
                       setIsAdjustmentModalOpen(true);
                     }}
@@ -620,6 +638,19 @@ export default function InventoryContainer({
               >
                 <PlusCircle className="size-3.5" />
                 Nhập Hàng
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  setExportTargetIngredientId(null);
+                  setIsExportModalOpen(true);
+                }}
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs gap-1.5 shadow-xs"
+              >
+                <MinusCircle className="size-3.5" />
+                Xuất Kho
               </Button>
 
               <Button
@@ -904,6 +935,14 @@ export default function InventoryContainer({
         onClose={() => setIsImportModalOpen(false)}
         ingredients={ingredients}
         initialIngredientId={importTargetIngredientId}
+        onSuccess={refreshData}
+      />
+
+      <StockExportModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        ingredients={ingredients}
+        initialIngredientId={exportTargetIngredientId}
         onSuccess={refreshData}
       />
 

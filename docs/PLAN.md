@@ -280,31 +280,35 @@
 
 ---
 
-## Phase 11: Tự Động Khấu Trừ Tồn Kho Khi Bán Hàng & Hoàn Kho (Automated Stock Deduction)
+## Phase 11: Quản Lý Kho Bằng Phiếu Nhập / Xuất / Kiểm Kê (Chuyển Đổi Nghiệp Vụ Quản Lý Kho v2)
 
-- [x] **Task 11.1: Cơ Chế Trừ Tồn Kho Tự Động Theo Đơn Hàng (Inventory Deduction Logic)**
-  - [x] Xây dựng Server Action `deductInventoryForOrder(order_id, staff_id)` trong `app/actions/inventory.ts`:
-    - [x] Lấy danh sách món, size và topping của đơn hàng.
-    - [x] Tra cứu công thức định lượng `product_recipes` và `topping_recipes`.
-    - [x] Tính tổng lượng nguyên liệu tiêu hao = `quantity_required * order_item_quantity`.
-    - [x] Trừ trực tiếp `current_stock` trong bảng `ingredients`.
-    - [x] Tự động tạo bản ghi `inventory_transactions` với type `sale_deduction` liên kết tới `order_id`.
+- [x] **Task 11.1: Quản Lý Kho Bằng Phiếu Nhập, Xuất Và Kiểm Kê Cân Chỉnh (Manual Inventory Management)**
+  - [x] Phiếu nhập kho (`importStockAction`): Nhập hàng từ nhà cung cấp, cập nhật `current_stock` và tùy chọn cập nhật `cost_price`.
+  - [x] Phiếu xuất kho (`exportStockAction`): Xuất kho cho sản xuất, hỏng hóc, bàn giao nội bộ; ghi log `export`, giảm `current_stock`.
+  - [x] Phiếu kiểm kê / cân chỉnh (`adjustStockAction`): Cân chỉnh số tồn thực tế hoặc ghi nhận hao hụt, ghi log `adjustment` / `waste`.
+  - [x] Đảm bảo tính toàn vẹn: Tồn kho chỉ cập nhật khi giao dịch thành công; tự động rollback nếu ghi transaction thất bại; không sửa/xóa trực tiếp bản ghi giao dịch đã tạo (append-only audit log).
 
-- [x] **Task 11.2: Tích Hợp Vào Quy Trình Thanh Toán POS**
-  - [x] Kết nối hàm trừ kho tự động vào Server Action `completePaymentAction` khi đơn hàng được tạo thành công.
-  - [x] Xử lý an toàn (không chặn luồng thanh toán ngay cả khi lỗi trừ kho) đảm bảo dữ liệu đơn hàng và kho luôn đồng bộ.
+- [x] **Task 11.2: Ngừng Tự Động Trừ Kho Khi Thanh Toán POS & Hoàn Kho Khi Hủy Đơn**
+  - [x] `completePaymentAction`: Bỏ gọi `deductInventoryForOrder`. Giữ nguyên snapshot COGS từ BOM (`calculateOrderCogsSnapshot`) để tính lợi nhuận định mức.
+  - [x] `cancelOrderAction`: Bỏ gọi `reverseInventoryForOrder`. Tồn kho không bị can thiệp tự động khi hủy đơn.
+  - [x] Giữ lại các hàm `deductInventoryForOrder` và `reverseInventoryForOrder` trong `inventory.ts` cho mục đích tham chiếu/tái sử dụng tương lai.
 
-- [x] **Task 11.3: Cảnh Báo Hết Hàng & Tự Động Khóa Món Trên POS**
+- [x] **Task 11.3: Cảnh Báo Tồn Kho Dựa Trên Tồn Thực Tế Tại Quán**
   - [x] Kiểm tra tồn kho nguyên liệu server-side tại `app/(dashboard)/pos/page.tsx` khi load trang.
-  - [x] Hiển thị overlay "Tạm hết nguyên liệu" + badge "Sắp hết" trên `ProductCard` dựa trên `product_recipes`.
-  - [x] Hiển thị banner cảnh báo trong `ProductCustomizationModal` khi sản phẩm hết/sắp hết nguyên liệu.
-  - [x] `ProductGrid` truyền `outOfStockProductIds` và `lowStockProductIds` xuống từng card.
+  - [x] Hiển thị badge cảnh báo nguyên liệu sắp hết / hết hàng dựa trên tồn kho thực tế được nhập và kiểm kê tại quán.
 
-- [x] **Task 11.4: Cơ Chế Hoàn Kho Khi Hủy Đơn (Order Cancellation Stock Reversal)**
-  - [x] Xây dựng Server Action `reverseInventoryForOrder(order_id, staff_id)` trong `app/actions/inventory.ts`.
-  - [x] Tích hợp vào `cancelOrderAction`: Tự động hoàn lại số lượng nguyên liệu đã trừ vào bảng `ingredients`.
-  - [x] Ghi nhận giao dịch `inventory_transactions` với type `order_refund` liên kết tới `order_id`.
-  - [x] Bảo vệ chống trùng lặp: Kiểm tra `order_refund` đã tồn tại trước khi hoàn kho.
+- [x] **Task 11.4: Giao Diện Phiếu Xuất Kho & Tích Hợp Toàn Diện (UI/UX Stock Export)**
+  - [x] Xây dựng modal tạo phiếu xuất kho `components/inventory/StockExportModal.tsx` với Zod validation (`stockExportSchema`).
+  - [x] Tích hợp nút "Xuất Kho" trên thanh công cụ và nút "Xuất kho nhanh" trong menu từng dòng của `InventoryContainer.tsx`.
+  - [x] Cập nhật `InventoryTransactionsTable.tsx`: hỗ trợ lọc theo loại "Xuất kho", gắn nhãn badge trực quan cho `export`, và đánh dấu `(Cũ)` cho các giao dịch lịch sử `sale_deduction` & `order_refund`.
+
+- [x] **Task 11.5: Tự Động Tính Giá Vốn & Quy Đổi Đơn Vị Mua Hàng Vào Tồn Kho Chuẩn**
+  - [x] Cải tiến modal thêm mới nguyên liệu `IngredientModal.tsx`:
+    - [x] Tích hợp bộ quy đổi: Số lượng mua (`purchaseQty`), Đơn vị mua (`purchaseUnit` + quick pills: thùng, hộp, can, bao...), Đơn giá mua (`purchasePrice`), Quy cách đóng gói (`packageSize`).
+    - [x] Tự động tính toán: Tổng tiền mua, Số lượng tồn quy đổi (`purchaseQty * packageSize`), Giá vốn đơn vị chuẩn (`purchasePrice / packageSize` làm tròn đ).
+    - [x] Tự động đồng bộ số liệu vào `cost_price`, `current_stock` và ghi chú khởi tạo kho `initial_import_note`.
+  - [x] Đồng bộ tiện ích quy đổi trên modal tạo phiếu nhập hàng `StockImportModal.tsx`, tự động điền `quantity` và `unit_cost`.
+  - [x] Đảm bảo tuân thủ design system hiện có (Amber theme, Radix UI, Card layout, responsive).
 
 ---
 

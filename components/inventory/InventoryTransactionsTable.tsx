@@ -65,7 +65,7 @@ const renderTypeBadge = (type: string) => {
       );
     case "export":
       return (
-        <Badge className="w-max bg-sky-100 text-sky-800 border-sky-200 hover:bg-sky-100 font-bold text-[11px] gap-1">
+        <Badge className="w-max bg-orange-100 text-orange-800 border-orange-200 hover:bg-orange-100 font-bold text-[11px] gap-1">
           <ArrowUpRight className="size-3" />
           Xuất Kho
         </Badge>
@@ -73,7 +73,7 @@ const renderTypeBadge = (type: string) => {
     case "sale_deduction":
       return (
         <Badge className="w-max bg-purple-100 text-purple-800 border-purple-200 hover:bg-purple-100 font-bold text-[11px]">
-          Bán Hàng
+          Bán Hàng (Cũ)
         </Badge>
       );
     case "adjustment":
@@ -92,7 +92,7 @@ const renderTypeBadge = (type: string) => {
     case "order_refund":
       return (
         <Badge className="w-max bg-teal-100 text-teal-800 border-teal-200 hover:bg-teal-100 font-bold text-[11px]">
-          Hoàn Kho Đơn Hủy
+          Hoàn Kho Đơn Hủy (Cũ)
         </Badge>
       );
     default:
@@ -337,7 +337,7 @@ export default function InventoryTransactionsTable({
           )}
 
           <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="w-[180px] bg-white border-stone-200 text-xs font-bold text-stone-700">
+            <SelectTrigger className="w-[190px] bg-white border-stone-200 text-xs font-bold text-stone-700">
               <SelectValue placeholder="Tất cả loại giao dịch" />
             </SelectTrigger>
             <SelectContent className="bg-white border-stone-200">
@@ -346,6 +346,9 @@ export default function InventoryTransactionsTable({
               </SelectItem>
               <SelectItem value="import" className="text-xs font-medium">
                 Nhập hàng
+              </SelectItem>
+              <SelectItem value="export" className="text-xs font-medium">
+                Xuất kho
               </SelectItem>
               <SelectItem value="adjustment" className="text-xs font-medium">
                 Cân chỉnh kiểm kê
@@ -357,10 +360,10 @@ export default function InventoryTransactionsTable({
                 value="sale_deduction"
                 className="text-xs font-medium"
               >
-                Khấu trừ bán hàng
+                Khấu trừ bán hàng (cũ)
               </SelectItem>
               <SelectItem value="order_refund" className="text-xs font-medium">
-                Hoàn kho đơn hủy
+                Hoàn kho đơn hủy (cũ)
               </SelectItem>
             </SelectContent>
           </Select>

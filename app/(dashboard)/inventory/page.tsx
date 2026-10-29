@@ -54,7 +54,7 @@ export default async function InventoryPage() {
             Quản Lý Nguyên Liệu & Kho Hàng
           </h1>
           <p className="text-stone-500 text-xs md:text-sm mt-1">
-            Theo dõi danh mục nguyên vật liệu, định mức tồn kho, phiếu nhập hàng
+            Theo dõi danh mục nguyên vật liệu, định mức tồn kho, phiếu nhập - xuất hàng
             và kiểm kê định kỳ.
           </p>
         </div>

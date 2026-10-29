@@ -6,6 +6,7 @@ import {
   IngredientFormInput,
   StockImportInput,
   StockAdjustmentInput,
+  StockExportInput,
 } from '@/lib/validations/inventory';
 import { Ingredient, InventoryTransaction, InventoryTxType } from '@/types/database.types';
 import { verifyPermission } from '@/lib/action-permissions';
@@ -487,6 +488,16 @@ export async function importStockAction(payload: StockImportInput): Promise<{
 
     if (txErr) {
       console.error('[importStockAction] insert transaction error:', txErr);
+      // Hoàn lại tồn kho để bảo toàn tính toàn vẹn
+      await supabase
+        .from('ingredients')
+        .update({
+          current_stock: Number(ingredient.current_stock),
+          cost_price: Number(ingredient.cost_price),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', payload.ingredient_id);
+      return { success: false, error: 'Không thể lưu bản ghi giao dịch nhập hàng: ' + txErr.message };
     }
 
     revalidatePath('/inventory');
@@ -578,6 +589,15 @@ export async function adjustStockAction(payload: StockAdjustmentInput): Promise<
 
     if (txErr) {
       console.error('[adjustStockAction] insert transaction error:', txErr);
+      // Hoàn lại tồn kho để bảo toàn tính toàn vẹn
+      await supabase
+        .from('ingredients')
+        .update({
+          current_stock: currentStock,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', payload.ingredient_id);
+      return { success: false, error: 'Không thể lưu bản ghi kiểm kê điều chỉnh: ' + txErr.message };
     }
 
     revalidatePath('/inventory');
@@ -640,7 +660,108 @@ export async function getInventoryTransactionsAction(params?: {
   }
 }
 
-// ─── 3. PHASE 11: AUTO INVENTORY DEDUCTION ──────────────────────────────────
+/**
+ * Phiếu xuất kho thủ công
+ * Áp dụng khi xuất nguyên liệu cho sản xuất, hỏng hóc, bàn giao nội bộ hoặc các mục đích khác.
+ * Ghi transaction type 'export' và giảm current_stock tương ứng.
+ */
+export async function exportStockAction(payload: StockExportInput): Promise<{
+  success: boolean;
+  transactionId?: string;
+  error?: string;
+}> {
+  try {
+    const { authorized, error: authErr, supabase, user } = await getAuthUser();
+    if (!authorized) {
+      return { success: false, error: authErr || 'Chưa đăng nhập.' };
+    }
+
+    // Lấy thông tin nguyên liệu hiện tại
+    const { data: ingredient, error: fetchErr } = await supabase
+      .from('ingredients')
+      .select('*')
+      .eq('id', payload.ingredient_id)
+      .single();
+
+    if (fetchErr || !ingredient) {
+      return { success: false, error: 'Không tìm thấy thông tin nguyên liệu.' };
+    }
+
+    const qty = Number(payload.quantity);
+    const unitCost = Number(payload.unit_cost) || Number(ingredient.cost_price) || 0;
+    const totalCost = qty * unitCost;
+    const currentStock = Number(ingredient.current_stock);
+    const newStock = currentStock - qty;
+
+    // Cảnh báo nếu xuất vượt tồn kho (vẫn cho phép để ghi nhận thực tế)
+    if (newStock < 0) {
+      console.warn(
+        `[exportStockAction] Cảnh báo: Xuất ${qty} ${ingredient.unit} ${ingredient.name} vượt tồn kho hiện tại (${currentStock} ${ingredient.unit}). Tồn kho sẽ bị âm.`
+      );
+    }
+
+    // Cập nhật tồn kho
+    const { error: updateErr } = await supabase
+      .from('ingredients')
+      .update({
+        current_stock: newStock,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', payload.ingredient_id);
+
+    if (updateErr) {
+      console.error('[exportStockAction] Lỗi cập nhật tồn kho:', updateErr);
+      return { success: false, error: 'Không thể cập nhật tồn kho: ' + updateErr.message };
+    }
+
+    // Xây dựng ghi chú
+    const reasonPrefix = payload.reason?.trim() ? `[${payload.reason.trim()}] ` : '';
+    const recipientPart = payload.recipient?.trim() ? ` | Người nhận: ${payload.recipient.trim()}` : '';
+    const detailNote = payload.note?.trim() || '';
+    const fullNote = `${reasonPrefix}Xuất kho -${qty} ${ingredient.unit}${recipientPart}${detailNote ? ' | ' + detailNote : ''} (Tồn cũ: ${currentStock} → Tồn mới: ${newStock})`;
+
+    // Ghi transaction 'export'
+    const { data: newTx, error: txErr } = await supabase
+      .from('inventory_transactions')
+      .insert({
+        ingredient_id: payload.ingredient_id,
+        transaction_type: 'export' as InventoryTxType,
+        quantity: -qty, // Âm vì xuất kho
+        unit_cost: unitCost,
+        total_cost: totalCost,
+        note: fullNote,
+        created_by: user?.id || null,
+      })
+      .select('id')
+      .single();
+
+    if (txErr) {
+      console.error('[exportStockAction] Lỗi ghi transaction:', txErr);
+      // Hoàn lại tồn kho để bảo toàn tính toàn vẹn
+      await supabase
+        .from('ingredients')
+        .update({
+          current_stock: currentStock,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', payload.ingredient_id);
+      return { success: false, error: 'Không thể lưu bản ghi giao dịch xuất kho: ' + txErr.message };
+    }
+
+    revalidatePath('/inventory');
+    revalidatePath('/pos');
+
+    return { success: true, transactionId: newTx?.id };
+  } catch (err: unknown) {
+    console.error('[exportStockAction] Lỗi không mong muốn:', err);
+    return { success: false, error: err instanceof Error ? err.message : 'Lỗi hệ thống.' };
+  }
+}
+
+// ─── 3. PHASE 11: AUTO INVENTORY DEDUCTION (GIỮ LẠI, KHÔNG GỌI TỰ ĐỘNG) ─────
+// Các hàm deductInventoryForOrder và reverseInventoryForOrder được giữ lại trong file
+// nhưng KHÔNG được gọi tự động trong payment.ts hay orders.ts nữa.
+// Có thể tái sử dụng cho phiếu xuất thủ công theo đơn hàng nếu cần trong tương lai.
 
 /**
  * Tự động trừ kho nguyên liệu khi đơn hàng được tạo thành công.

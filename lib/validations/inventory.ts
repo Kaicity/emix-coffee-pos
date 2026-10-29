@@ -31,6 +31,16 @@ export const stockAdjustmentSchema = z.object({
   note: z.string().optional().nullable(),
 });
 
+export const stockExportSchema = z.object({
+  ingredient_id: z.string().min(1, "Vui lòng chọn nguyên liệu"),
+  quantity: z.coerce.number().positive("Số lượng xuất phải lớn hơn 0"),
+  unit_cost: z.coerce.number().min(0, "Đơn giá không được âm"),
+  reason: z.string().min(2, "Vui lòng nhập lý do xuất kho (ít nhất 2 ký tự)"),
+  recipient: z.string().optional().nullable(),
+  note: z.string().optional().nullable(),
+});
+
 export type IngredientFormInput = z.infer<typeof ingredientFormSchema>;
 export type StockImportInput = z.infer<typeof stockImportSchema>;
 export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
+export type StockExportInput = z.infer<typeof stockExportSchema>;
