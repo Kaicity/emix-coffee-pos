@@ -832,7 +832,12 @@
   - [x] Hướng dẫn lệnh khởi chạy production và tự động chạy cùng Windows (PM2 / Startup).
   - [x] Bộ câu hỏi xử lý sự cố thường gặp (Troubleshooting / FAQ).
 
+---
 
+## Cải Tiến UX Kho Hàng - Xem Chi Tiết Phiếu Nhập/Xuất
 
-
+- [x] **Thêm chức năng xem chi tiết từng dòng biến động tồn kho** (`InventoryTransactionsTable`, `TransactionDetailDialog`):
+  - [x] Tạo component `TransactionDetailDialog.tsx`: dialog xem chi tiết phiếu nhập/xuất với giao diện phân biệt màu sắc theo loại giao dịch (import/export/adjustment/waste/sale_deduction/order_refund).
+  - [x] Dialog hiển thị đầy đủ: tên nguyên liệu, SKU, số lượng biến động (có dấu +/-), đơn giá vốn, thành tiền, ghi chú, người thực hiện, thời gian, mã giao dịch.
+  - [x] Tích hợp nút "Chi tiết" (icon Eye) vào mỗi row của `InventoryTransactionsTable`, hover effect amber nhất quán với design system.
 

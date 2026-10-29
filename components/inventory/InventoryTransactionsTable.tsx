@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import TransactionDetailDialog from "./TransactionDetailDialog";
 import {
   useReactTable,
   getCoreRowModel,
@@ -46,6 +47,7 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  Eye,
 } from "lucide-react";
 
 interface InventoryTransactionsTableProps {
@@ -117,6 +119,10 @@ export default function InventoryTransactionsTable({
     pageIndex: 0,
     pageSize: 15,
   });
+
+  const [selectedTransaction, setSelectedTransaction] =
+    useState<InventoryTransactionWithDetails | null>(null);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   // Filtered by type and date range
   const filteredData = useMemo(() => {
@@ -258,6 +264,28 @@ export default function InventoryTransactionsTable({
         ),
         enableSorting: false,
       }),
+
+      columnHelper.display({
+        id: "detail_action",
+        header: "",
+        cell: ({ row }) => (
+          <div className="text-right">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedTransaction(row.original);
+                setIsDetailOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-stone-600 bg-stone-100 hover:bg-amber-100 hover:text-amber-800 border border-stone-200 hover:border-amber-200 transition-colors cursor-pointer"
+              title="Xem chi tiết phiếu"
+            >
+              <Eye className="size-3.5" />
+              Chi tiết
+            </button>
+          </div>
+        ),
+        enableSorting: false,
+      }),
     ],
     []
   );
@@ -299,7 +327,8 @@ export default function InventoryTransactionsTable({
   const totalRows = table.getFilteredRowModel().rows.length;
 
   return (
-    <div className="space-y-4">
+    <>
+      <div className="space-y-4">
       {/* Search and Filters Bar */}
       <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
         <div className="flex-1 max-w-md">
@@ -544,5 +573,12 @@ export default function InventoryTransactionsTable({
         )}
       </div>
     </div>
+
+      <TransactionDetailDialog
+        transaction={selectedTransaction}
+        open={isDetailOpen}
+        onOpenChange={setIsDetailOpen}
+      />
+    </>
   );
 }
