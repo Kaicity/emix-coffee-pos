@@ -367,7 +367,7 @@ npm start
 
 Để máy POS khi bật nguồn sẽ tự động mở phần mềm bán hàng mà nhân viên không cần gõ lệnh:
 
-#### Cách 1: Sử dụng PM2 (Khuyến nghị cho độ ổn định cao)
+#### Setup ứng dụng trên window: Sử dụng PM2 (Khuyến nghị cho độ ổn định cao)
 1. Cài đặt PM2 toàn cục:
    ```bash
    npm install -g pm2
@@ -379,17 +379,19 @@ npm start
    ```
 3. Build và khởi chạy ứng dụng:
    ```bash
+   cd /d D:\emix-coffee-pos
    npm run build
-   pm2 start npm --name "emix-pos" -- start
+   pm2 start cmd.exe --name emix-pos --cwd "D:\emix-coffee-pos" -- /c "npm.cmd start"
+   pm2 list
    pm2 save
    ```
 *Từ nay, mỗi khi mở máy tính, hệ thống POS sẽ tự động chạy ngầm ở cổng 3000.*
 
-#### Cách 2: Tạo Shortcut tự động mở Kiosk Chrome khi mở máy
+#### Otion Kiosk mở ứng dụng tự động trên window (Tạo Shortcut tự động mở Kiosk Chrome khi mở máy)
 1. Tạo một file `start-pos.bat` trên màn hình Desktop:
    ```bat
    @echo off
-   start chrome.exe --kiosk "http://localhost:3000/pos"
+   start msedge.exe --kiosk "http://localhost:3000"
    ```
 2. Nhấn tổ hợp phím `Windows + R`, gõ `shell:startup` rồi nhấn Enter.
 3. Kéo shortcut của file `start-pos.bat` vào thư mục Startup này. Khi bật máy tính, màn hình bán hàng sẽ tự động hiện lên toàn màn hình.
