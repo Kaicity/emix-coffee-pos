@@ -75,10 +75,10 @@ export default async function PosPage() {
       .not("pager_number", "is", null),
     supabase
       .from("product_recipes")
-      .select("product_id, size_id, ingredient_id"),
+      .select("product_id, size_id, ingredient_id, quantity_required"),
     supabase
       .from("ingredients")
-      .select("id, current_stock, min_stock")
+      .select("id, current_stock, min_stock, is_active")
       .eq("is_active", true),
   ]);
 
@@ -103,16 +103,20 @@ export default async function PosPage() {
   try {
     if (recipesRes.data && ingredientsRes.data) {
       const recipes = recipesRes.data;
-      const ingMap = new Map<string, { current_stock: number; min_stock: number }>();
+      const ingMap = new Map<string, { current_stock: number; min_stock: number; is_active: boolean }>();
       ingredientsRes.data.forEach((ing) => {
         ingMap.set(ing.id, {
           current_stock: Number(ing.current_stock) || 0,
           min_stock: Number(ing.min_stock) || 0,
+          is_active: ing.is_active,
         });
       });
 
-      // Tổng hợp product_id -> size_id -> ingredient_ids
-      const productSizeMap = new Map<string, Map<string, string[]>>();
+      // Tổng hợp product_id -> size_id -> { ingredient_id, quantity_required }[]
+      const productSizeMap = new Map<
+        string,
+        Map<string, { ingredient_id: string; quantity_required: number }[]>
+      >();
       for (const recipe of recipes) {
         if (!productSizeMap.has(recipe.product_id)) {
           productSizeMap.set(recipe.product_id, new Map());
@@ -121,7 +125,10 @@ export default async function PosPage() {
         if (!sizeMap.has(recipe.size_id)) {
           sizeMap.set(recipe.size_id, []);
         }
-        sizeMap.get(recipe.size_id)!.push(recipe.ingredient_id);
+        sizeMap.get(recipe.size_id)!.push({
+          ingredient_id: recipe.ingredient_id,
+          quantity_required: Number(recipe.quantity_required) || 0,
+        });
       }
 
       // Đánh giá tình trạng từng sản phẩm
@@ -129,14 +136,14 @@ export default async function PosPage() {
         let allSizesOutOfStock = sizeMap.size > 0;
         let anyLowStock = false;
 
-        for (const [, ingIds] of sizeMap.entries()) {
-          const hasOutOfStock = ingIds.some((id) => {
-            const ing = ingMap.get(id);
-            return ing && ing.current_stock <= 0;
+        for (const [, ingList] of sizeMap.entries()) {
+          const hasOutOfStock = ingList.some(({ ingredient_id, quantity_required }) => {
+            const ing = ingMap.get(ingredient_id);
+            return !ing || !ing.is_active || ing.current_stock <= 0 || ing.current_stock < quantity_required;
           });
-          const hasLowStock = ingIds.some((id) => {
-            const ing = ingMap.get(id);
-            return ing && ing.current_stock > 0 && ing.current_stock <= ing.min_stock;
+          const hasLowStock = ingList.some(({ ingredient_id, quantity_required }) => {
+            const ing = ingMap.get(ingredient_id);
+            return ing && ing.is_active && ing.current_stock >= quantity_required && ing.current_stock <= ing.min_stock;
           });
           if (!hasOutOfStock) allSizesOutOfStock = false;
           if (hasLowStock) anyLowStock = true;

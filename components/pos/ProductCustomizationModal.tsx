@@ -160,6 +160,9 @@ export default function ProductCustomizationModal({
 
   // Submit customization to cart
   const handleSubmit = () => {
+    if (isOutOfStock) {
+      return;
+    }
     onAddToCart({
       product,
       selectedSize,
@@ -399,7 +402,7 @@ export default function ProductCustomizationModal({
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              disabled={quantity <= 1}
+              disabled={isOutOfStock || quantity <= 1}
               className="size-9 rounded-xl flex items-center justify-center text-stone-600 hover:bg-stone-100 disabled:opacity-30 disabled:pointer-events-none cursor-pointer transition-colors"
             >
               <Minus className="size-4 stroke-[2.5]" />
@@ -410,7 +413,8 @@ export default function ProductCustomizationModal({
             <button
               type="button"
               onClick={() => setQuantity((q) => q + 1)}
-              className="size-9 rounded-xl flex items-center justify-center text-stone-600 hover:bg-stone-100 cursor-pointer transition-colors"
+              disabled={isOutOfStock}
+              className="size-9 rounded-xl flex items-center justify-center text-stone-600 hover:bg-stone-100 disabled:opacity-30 disabled:pointer-events-none cursor-pointer transition-colors"
             >
               <Plus className="size-4 stroke-[2.5]" />
             </button>
@@ -420,12 +424,27 @@ export default function ProductCustomizationModal({
           <Button
             type="button"
             onClick={handleSubmit}
-            className="flex-1 h-11 rounded-2xl bg-amber-800 hover:bg-amber-900 text-amber-50 font-bold text-xs sm:text-sm shadow-md shadow-amber-950/20 gap-2 cursor-pointer"
+            disabled={isOutOfStock}
+            className={cn(
+              "flex-1 h-11 rounded-2xl font-bold text-xs sm:text-sm shadow-md gap-2 transition-all",
+              isOutOfStock
+                ? "bg-stone-200 hover:bg-stone-200 text-stone-500 cursor-not-allowed shadow-none border border-stone-300"
+                : "bg-amber-800 hover:bg-amber-900 text-amber-50 shadow-amber-950/20 cursor-pointer"
+            )}
           >
-            <span>Thêm Vào Đơn</span>
-            <span className="text-amber-300 font-mono font-extrabold">
-              • {formatCurrency(totalPrice)}
-            </span>
+            {isOutOfStock ? (
+              <>
+                <PackageX className="size-4" />
+                <span>Tạm Hết Nguyên Liệu</span>
+              </>
+            ) : (
+              <>
+                <span>Thêm Vào Đơn</span>
+                <span className="text-amber-300 font-mono font-extrabold">
+                  • {formatCurrency(totalPrice)}
+                </span>
+              </>
+            )}
           </Button>
         </div>
       </DialogContent>

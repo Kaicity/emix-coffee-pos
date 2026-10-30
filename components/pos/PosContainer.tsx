@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { X, Coins, AlertCircle } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { useCashDrawerStore } from "@/store/useCashDrawerStore";
+import { getPosProductStockStatusAction } from "@/app/actions/pos-stock";
 
 interface PosContainerProps {
   categories: Category[];
@@ -45,8 +46,36 @@ export default function PosContainer({
   const [occupiedPagers, setOccupiedPagers] = useState<string[]>(
     initialOccupiedPagers,
   );
+  const [currentOutOfStockIds, setCurrentOutOfStockIds] = useState<string[]>(
+    outOfStockProductIds,
+  );
+  const [currentLowStockIds, setCurrentLowStockIds] = useState<string[]>(
+    lowStockProductIds,
+  );
+
+  // Đồng bộ khi props thay đổi
+  useEffect(() => {
+    setCurrentOutOfStockIds(outOfStockProductIds);
+  }, [outOfStockProductIds]);
+
+  useEffect(() => {
+    setCurrentLowStockIds(lowStockProductIds);
+  }, [lowStockProductIds]);
 
   const supabase = useMemo(() => createClient(), []);
+
+  // Cập nhật realtime tình trạng tồn kho nguyên liệu theo công thức
+  const refreshStockStatus = useCallback(async () => {
+    try {
+      const res = await getPosProductStockStatusAction();
+      if (res.success && res.data) {
+        setCurrentOutOfStockIds(res.data.outOfStockProductIds);
+        setCurrentLowStockIds(res.data.lowStockProductIds);
+      }
+    } catch (err) {
+      console.error("Failed to refresh POS stock status:", err);
+    }
+  }, []);
 
   // Fetch latest occupied pagers in real-time
   const refreshOccupiedPagers = useCallback(async () => {
@@ -89,6 +118,28 @@ export default function PosContainer({
       supabase.removeChannel(channel);
     };
   }, [supabase, refreshOccupiedPagers]);
+
+  // Realtime subscription for ingredients table to refresh outOfStock products
+  useEffect(() => {
+    const channel = supabase
+      .channel("pos_realtime_ingredients_stock")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "ingredients",
+        },
+        () => {
+          refreshStockStatus();
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [supabase, refreshStockStatus]);
 
   const {
     addItem,
@@ -136,6 +187,13 @@ export default function PosContainer({
 
   // Open customization modal
   const handleSelectProduct = (product: ProductWithSizeAndTopping) => {
+    // Ngăn chặn mở modal khi món đang tạm hết nguyên liệu
+    if (currentOutOfStockIds.includes(product.id)) {
+      toast.warning(`Món "${product.name}" hiện đang tạm hết nguyên liệu!`, {
+        description: "Vui lòng chọn món khác hoặc kiểm tra lại kho hàng.",
+      });
+      return;
+    }
     setCustomizingProduct(product);
     setIsModalOpen(true);
   };
@@ -149,6 +207,13 @@ export default function PosContainer({
     note: string;
     unitPrice: number;
   }) => {
+    // Ngăn chặn thêm vào giỏ nếu món bị hết nguyên liệu
+    if (currentOutOfStockIds.includes(item.product.id)) {
+      toast.error(`Món "${item.product.name}" hiện đang tạm hết nguyên liệu!`, {
+        description: "Không thể thêm vào giỏ hàng.",
+      });
+      return;
+    }
     addItem(item);
     toast.success(`Đã thêm ${item.quantity}x ${item.product.name}`, {
       description: item.selectedSize
@@ -160,6 +225,19 @@ export default function PosContainer({
   // Handle checkout button click — opens CheckoutModal
   const handleCheckout = () => {
     if (getTotalItemsCount() === 0) return;
+
+    // Kiểm tra giỏ hàng có món nào đã bị hết nguyên liệu hay không
+    const outOfStockInCart = cartItems.filter((item) =>
+      currentOutOfStockIds.includes(item.product.id),
+    );
+    if (outOfStockInCart.length > 0) {
+      const names = outOfStockInCart.map((i) => `"${i.product.name}"`).join(", ");
+      toast.error(`Đơn hàng chứa món đã tạm hết nguyên liệu: ${names}`, {
+        description: "Vui lòng xóa món hết hàng khỏi giỏ trước khi thanh toán.",
+      });
+      return;
+    }
+
     if (!currentShiftStatus?.hasOpenDrawer) {
       toast.warning("Két tiền chưa mở ca!", {
         description: "Vui lòng mở ca và khai báo tiền mặt ban đầu trước khi thanh toán đơn hàng.",
@@ -227,8 +305,8 @@ export default function PosContainer({
             selectedCategoryId={selectedCategoryId}
             onSelectProduct={handleSelectProduct}
             searchQuery={searchQuery}
-            outOfStockProductIds={outOfStockProductIds}
-            lowStockProductIds={lowStockProductIds}
+            outOfStockProductIds={currentOutOfStockIds}
+            lowStockProductIds={currentLowStockIds}
           />
         </div>
       </div>
@@ -238,6 +316,7 @@ export default function PosContainer({
         <CartSheet
           onCheckout={handleCheckout}
           occupiedPagers={occupiedPagers}
+          outOfStockProductIds={currentOutOfStockIds}
         />
       </div>
 
@@ -280,6 +359,7 @@ export default function PosContainer({
               <CartSheet
                 onCheckout={handleCheckout}
                 occupiedPagers={occupiedPagers}
+                outOfStockProductIds={currentOutOfStockIds}
               />
             </div>
           </div>
@@ -296,8 +376,8 @@ export default function PosContainer({
         }}
         availableToppings={toppings}
         onAddToCart={handleAddToCart}
-        isOutOfStock={customizingProduct ? outOfStockProductIds.includes(customizingProduct.id) : false}
-        isLowStock={customizingProduct ? lowStockProductIds.includes(customizingProduct.id) : false}
+        isOutOfStock={customizingProduct ? currentOutOfStockIds.includes(customizingProduct.id) : false}
+        isLowStock={customizingProduct ? currentLowStockIds.includes(customizingProduct.id) : false}
       />
 
       {/* CHECKOUT MODAL (Phase 5) */}
@@ -314,6 +394,7 @@ export default function PosContainer({
           setIsCheckoutOpen(false);
           setIsMobileCartOpen(false);
           refreshOccupiedPagers();
+          refreshStockStatus();
         }}
       />
     </div>

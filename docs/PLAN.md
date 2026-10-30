@@ -841,3 +841,36 @@
   - [x] Dialog hiển thị đầy đủ: tên nguyên liệu, SKU, số lượng biến động (có dấu +/-), đơn giá vốn, thành tiền, ghi chú, người thực hiện, thời gian, mã giao dịch.
   - [x] Tích hợp nút "Chi tiết" (icon Eye) vào mỗi row của `InventoryTransactionsTable`, hover effect amber nhất quán với design system.
 
+---
+
+## Cập Nhật Nghiệp Vụ Kho: Bật Lại Tiêu Hao Bán Hàng Tự Động
+
+- [x] **Bật lại `deductInventoryForOrder` khi thanh toán đơn hàng** (`app/actions/payment.ts`):
+  - [x] Thêm import `deductInventoryForOrder` từ `@/app/actions/inventory`.
+  - [x] Gọi `deductInventoryForOrder(orderId, user.id)` sau bước 5 (insert payment) trong `completePaymentAction`.
+  - [x] Thiết kế non-blocking: lỗi trừ kho chỉ log warning, **không chặn** luồng thanh toán — đảm bảo trải nghiệm thu ngân không bị ảnh hưởng.
+  - [x] Log chi tiết nguyên liệu không đủ tồn kho ra console để admin theo dõi.
+  - [x] Công thức đầy đủ: **Tồn cuối = Tồn đầu + Nhập - Xuất - Tiêu hao (bán hàng tự động) + Điều chỉnh kiểm kê**.
+
+---
+
+## Cập Nhật UX Form Quy Cách Kho Hàng
+
+- [x] **Tối ưu hướng dẫn & chú thích quy cách đóng gói / chuyển đổi đơn vị kho** (`StockImportModal.tsx`, `IngredientModal.tsx`):
+  - [x] Bổ sung banner hướng dẫn nguyên tắc nhập quy cách trực quan, ngắn gọn kèm ví dụ cụ thể (Mua 10 thùng, 1 thùng = 24 lon ➔ Tồn kho tự nhân 240 lon).
+  - [x] Làm rõ nhãn trường `Quy cách (1 kiện = ? đơn vị kho)` kèm placeholder và helper text giải thích công thức: `Tồn kho = Số lượng mua × Quy cách`.
+  - [x] Thêm ghi chú lưu ý chọn đơn vị cơ sở nhỏ nhất (g, ml, lon...) khi tạo nguyên liệu và nhắc người dùng bật công cụ quy đổi nếu mua theo kiện/hộp.
+  - [x] Trực quan hóa công thức tính trong hộp tóm tắt (Tổng tiền mua, Tồn kho quy đổi, Đơn giá vốn tính vào kho) giúp người dùng kiểm tra ngay trước khi lưu.
+
+---
+
+## Cập Nhật Bán Hàng: Khóa Món & Ngăn Thêm Vào Giỏ Khi Tạm Hết Nguyên Liệu
+
+- [x] **Ngăn chặn click và thêm vào giỏ hàng đối với món tạm hết nguyên liệu** (`ProductCard.tsx`, `ProductCustomizationModal.tsx`, `PosContainer.tsx`, `CartSheet.tsx`, `CartItemRow.tsx`):
+  - [x] **Khóa thẻ món ăn trên ProductCard:** Khi `isOutOfStock`, thẻ chuyển sang trạng thái mờ (`opacity-60`), con trỏ cấm (`cursor-not-allowed`), overlay hiển thị "TẠM HẾT NGUYÊN LIỆU - Không thể gọi món", ẩn nút thêm nhanh, vô hiệu hóa click & phím bấm (Enter/Space) kèm thông báo toast cảnh báo nếu người dùng chạm vào.
+  - [x] **Khóa trong ProductCustomizationModal:** Nút "Thêm Vào Đơn" bị vô hiệu hóa (`disabled`), đổi sang nhãn "Tạm Hết Nguyên Liệu" kèm icon cảnh báo, stepper tăng/giảm số lượng bị khóa, chặn hoàn toàn việc submit vào giỏ hàng.
+  - [x] **Bảo vệ nhiều lớp tại PosContainer:** Chặn `handleSelectProduct` (không mở modal), chặn `handleAddToCart`, kiểm tra giỏ hàng trước khi checkout và cảnh báo nếu có món hết nguyên liệu tồn đọng trong đơn.
+  - [x] **Khóa trong giỏ hàng (CartItemRow):** Nếu món trong giỏ hàng bị hết nguyên liệu, gắn nhãn đỏ "Tạm hết nguyên liệu", khóa nút `+` (tăng số lượng).
+  - [x] **Đồng bộ tồn kho Realtime:** Lắng nghe biến động bảng `ingredients` qua Supabase Realtime và tự động gọi `refreshStockStatus()` ngay sau khi thanh toán thành công để cập nhật tức thì trạng thái hết nguyên liệu trên POS mà không cần tải lại trang.
+
+

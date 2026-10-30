@@ -286,11 +286,24 @@ export default function StockImportModal({
 
             {enableConversion && (
               <div className="space-y-3 pt-2.5 border-t border-emerald-200/70">
+                {/* Hướng dẫn nhập quy cách */}
+                <div className="text-[11px] text-emerald-900 bg-emerald-100/70 p-2.5 rounded-xl border border-emerald-200/70 flex items-start gap-2">
+                  <Package className="size-4 text-emerald-700 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <p>
+                      <strong>Nguyên tắc nhập quy cách:</strong> Điền số <strong>{selectedIngredient?.unit || "đơn vị kho"}</strong> có trong <strong>1 {purchaseUnit || "kiện"}</strong>. Hệ thống sẽ tự quy đổi: <em>Số lượng nhập kho = Số lượng mua × Quy cách</em>.
+                    </p>
+                    <p className="text-emerald-800 text-[10px]">
+                      Ví dụ: Mua 10 Thùng (mỗi thùng 24 lon) ➔ Nhập Số lượng mua: <strong>10</strong> | Quy cách: <strong>24</strong> ➔ Kho tự ghi nhận <strong>240 lon</strong>.
+                    </p>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {/* Số lượng mua */}
                   <div className="space-y-1">
                     <Label htmlFor="import_purchase_qty" className="text-xs font-bold text-stone-700">
-                      Số lượng mua
+                      Số lượng mua ({purchaseUnit || "kiện"})
                     </Label>
                     <Input
                       id="import_purchase_qty"
@@ -302,6 +315,9 @@ export default function StockImportModal({
                       placeholder="VD: 10"
                       className="bg-white border-emerald-200 focus:bg-white text-stone-900 text-sm font-bold"
                     />
+                    <span className="text-[10px] font-medium text-stone-500">
+                      Số {purchaseUnit || "kiện"} nhận thực tế từ NCC
+                    </span>
                   </div>
 
                   {/* Đơn vị mua */}
@@ -337,7 +353,7 @@ export default function StockImportModal({
                   {/* Đơn giá mua */}
                   <div className="space-y-1">
                     <Label htmlFor="import_purchase_price" className="text-xs font-bold text-stone-700">
-                      Đơn giá mua (VNĐ / {purchaseUnit || "hộp"})
+                      Đơn giá mua (VNĐ / {purchaseUnit || "kiện"})
                     </Label>
                     <Input
                       id="import_purchase_price"
@@ -350,14 +366,14 @@ export default function StockImportModal({
                       className="bg-white border-emerald-200 focus:bg-white text-stone-900 text-sm font-bold"
                     />
                     <span className="text-[10px] font-medium text-stone-500">
-                      = {(Number(purchasePrice) || 0).toLocaleString("vi-VN")} đ / {purchaseUnit || "đv mua"}
+                      = {(Number(purchasePrice) || 0).toLocaleString("vi-VN")} đ / {purchaseUnit || "kiện"}
                     </span>
                   </div>
 
                   {/* Quy cách đóng gói */}
                   <div className="space-y-1">
                     <Label htmlFor="import_package_size" className="text-xs font-bold text-stone-700">
-                      Quy cách (1 {purchaseUnit || "hộp"} = ? {selectedIngredient?.unit || "đv"})
+                      Quy cách (1 {purchaseUnit || "kiện"} = ? {selectedIngredient?.unit || "đv kho"})
                     </Label>
                     <Input
                       id="import_package_size"
@@ -366,11 +382,11 @@ export default function StockImportModal({
                       step="any"
                       value={packageSize}
                       onChange={(e) => setPackageSize(e.target.value)}
-                      placeholder="VD: 14"
+                      placeholder={`VD: 24 (chứa 24 ${selectedIngredient?.unit || "đv kho"})`}
                       className="bg-white border-emerald-200 focus:bg-white text-stone-900 text-sm font-bold text-emerald-900"
                     />
-                    <span className="text-[10px] font-medium text-stone-500">
-                      Số {selectedIngredient?.unit || "đơn vị chuẩn"} trong 1 {purchaseUnit || "hộp"}
+                    <span className="text-[10px] font-medium text-emerald-700">
+                      Số {selectedIngredient?.unit || "đơn vị kho"} trong 1 {purchaseUnit || "kiện"}
                     </span>
                   </div>
                 </div>
@@ -379,7 +395,7 @@ export default function StockImportModal({
                 <div className="rounded-xl border border-emerald-300 bg-white p-3 space-y-2 text-xs shadow-xs">
                   <div className="flex items-center justify-between text-stone-600">
                     <span>
-                      Tổng tiền mua ({conversionResult.qty} {purchaseUnit} ×{" "}
+                      Tổng tiền thanh toán ({conversionResult.qty} {purchaseUnit} ×{" "}
                       {conversionResult.price.toLocaleString("vi-VN")} đ):
                     </span>
                     <span className="font-extrabold text-stone-900 font-display text-sm">
@@ -389,7 +405,7 @@ export default function StockImportModal({
 
                   <div className="flex items-center justify-between text-stone-600 pt-1 border-t border-stone-100">
                     <span>
-                      Số lượng nhập quy đổi ({conversionResult.qty} {purchaseUnit} ×{" "}
+                      Quy đổi tồn kho nhập ({conversionResult.qty} {purchaseUnit} ×{" "}
                       {conversionResult.size} {selectedIngredient?.unit || "đv"}):
                     </span>
                     <span className="font-black text-emerald-700 font-display text-sm">
@@ -400,7 +416,7 @@ export default function StockImportModal({
 
                   <div className="flex items-center justify-between text-stone-600 pt-1 border-t border-stone-100">
                     <span>
-                      Đơn giá nhập tính trên 1 {selectedIngredient?.unit || "đv"} ({conversionResult.price.toLocaleString("vi-VN")} đ /{" "}
+                      Đơn giá vốn tính vào kho ({conversionResult.price.toLocaleString("vi-VN")} đ ÷{" "}
                       {conversionResult.size}):
                     </span>
                     <span className="font-black text-emerald-800 font-display text-sm">
@@ -437,6 +453,11 @@ export default function StockImportModal({
                 className="bg-stone-50 border-stone-200 focus:bg-white text-stone-900 text-sm font-bold"
                 {...register("quantity")}
               />
+              {!enableConversion && (
+                <p className="text-[10px] text-stone-500">
+                  Nhập theo đơn vị kho ({selectedIngredient?.unit || "đv"}). Nếu mua theo kiện/thùng, hãy bật công cụ quy đổi ở trên.
+                </p>
+              )}
               {errors.quantity && (
                 <p className="text-rose-500 text-xs font-medium">
                   {errors.quantity.message}

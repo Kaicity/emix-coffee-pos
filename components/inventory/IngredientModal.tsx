@@ -355,6 +355,9 @@ export default function IngredientModal({
                     {errors.unit.message}
                   </p>
                 )}
+                <p className="text-[11px] text-stone-500 mt-1.5">
+                  💡 <strong>Lưu ý:</strong> Chọn đơn vị nhỏ nhất dùng khi pha chế/bán (VD: g, ml, lon, gói...). Nếu mua theo thùng/hộp, hãy dùng công cụ quy đổi bên dưới để tính giá vốn và tồn kho.
+                </p>
               </>
             )}
           </div>
@@ -392,12 +395,17 @@ export default function IngredientModal({
 
             {enableConversion && (
               <div className="space-y-3 pt-2.5 border-t border-amber-200/70">
-                {/* Hướng dẫn / Ví dụ minh họa */}
+                {/* Hướng dẫn nhập quy cách */}
                 <div className="text-[11px] text-amber-900 bg-amber-100/70 p-2.5 rounded-xl border border-amber-200/70 flex items-start gap-2">
                   <Package className="size-4 text-amber-700 shrink-0 mt-0.5" />
-                  <span>
-                    <strong>Cơ chế tự động:</strong> Nhập số lượng mua (VD: 10 hộp), giá mua mỗi hộp (VD: 75.000 đ) và số lượng trong 1 hộp (VD: 14 {selectedUnit || "cái"}). Hệ thống tự tính <strong>tổng tiền (750.000 đ)</strong>, <strong>tổng tồn ({isEditing ? "giữ nguyên" : `140 ${selectedUnit || "cái"}`})</strong> và <strong>giá vốn (5.357 đ/{selectedUnit || "cái"})</strong>.
-                  </span>
+                  <div className="space-y-0.5">
+                    <p>
+                      <strong>Nguyên tắc nhập quy cách:</strong> Điền số <strong>{selectedUnit || "đơn vị cơ sở"}</strong> có trong <strong>1 {purchaseUnit || "kiện"}</strong>. Hệ thống sẽ tự quy đổi: <em>Tồn kho = Số lượng mua × Quy cách</em> và tự tính giá vốn trên từng {selectedUnit || "đơn vị"}.
+                    </p>
+                    <p className="text-amber-800 text-[10px]">
+                      Ví dụ: Mua 10 Thùng (mỗi thùng 24 lon) ➔ Nhập Số lượng mua: <strong>10</strong> | Quy cách: <strong>24</strong> ➔ Tồn kho: <strong>240 lon</strong>, Giá vốn tự chia trên mỗi lon.
+                    </p>
+                  </div>
                 </div>
 
                 {/* 4 Trường nhập quy đổi */}
@@ -405,7 +413,7 @@ export default function IngredientModal({
                   {/* Số lượng mua */}
                   <div className="space-y-1">
                     <Label htmlFor="purchase_qty" className="text-xs font-bold text-stone-700">
-                      Số lượng mua
+                      Số lượng mua ({purchaseUnit || "kiện"})
                     </Label>
                     <Input
                       id="purchase_qty"
@@ -417,6 +425,9 @@ export default function IngredientModal({
                       placeholder="VD: 10"
                       className="bg-white border-amber-200 focus:bg-white text-stone-900 text-sm font-bold"
                     />
+                    <span className="text-[10px] font-medium text-stone-500">
+                      Số {purchaseUnit || "kiện"} mua về
+                    </span>
                   </div>
 
                   {/* Đơn vị mua */}
@@ -452,7 +463,7 @@ export default function IngredientModal({
                   {/* Đơn giá mua */}
                   <div className="space-y-1">
                     <Label htmlFor="purchase_price" className="text-xs font-bold text-stone-700">
-                      Đơn giá mua (VNĐ / {purchaseUnit || "hộp"})
+                      Đơn giá mua (VNĐ / {purchaseUnit || "kiện"})
                     </Label>
                     <Input
                       id="purchase_price"
@@ -465,14 +476,14 @@ export default function IngredientModal({
                       className="bg-white border-amber-200 focus:bg-white text-stone-900 text-sm font-bold"
                     />
                     <span className="text-[10px] font-medium text-stone-500">
-                      = {(Number(purchasePrice) || 0).toLocaleString("vi-VN")} đ / {purchaseUnit || "đv mua"}
+                      = {(Number(purchasePrice) || 0).toLocaleString("vi-VN")} đ / {purchaseUnit || "kiện"}
                     </span>
                   </div>
 
                   {/* Quy cách đóng gói */}
                   <div className="space-y-1">
                     <Label htmlFor="package_size" className="text-xs font-bold text-stone-700">
-                      Quy cách (1 {purchaseUnit || "hộp"} = ? {selectedUnit || "cái"})
+                      Quy cách (1 {purchaseUnit || "kiện"} = ? {selectedUnit || "đv kho"})
                     </Label>
                     <Input
                       id="package_size"
@@ -481,11 +492,11 @@ export default function IngredientModal({
                       step="any"
                       value={packageSize}
                       onChange={(e) => setPackageSize(e.target.value)}
-                      placeholder="VD: 14"
+                      placeholder={`VD: 24 (chứa 24 ${selectedUnit || "đv kho"})`}
                       className="bg-white border-amber-200 focus:bg-white text-stone-900 text-sm font-bold text-amber-900"
                     />
-                    <span className="text-[10px] font-medium text-stone-500">
-                      Số {selectedUnit || "đơn vị chuẩn"} trong 1 {purchaseUnit || "hộp"}
+                    <span className="text-[10px] font-medium text-amber-800">
+                      Số {selectedUnit || "đơn vị kho"} trong 1 {purchaseUnit || "kiện"}
                     </span>
                   </div>
                 </div>
@@ -494,7 +505,7 @@ export default function IngredientModal({
                 <div className="rounded-xl border border-amber-300 bg-white p-3 space-y-2 text-xs shadow-xs">
                   <div className="flex items-center justify-between text-stone-600">
                     <span>
-                      Tổng tiền mua ({conversionResult.qty} {purchaseUnit} ×{" "}
+                      Tổng tiền thanh toán ({conversionResult.qty} {purchaseUnit} ×{" "}
                       {conversionResult.price.toLocaleString("vi-VN")} đ):
                     </span>
                     <span className="font-extrabold text-stone-900 font-display text-sm">
@@ -505,11 +516,11 @@ export default function IngredientModal({
                   {!isEditing && (
                     <div className="flex items-center justify-between text-stone-600 pt-1 border-t border-stone-100">
                       <span>
-                        Số lượng tồn quy đổi ({conversionResult.qty} {purchaseUnit} ×{" "}
+                        Quy đổi tồn kho ban đầu ({conversionResult.qty} {purchaseUnit} ×{" "}
                         {conversionResult.size} {selectedUnit}):
                       </span>
                       <span className="font-black text-emerald-700 font-display text-sm">
-                        {conversionResult.totalStandardQty.toLocaleString("vi-VN")}{" "}
+                        +{conversionResult.totalStandardQty.toLocaleString("vi-VN")}{" "}
                         {selectedUnit}
                       </span>
                     </div>
@@ -517,7 +528,7 @@ export default function IngredientModal({
 
                   <div className="flex items-center justify-between text-stone-600 pt-1 border-t border-stone-100">
                     <span>
-                      Đơn giá vốn trên 1 {selectedUnit} ({conversionResult.price.toLocaleString("vi-VN")} đ /{" "}
+                      Đơn giá vốn tính vào kho ({conversionResult.price.toLocaleString("vi-VN")} đ ÷{" "}
                       {conversionResult.size}):
                     </span>
                     <span className="font-black text-amber-800 font-display text-sm">
@@ -631,6 +642,11 @@ export default function IngredientModal({
                   className="bg-white border-stone-300 text-stone-900 text-sm font-bold"
                   {...register("current_stock")}
                 />
+                {!enableConversion && (
+                  <p className="text-[10px] text-stone-500 mt-1">
+                    Nhập theo đơn vị lưu kho ({selectedUnit || "đv"}). Nếu mua theo kiện/hộp/thùng, hãy bật công cụ quy đổi ở trên.
+                  </p>
+                )}
                 {Number(currentStock) > 0 && (
                   <div className="mt-2 space-y-1">
                     <Label

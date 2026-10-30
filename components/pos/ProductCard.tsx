@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { Plus, Coffee, AlertTriangle, PackageX } from "lucide-react";
+import { toast } from "sonner";
 import { ProductWithSizeAndTopping } from "@/types/pos";
 import { formatCurrency } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -32,28 +33,37 @@ export default function ProductCard({
     : null;
 
   const handleSelect = () => {
-    // Vẫn cho phép chọn kể cả khi hết kho — cảnh báo sẽ hiển thị trong modal
+    // Không cho phép chọn khi món đang tạm hết nguyên liệu
+    if (isOutOfStock) {
+      toast.warning(`Món "${product.name}" hiện đang tạm hết nguyên liệu!`, {
+        description: "Vui lòng chọn món khác hoặc kiểm tra lại kho hàng.",
+      });
+      return;
+    }
     onSelect(product);
   };
 
   return (
     <div
       role="button"
-      tabIndex={0}
+      tabIndex={isOutOfStock ? -1 : 0}
+      aria-disabled={isOutOfStock}
       onClick={handleSelect}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          handleSelect();
+          if (!isOutOfStock) {
+            handleSelect();
+          }
         }
       }}
       className={cn(
-        "group relative flex flex-col bg-white rounded-2xl border overflow-hidden shadow-xs transition-all duration-200 cursor-pointer select-none text-left active:scale-[0.98] focus:outline-none focus:ring-2",
+        "group relative flex flex-col bg-white rounded-2xl border overflow-hidden shadow-xs transition-all duration-200 select-none text-left focus:outline-none",
         isOutOfStock
-          ? "border-rose-200/80 hover:border-rose-400/60 focus:ring-rose-400/40 opacity-70"
+          ? "border-stone-200 bg-stone-100/70 opacity-60 cursor-not-allowed"
           : isLowStock
-          ? "border-amber-300/80 hover:border-amber-500/60 focus:ring-amber-500/50"
-          : "border-stone-200/80 hover:border-amber-500/60 focus:ring-amber-500/50 hover:shadow-md"
+          ? "border-amber-300/80 hover:border-amber-500/60 focus:ring-amber-500/50 cursor-pointer active:scale-[0.98]"
+          : "border-stone-200/80 hover:border-amber-500/60 focus:ring-amber-500/50 hover:shadow-md cursor-pointer active:scale-[0.98]"
       )}
     >
       {/* Product Image Container */}
@@ -79,10 +89,15 @@ export default function ProductCard({
 
         {/* Phase 11: Overlay hết nguyên liệu */}
         {isOutOfStock && (
-          <div className="absolute inset-0 bg-stone-900/50 flex flex-col items-center justify-center gap-1.5">
-            <PackageX className="size-7 text-white drop-shadow" />
-            <span className="text-[11px] font-extrabold text-white tracking-wide drop-shadow">
+          <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-[1px] flex flex-col items-center justify-center gap-1.5 p-2 text-center select-none">
+            <div className="p-1.5 rounded-full bg-rose-500/20 border border-rose-500/40">
+              <PackageX className="size-5 text-rose-300 drop-shadow" />
+            </div>
+            <span className="text-[11px] font-black text-white tracking-wide drop-shadow uppercase">
               Tạm hết nguyên liệu
+            </span>
+            <span className="text-[10px] text-stone-200 font-medium">
+              Không thể gọi món
             </span>
           </div>
         )}
@@ -158,7 +173,9 @@ export default function ProductCard({
             </span>
           )}
           {isOutOfStock && (
-            <span className="text-[10px] text-rose-500 font-bold">Hết kho</span>
+            <span className="text-[10px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded-md">
+              Tạm hết
+            </span>
           )}
         </div>
       </div>

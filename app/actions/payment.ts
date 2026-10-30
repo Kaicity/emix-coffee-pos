@@ -4,8 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { PaymentMethod } from '@/types/database.types';
 import { CartItem } from '@/types/pos';
-// [NGHIỆP VỤ KHO v2] Không còn tự động trừ kho theo BOM khi thanh toán.
-// Tồn kho được quản lý thủ công qua phiếu nhập, phiếu xuất và kiểm kê điều chỉnh.
+import { deductInventoryForOrder } from '@/app/actions/inventory';
 
 // ─── Payload Types ────────────────────────────────────────────────────────────
 
@@ -351,9 +350,21 @@ export async function completePaymentAction(
       return { success: false, error: 'Không thể lưu thông tin thanh toán. Vui lòng thử lại.' };
     }
 
-    // [NGHIỆP VỤ KHO v2] Không còn tự động trừ kho theo BOM.
-    // Tồn kho được quản lý thủ công qua phiếu nhập/xuất/kiểm kê trong module Kho.
-    // COGS snapshot (total_cogs, gross_profit) vẫn được tính từ BOM để phục vụ báo cáo lợi nhuận định mức.
+    // 6. Tự động trừ kho nguyên liệu theo công thức món (BOM)
+    // Không chặn luồng thanh toán nếu deduction thất bại — log warning để xử lý sau.
+    try {
+      const deductionResult = await deductInventoryForOrder(orderId, user.id);
+      if (!deductionResult.success) {
+        console.warn('[completePaymentAction] Trừ kho thất bại (thanh toán vẫn thành công):', deductionResult.error);
+      } else if (deductionResult.insufficientIngredients && deductionResult.insufficientIngredients.length > 0) {
+        console.warn(
+          '[completePaymentAction] Một số nguyên liệu không đủ tồn kho:',
+          deductionResult.insufficientIngredients.map((i) => `${i.ingredientName}: cần ${i.quantityRequired} ${i.unit}, tồn ${i.currentStock}`).join(', ')
+        );
+      }
+    } catch (deductErr) {
+      console.warn('[completePaymentAction] Lỗi khi trừ kho tự động (thanh toán vẫn thành công):', deductErr);
+    }
 
     // 7. Revalidate relevant pages
     revalidatePath('/kitchen');

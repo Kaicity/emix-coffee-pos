@@ -1,37 +1,57 @@
 "use client";
 
 import React from "react";
-import { Plus, Minus, Trash2, Edit3 } from "lucide-react";
+import { Plus, Minus, Trash2 } from "lucide-react";
 import { CartItem } from "@/types/pos";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 interface CartItemRowProps {
   item: CartItem;
   onUpdateQuantity: (cartItemId: string, delta: number) => void;
   onRemove: (cartItemId: string) => void;
   onEditNote?: (cartItemId: string) => void;
+  isOutOfStock?: boolean;
 }
 
 export default function CartItemRow({
   item,
   onUpdateQuantity,
   onRemove,
+  isOutOfStock = false,
 }: CartItemRowProps) {
   const hasToppings = item.selectedToppings && item.selectedToppings.length > 0;
   const sizeName = item.selectedSize?.name?.replace(/Size\s*/i, "");
 
   return (
-    <div className="group relative p-3 rounded-2xl bg-white border border-stone-200/70 hover:border-amber-400/50 shadow-xs transition-all duration-150">
+    <div
+      className={cn(
+        "group relative p-3 rounded-2xl border shadow-xs transition-all duration-150",
+        isOutOfStock
+          ? "bg-rose-50/50 border-rose-200"
+          : "bg-white border-stone-200/70 hover:border-amber-400/50"
+      )}
+    >
       <div className="flex items-start justify-between gap-2">
         {/* Left Info: Name & Customizations */}
         <div className="flex-1 min-w-0 pr-1">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <h4 className="font-bold text-xs sm:text-sm text-stone-900 leading-tight">
+            <h4
+              className={cn(
+                "font-bold text-xs sm:text-sm leading-tight",
+                isOutOfStock ? "text-rose-900" : "text-stone-900"
+              )}
+            >
               {item.product.name}
             </h4>
             {sizeName && (
               <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-200/80">
                 {sizeName}
+              </span>
+            )}
+            {isOutOfStock && (
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200">
+                Tạm hết nguyên liệu
               </span>
             )}
           </div>
@@ -91,9 +111,23 @@ export default function CartItemRow({
           </span>
           <button
             type="button"
-            onClick={() => onUpdateQuantity(item.cartItemId, 1)}
-            className="size-8 rounded-lg flex items-center justify-center text-stone-700 hover:bg-white hover:shadow-xs transition-all cursor-pointer active:scale-95"
-            title="Tăng số lượng"
+            onClick={() => {
+              if (isOutOfStock) {
+                toast.warning(`Món "${item.product.name}" hiện đang tạm hết nguyên liệu!`, {
+                  description: "Không thể tăng thêm số lượng.",
+                });
+                return;
+              }
+              onUpdateQuantity(item.cartItemId, 1);
+            }}
+            disabled={isOutOfStock}
+            className={cn(
+              "size-8 rounded-lg flex items-center justify-center transition-all",
+              isOutOfStock
+                ? "text-stone-300 cursor-not-allowed"
+                : "text-stone-700 hover:bg-white hover:shadow-xs cursor-pointer active:scale-95"
+            )}
+            title={isOutOfStock ? "Món đang tạm hết nguyên liệu" : "Tăng số lượng"}
           >
             <Plus className="size-4 stroke-[2.5]" />
           </button>

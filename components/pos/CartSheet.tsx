@@ -9,11 +9,13 @@ import CartItemRow from "./CartItemRow";
 interface CartSheetProps {
   onCheckout: () => void;
   occupiedPagers?: string[];
+  outOfStockProductIds?: string[];
 }
 
 export default function CartSheet({
   onCheckout,
   occupiedPagers = [],
+  outOfStockProductIds = [],
 }: CartSheetProps) {
   const {
     cartItems,
@@ -65,6 +67,7 @@ export default function CartSheet({
               item={item}
               onUpdateQuantity={updateQuantity}
               onRemove={removeItem}
+              isOutOfStock={outOfStockProductIds.includes(item.product.id)}
             />
           ))
         )}

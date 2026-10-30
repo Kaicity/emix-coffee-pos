@@ -68,8 +68,11 @@ export async function getPosProductStockStatusAction(): Promise<{
       });
     });
 
-    // 3. Tổng hợp theo product_id -> size_id -> danh sách ingredient
-    const productSizeIngredients = new Map<string, Map<string, string[]>>();
+    // 3. Tổng hợp theo product_id -> size_id -> danh sách ingredient & quantity_required
+    const productSizeIngredients = new Map<
+      string,
+      Map<string, { ingredient_id: string; quantity_required: number }[]>
+    >();
 
     for (const recipe of recipes) {
       if (!productSizeIngredients.has(recipe.product_id)) {
@@ -79,7 +82,10 @@ export async function getPosProductStockStatusAction(): Promise<{
       if (!sizeMap.has(recipe.size_id)) {
         sizeMap.set(recipe.size_id, []);
       }
-      sizeMap.get(recipe.size_id)!.push(recipe.ingredient_id);
+      sizeMap.get(recipe.size_id)!.push({
+        ingredient_id: recipe.ingredient_id,
+        quantity_required: Number(recipe.quantity_required) || 0,
+      });
     }
 
     const outOfStockProductIds: string[] = [];
@@ -87,18 +93,19 @@ export async function getPosProductStockStatusAction(): Promise<{
 
     // 4. Đánh giá tình trạng từng sản phẩm
     for (const [productId, sizeMap] of productSizeIngredients.entries()) {
-      let allSizesOutOfStock = true;
+      let allSizesOutOfStock = sizeMap.size > 0;
       let anyIngredientLowStock = false;
 
-      for (const [, ingIds] of sizeMap.entries()) {
-        const sizeHasOutOfStock = ingIds.some((ingId) => {
-          const ing = ingMap.get(ingId);
-          return ing && ing.current_stock <= 0;
+      for (const [, ingList] of sizeMap.entries()) {
+        const sizeHasOutOfStock = ingList.some(({ ingredient_id, quantity_required }) => {
+          const ing = ingMap.get(ingredient_id);
+          // Hết hàng nếu nguyên liệu bị vô hiệu, không tồn tại, tồn kho <= 0, hoặc tồn kho không đủ 1 phần
+          return !ing || !ing.is_active || ing.current_stock <= 0 || ing.current_stock < quantity_required;
         });
 
-        const sizeHasLowStock = ingIds.some((ingId) => {
-          const ing = ingMap.get(ingId);
-          return ing && ing.current_stock > 0 && ing.current_stock <= ing.min_stock;
+        const sizeHasLowStock = ingList.some(({ ingredient_id, quantity_required }) => {
+          const ing = ingMap.get(ingredient_id);
+          return ing && ing.is_active && ing.current_stock >= quantity_required && ing.current_stock <= ing.min_stock;
         });
 
         if (!sizeHasOutOfStock) {
