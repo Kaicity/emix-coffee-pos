@@ -42,8 +42,8 @@ function LoginForm() {
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: "",
-      password: "",
+      email: "admin@emixcoffee.com",
+      password: "12345678",
     },
   });
 

@@ -873,4 +873,10 @@
   - [x] **Khóa trong giỏ hàng (CartItemRow):** Nếu món trong giỏ hàng bị hết nguyên liệu, gắn nhãn đỏ "Tạm hết nguyên liệu", khóa nút `+` (tăng số lượng).
   - [x] **Đồng bộ tồn kho Realtime:** Lắng nghe biến động bảng `ingredients` qua Supabase Realtime và tự động gọi `refreshStockStatus()` ngay sau khi thanh toán thành công để cập nhật tức thì trạng thái hết nguyên liệu trên POS mà không cần tải lại trang.
 
+---
+
+## Cập Nhật Demo Live: Điền Sẵn Thông Tin Đăng Nhập
+
+- [x] **Điền sẵn tài khoản demo vào form đăng nhập** (`app/login/page.tsx`):
+  - [x] Cấu hình `defaultValues` cho `useForm` với email `admin@emixcoffee.com` và mật khẩu `12345678` để người dùng có thể nhấn đăng nhập ngay khi vào màn hình `/login` trong bản live demo.
 
